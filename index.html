@@ -351,77 +351,84 @@
 <body class="bg-slate-50 text-slate-900">
 
   <!-- الشريط العلوي للتطبيق -->
-  <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
+  <header class="sticky top-0 z-30 bg-civic-900 text-white border-b border-civic-700 shadow-md">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
       <!-- شعار واسم التطبيق -->
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
-          <a href="https://fakhr.me/farz" target="_blank" rel="noopener noreferrer" title="موقع تطبيق فرز" class="w-11 h-11 rounded-2xl bg-civic-900 text-white flex items-center justify-center shadow-sm shrink-0 overflow-hidden border border-slate-200">
+          <a href="https://fakhr.me/farz" target="_blank" rel="noopener noreferrer" title="موقع تطبيق فرز" class="w-11 h-11 rounded-2xl bg-civic-800 text-white flex items-center justify-center shadow-sm shrink-0 overflow-hidden border border-civic-700">
             <img src="https://fakhr.me/img/logo.jpg" alt="شعار تطبيق فرز" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-cover">
             <svg class="hidden w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
             </svg>
           </a>
           <div class="min-w-0">
-            <h1 id="headerElectionTitle" class="text-base sm:text-lg font-black text-slate-900 truncate">فرز أصوات الانتخابات</h1>
+            <h1 id="headerElectionTitle" class="text-base sm:text-lg font-black text-white truncate">فرز أصوات الانتخابات</h1>
             <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
-              <p class="text-xs text-slate-500 font-semibold">تطبيق فرز — نظام الفرز الإلكتروني</p>
+              <p class="text-xs text-slate-300 font-semibold">تطبيق فرز — نظام الفرز الإلكتروني</p>
               <span id="pwaConnectionBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200/80"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>جاهز للعمل بدون إنترنت</span></span>
             </div>
           </div>
         </div>
 
         <!-- أزرار التحكم السريعة على الهواتف -->
-        <div class="flex lg:hidden items-center gap-1.5">
-          <button type="button" onclick="handleSmartPwaInstallClick()" title="تثبيت التطبيق على جهازك (PWA)" class="px-2.5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold transition flex items-center gap-1.5 shadow-sm">
-            <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <div class="flex lg:hidden items-center gap-1.5 shrink-0">
+          <button type="button" onclick="exportBackupJson()" title="تصدير كافة البيانات إلى ملف JSON" class="px-2.5 py-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-bold transition">
+            📤 تصدير
+          </button>
+          <label title="استيراد كافة البيانات من ملف JSON" class="px-2.5 py-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-bold transition cursor-pointer">
+            📥 استيراد
+            <input type="file" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden">
+          </label>
+          <button type="button" onclick="handleSmartPwaInstallClick()" title="تثبيت التطبيق على جهازك (PWA)" class="px-2.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition flex items-center gap-1 shadow-sm">
+            <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
             </svg>
             <span>تثبيت</span>
           </button>
-          <button type="button" onclick="toggleSound()" title="تفعيل أو كتم المؤثرات الصوتية" class="sound-toggle-btn p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">🔊</button>
+          <button type="button" onclick="toggleSound()" title="تفعيل أو كتم المؤثرات الصوتية" class="sound-toggle-btn p-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-bold transition">🔊</button>
         </div>
       </div>
 
       <!-- شريط التنقل بين المراحل الثلاث -->
-      <nav aria-label="مراحل الفرز" class="flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200/80 order-3 lg:order-2">
-        <button type="button" id="nav-setup" onclick="switchStage('setup')" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 bg-civic-900 text-white shadow-sm">
+      <nav aria-label="مراحل الفرز" class="flex items-center bg-civic-800 p-1 rounded-2xl border border-civic-700 order-3 lg:order-2">
+        <button type="button" id="nav-setup" onclick="switchStage('setup')" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 bg-white text-civic-900 shadow-sm">
           <span>1. الإعداد</span>
         </button>
-        <button type="button" id="nav-tally" onclick="switchStage('tally')" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-white">
+        <button type="button" id="nav-tally" onclick="switchStage('tally')" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 text-slate-300 hover:bg-civic-700 hover:text-white">
           <span>2. الفرز المباشر</span>
-          <span id="navTallyCount" class="px-1.5 py-0.5 rounded-full text-[11px] bg-civic-900 text-white">0</span>
+          <span id="navTallyCount" class="px-1.5 py-0.5 rounded-full text-[11px] bg-emerald-600 text-white">0</span>
         </button>
-        <button type="button" id="nav-results" onclick="switchStage('results')" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-white">
+        <button type="button" id="nav-results" onclick="switchStage('results')" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 text-slate-300 hover:bg-civic-700 hover:text-white">
           <span>3. النتيجة</span>
         </button>
       </nav>
 
       <!-- أزرار التحكم السريعة على الشاشات الكبيرة -->
       <div class="hidden lg:flex items-center gap-2 order-2 lg:order-3">
-        <button type="button" id="installPwaBtn" onclick="openInstallPwaModal()" title="تثبيت التطبيق على جهازك (PWA)" class="px-3 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold transition flex items-center gap-1.5 shadow-sm">
-          <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <button type="button" id="installPwaBtn" onclick="openInstallPwaModal()" title="تثبيت التطبيق على جهازك (PWA)" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition flex items-center gap-1.5 shadow-sm">
+          <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
           </svg>
           <span id="installPwaBtnLabel">تثبيت التطبيق</span>
         </button>
 
-        <button type="button" onclick="toggleSound()" title="تفعيل أو كتم المؤثرات الصوتية" class="sound-toggle-btn p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">🔊</button>
+        <button type="button" onclick="toggleSound()" title="تفعيل أو كتم المؤثرات الصوتية" class="sound-toggle-btn p-2.5 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-bold transition">🔊</button>
 
-        <button type="button" onclick="downloadFullAppZip()" title="تحميل ملفات التطبيق كاملة في ملف مضغوط ZIP" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold transition">
+        <button type="button" onclick="downloadFullAppZip()" title="تحميل ملفات التطبيق كاملة في ملف مضغوط ZIP" class="px-3 py-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-emerald-400 border border-civic-700 text-xs font-extrabold transition">
           📦 تحميل ZIP
         </button>
 
-        <button type="button" onclick="exportBackupJson()" title="تصدير نسخة احتياطية JSON" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
-          💾 نسخ احتياطي
+        <button type="button" onclick="exportBackupJson()" title="تصدير كافة البيانات إلى ملف JSON" class="px-3 py-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-bold transition">
+          📤 تصدير
         </button>
 
-        <label title="استيراد نسخة احتياطية JSON" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer">
-          📂 استيراد
+        <label title="استيراد كافة البيانات من ملف JSON" class="px-3 py-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-bold transition cursor-pointer">
+          📥 استيراد
           <input type="file" id="importJsonInput" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden">
         </label>
 
-        <button type="button" onclick="confirmResetAll()" title="تصفير البيانات وبدء انتخابات جديدة" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold transition">
+        <button type="button" onclick="confirmResetAll()" title="تصفير البيانات وبدء انتخابات جديدة" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold transition">
           🗑️ تصفير
         </button>
       </div>
@@ -446,10 +453,10 @@
             📦 تحميل ZIP
           </button>
           <button type="button" onclick="exportBackupJson()" class="lg:hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
-            💾 نسخ احتياطي
+            📤 تصدير JSON
           </button>
           <label class="lg:hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
-            📂 استيراد
+            📥 استيراد JSON
             <input type="file" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden">
           </label>
           <button type="button" onclick="confirmResetAll()" class="lg:hidden px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold">
@@ -1419,9 +1426,9 @@
         if (sec) sec.classList.toggle('hidden', state.stage !== st);
         if (nav) {
           if (state.stage === st) {
-            nav.className = 'flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 bg-civic-900 text-white shadow-sm';
+            nav.className = 'flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 bg-white text-civic-900 shadow-sm';
           } else {
-            nav.className = 'flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-white';
+            nav.className = 'flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 text-slate-300 hover:bg-civic-700 hover:text-white';
           }
         }
       });
@@ -3180,20 +3187,26 @@
     }
 
     // =========================================================
-    // النسخ الاحتياطي JSON والتصفير
+    // تصدير واستيراد كافة بيانات التطبيق (JSON) والتصفير
     // =========================================================
     function exportBackupJson() {
-      const payload = JSON.stringify(state, null, 2);
+      const exportBundle = {
+        app: 'farz',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        data: state
+      };
+      const payload = JSON.stringify(exportBundle, null, 2);
       const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `نسخة-احتياطية-فرز-${getTodayDateString()}.json`;
+      a.download = `farz-data-${getTodayDateString()}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast('تم تصدير النسخة الاحتياطية JSON بنجاح', 'success');
+      showToast('تم تصدير كافة بيانات التطبيق بنجاح (JSON)', 'success');
     }
 
     function importBackupJson(event) {
@@ -3203,21 +3216,35 @@
       reader.onload = (e) => {
         try {
           const parsed = JSON.parse(e.target.result);
-          if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.candidates)) {
+          const source = (parsed && typeof parsed === 'object' && parsed.data && typeof parsed.data === 'object')
+            ? parsed.data
+            : parsed;
+          if (!source || typeof source !== 'object' || !Array.isArray(source.candidates)) {
             throw new Error('صيغة غير صالحة');
           }
           const def = createDefaultState();
+          const importedBoxes = Array.isArray(source.boxes) && source.boxes.length ? source.boxes : def.boxes;
           state = {
             ...def,
-            ...parsed,
-            settings: { ...def.settings, ...(parsed.settings || {}) }
+            ...source,
+            settings: { ...def.settings, ...(source.settings || {}) },
+            boxes: importedBoxes,
+            activeBoxId: source.activeBoxId && importedBoxes.some((b) => b.id === source.activeBoxId)
+              ? source.activeBoxId
+              : importedBoxes[0].id,
+            candidates: Array.isArray(source.candidates) ? source.candidates : [],
+            committeeMembers: Array.isArray(source.committeeMembers) ? source.committeeMembers : [],
+            observers: Array.isArray(source.observers) ? source.observers : [],
+            ballots: Array.isArray(source.ballots) ? source.ballots : [],
+            statusOverrides: source.statusOverrides && typeof source.statusOverrides === 'object' ? source.statusOverrides : {}
           };
           selectedCandidateIds.clear();
+          updateSoundIcons();
           saveState();
           renderApp();
-          showToast('تم استيراد بيانات الفرز بنجاح', 'success');
+          showToast('تم استيراد كافة بيانات التطبيق بنجاح', 'success');
         } catch (err) {
-          showToast('تعذر قراءة الملف؛ تأكد أنه ملف نسخة احتياطية JSON صحيح.', 'error');
+          showToast('تعذر قراءة الملف؛ تأكد أنه ملف JSON صحيح تم تصديره من تطبيق فرز.', 'error');
         }
         event.target.value = '';
       };
