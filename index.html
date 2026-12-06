@@ -813,41 +813,62 @@
             </div>
           </div>
 
-          <!-- تنبيه تجاوز الحد الأقصى للاختيارات -->
-          <div id="overLimitAlert" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="text-xs sm:text-sm font-bold text-rose-800">
-              ⚠️ عدد المرشحين المختارين تجاوز الحد الأقصى المسموح به في الورقة!
+          <!-- تنبيه إيقاف عملية الفرز مؤقتاً -->
+          <div id="tallyPausedBanner" class="hidden p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-0.5">
+              <div class="text-xs sm:text-sm font-black flex items-center gap-1.5">
+                <span>⏸️ عملية الفرز متوقفة مؤقتاً — اللوحة غير نشطة حالياً</span>
+              </div>
+              <p id="tallyPausedReasonText" class="text-xs font-bold text-amber-900"></p>
+              <p id="tallyPausedTimeText" class="text-[11px] font-semibold text-amber-700"></p>
             </div>
-            <button type="button" onclick="recordInvalidBallot()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shrink-0">
-              تسجيلها كصوت باطل فوراً
+            <button type="button" onclick="resumeTally()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm transition shrink-0">
+              ▶️ استئناف عملية الفرز
             </button>
           </div>
 
-          <!-- شبكة بطاقات المرشحين -->
-          <div id="tallyCandidatesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+          <!-- لوحة التصويت (تصبح غير نشطة عند إيقاف عملية الفرز) -->
+          <div id="tallyBoardArea" class="space-y-4 transition">
+            <!-- تنبيه تجاوز الحد الأقصى للاختيارات -->
+            <div id="overLimitAlert" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="text-xs sm:text-sm font-bold text-rose-800">
+                ⚠️ عدد المرشحين المختارين تجاوز الحد الأقصى المسموح به في الورقة!
+              </div>
+              <button type="button" onclick="recordInvalidBallot()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shrink-0">
+                تسجيلها كصوت باطل فوراً
+              </button>
+            </div>
 
-          <!-- أزرار اعتماد الورقة -->
-          <div class="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <button type="button" id="submitValidBtn" onclick="recordValidBallot()" class="py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
-              <span>✅ اعتماد صوت صحيح</span>
-              <span class="text-[11px] opacity-80">(Enter)</span>
-            </button>
+            <!-- شبكة بطاقات المرشحين -->
+            <div id="tallyCandidatesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
 
-            <button type="button" onclick="recordBlankBallot()" class="py-3.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
-              <span>⬜ ورقة فارغة (بيضاء)</span>
-              <span class="text-[11px] opacity-80">(0)</span>
-            </button>
+            <!-- أزرار اعتماد الورقة -->
+            <div class="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <button type="button" id="submitValidBtn" onclick="recordValidBallot()" class="py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
+                <span>✅ اعتماد صوت صحيح</span>
+                <span class="text-[11px] opacity-80">(Enter)</span>
+              </button>
 
-            <button type="button" onclick="recordInvalidBallot()" class="py-3.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
-              <span>❌ صوت باطل</span>
-              <span class="text-[11px] opacity-80">(X)</span>
-            </button>
+              <button type="button" onclick="recordBlankBallot()" class="py-3.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
+                <span>⬜ ورقة فارغة (بيضاء)</span>
+                <span class="text-[11px] opacity-80">(0)</span>
+              </button>
+
+              <button type="button" onclick="recordInvalidBallot()" class="py-3.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
+                <span>❌ صوت باطل</span>
+                <span class="text-[11px] opacity-80">(X)</span>
+              </button>
+            </div>
           </div>
 
-          <!-- أزرار التراجع وإنهاء الفرز -->
+          <!-- أزرار التراجع وإيقاف/استئناف الفرز وإنهاء الفرز -->
           <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
             <button type="button" onclick="undoLastBallot()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold transition">
               ↩️ تراجع عن آخر ورقة (Ctrl+Z)
+            </button>
+
+            <button type="button" id="pauseTallyBtn" onclick="handlePauseResumeClick()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-black shadow-sm transition">
+              ⏸️ إيقاف عملية الفرز
             </button>
 
             <button type="button" onclick="finishTallyAndShowResults()" class="px-5 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-black shadow-sm transition">
@@ -873,7 +894,7 @@
               <h3 class="text-base font-black text-slate-900">سجل الأوراق المفروزة</h3>
               <span id="logCountBadge" class="text-xs font-extrabold text-slate-500">0 ورقة</span>
             </div>
-            <div id="ballotLogContainer" class="space-y-2 max-h-[520px] overflow-y-auto"></div>
+            <div id="ballotLogContainer" style="max-height: 240px;" class="space-y-2 overflow-y-auto"></div>
           </div>
         </div>
       </div>
@@ -1109,6 +1130,25 @@
     </div>
   </div>
 
+  <!-- 4b. نافذة إيقاف عملية الفرز وذكر السبب -->
+  <div id="pauseTallyModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closePauseTallyModal()">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-black text-slate-900">⏸️ إيقاف عملية الفرز مؤقتاً</h3>
+        <button type="button" onclick="closePauseTallyModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700">✕</button>
+      </div>
+      <div class="space-y-2">
+        <label for="pauseReasonInput" class="block text-xs sm:text-sm font-extrabold text-slate-700">سبب إيقاف عملية الفرز:</label>
+        <textarea id="pauseReasonInput" rows="3" placeholder="مثال: استراحة اللجنة، مراجعة صندوق، ظرف طارئ..." class="w-full text-xs sm:text-sm font-semibold"></textarea>
+        <p class="text-[11px] text-slate-500">سيتم تسجيل سبب ووقت الإيقاف والاستئناف في السجل وملفات التصدير، وتعطيل لوحة التصويت حتى الاستئناف.</p>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closePauseTallyModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
+        <button type="button" onclick="confirmPauseTally()" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold">تأكيد الإيقاف</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 5. نافذة تثبيت التطبيق التقدمي (PWA Install Modal) -->
   <div id="installPwaModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden" onclick="if(event.target===this) closeInstallPwaModal()">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
@@ -1305,7 +1345,9 @@
         committeeMembers: [],
         observers: [],
         ballots: [],
-        statusOverrides: {}
+        statusOverrides: {},
+        tallyPaused: false,
+        pauseLogs: []
       };
     }
 
@@ -1326,7 +1368,9 @@
           committeeMembers: Array.isArray(parsed.committeeMembers) ? parsed.committeeMembers : [],
           observers: Array.isArray(parsed.observers) ? parsed.observers : [],
           ballots: Array.isArray(parsed.ballots) ? parsed.ballots : [],
-          statusOverrides: parsed.statusOverrides || {}
+          statusOverrides: parsed.statusOverrides || {},
+          tallyPaused: !!parsed.tallyPaused,
+          pauseLogs: Array.isArray(parsed.pauseLogs) ? parsed.pauseLogs : []
         };
       } catch (e) {
         console.warn('تعذر قراءة البيانات المحفوظة:', e);
@@ -2025,6 +2069,10 @@
     }
 
     function toggleCandidateSelection(candId) {
+      if (state.tallyPaused) {
+        showToast('عملية الفرز متوقفة مؤقتاً؛ اضغط "استئناف عملية الفرز" للمتابعة.', 'warning');
+        return;
+      }
       if (selectedCandidateIds.has(candId)) {
         selectedCandidateIds.delete(candId);
         playTone(420, 0.05);
@@ -2084,6 +2132,10 @@
     }
 
     function recordValidBallot() {
+      if (state.tallyPaused) {
+        showToast('عملية الفرز متوقفة مؤقتاً؛ اضغط "استئناف عملية الفرز" للمتابعة.', 'warning');
+        return;
+      }
       const maxChoices = parseInt(state.settings.maxChoices, 10) || 0;
       const count = selectedCandidateIds.size;
       if (count === 0) {
@@ -2110,6 +2162,10 @@
     }
 
     function recordBlankBallot() {
+      if (state.tallyPaused) {
+        showToast('عملية الفرز متوقفة مؤقتاً؛ اضغط "استئناف عملية الفرز" للمتابعة.', 'warning');
+        return;
+      }
       const boxId = state.settings.boxMode === 'multiple' ? state.activeBoxId : (state.boxes[0]?.id || 'box_1');
       state.ballots.push({
         id: generateId('bal'),
@@ -2126,6 +2182,10 @@
     }
 
     function recordInvalidBallot() {
+      if (state.tallyPaused) {
+        showToast('عملية الفرز متوقفة مؤقتاً؛ اضغط "استئناف عملية الفرز" للمتابعة.', 'warning');
+        return;
+      }
       const boxId = state.settings.boxMode === 'multiple' ? state.activeBoxId : (state.boxes[0]?.id || 'box_1');
       state.ballots.push({
         id: generateId('bal'),
@@ -2139,6 +2199,71 @@
       playTone(260, 0.12, 'sawtooth');
       renderTallyStage();
       checkActiveBoxCompletionAfterBallot(boxId);
+    }
+
+    function handlePauseResumeClick() {
+      if (state.tallyPaused) {
+        resumeTally();
+      } else {
+        openPauseTallyModal();
+      }
+    }
+
+    function openPauseTallyModal() {
+      const input = document.getElementById('pauseReasonInput');
+      if (input) input.value = '';
+      const modal = document.getElementById('pauseTallyModal');
+      if (modal) modal.classList.remove('hidden');
+      setTimeout(() => { if (input) input.focus(); }, 60);
+    }
+
+    function closePauseTallyModal() {
+      const modal = document.getElementById('pauseTallyModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function confirmPauseTally() {
+      const input = document.getElementById('pauseReasonInput');
+      const reason = input ? input.value.trim() : '';
+      if (!reason) {
+        showToast('يرجى ذكر سبب إيقاف عملية الفرز.', 'warning');
+        if (input) input.focus();
+        return;
+      }
+      if (!Array.isArray(state.pauseLogs)) state.pauseLogs = [];
+      state.pauseLogs.push({
+        id: generateId('pause'),
+        reason,
+        pausedDate: getTodayDateString(),
+        pausedAt: getNowTimeString(),
+        pausedIso: new Date().toISOString(),
+        resumedDate: '',
+        resumedAt: '',
+        resumedIso: ''
+      });
+      state.tallyPaused = true;
+      selectedCandidateIds.clear();
+      closePauseTallyModal();
+      saveState();
+      renderTallyStage();
+      showToast('تم إيقاف عملية الفرز مؤقتاً وتعطيل لوحة التصويت.', 'warning');
+    }
+
+    function resumeTally() {
+      if (!state.tallyPaused) return;
+      if (!Array.isArray(state.pauseLogs)) state.pauseLogs = [];
+      for (let i = state.pauseLogs.length - 1; i >= 0; i--) {
+        if (!state.pauseLogs[i].resumedIso) {
+          state.pauseLogs[i].resumedDate = getTodayDateString();
+          state.pauseLogs[i].resumedAt = getNowTimeString();
+          state.pauseLogs[i].resumedIso = new Date().toISOString();
+          break;
+        }
+      }
+      state.tallyPaused = false;
+      saveState();
+      renderTallyStage();
+      showToast('تم استئناف عملية الفرز وتفعيل لوحة التصويت.', 'success');
     }
 
     function undoLastBallot() {
@@ -2313,21 +2438,114 @@
         }
       }
 
-      // سجل الأوراق
+      // حالة إيقاف / استئناف عملية الفرز
+      const isPaused = !!state.tallyPaused;
+      const pauseLogs = Array.isArray(state.pauseLogs) ? state.pauseLogs : [];
+      const pausedBanner = document.getElementById('tallyPausedBanner');
+      const boardArea = document.getElementById('tallyBoardArea');
+      const pauseBtn = document.getElementById('pauseTallyBtn');
+
+      if (pausedBanner) {
+        pausedBanner.classList.toggle('hidden', !isPaused);
+        if (isPaused) {
+          const activePause = pauseLogs.slice().reverse().find((p) => !p.resumedIso) || pauseLogs[pauseLogs.length - 1];
+          const reasonEl = document.getElementById('tallyPausedReasonText');
+          const timeEl = document.getElementById('tallyPausedTimeText');
+          if (reasonEl) reasonEl.textContent = activePause ? `السبب: ${activePause.reason}` : '';
+          if (timeEl) timeEl.textContent = activePause ? `وقت الإيقاف: ${activePause.pausedDate} ${activePause.pausedAt}` : '';
+        }
+      }
+
+      if (boardArea) {
+        if (isPaused) {
+          boardArea.style.opacity = '0.45';
+          boardArea.style.pointerEvents = 'none';
+          boardArea.style.filter = 'grayscale(45%)';
+          boardArea.setAttribute('aria-disabled', 'true');
+        } else {
+          boardArea.style.opacity = '';
+          boardArea.style.pointerEvents = '';
+          boardArea.style.filter = '';
+          boardArea.removeAttribute('aria-disabled');
+        }
+      }
+
+      if (pauseBtn) {
+        if (isPaused) {
+          pauseBtn.textContent = '▶️ استئناف عملية الفرز';
+          pauseBtn.className = 'px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-black shadow-sm transition';
+        } else {
+          pauseBtn.textContent = '⏸️ إيقاف عملية الفرز';
+          pauseBtn.className = 'px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-black shadow-sm transition';
+        }
+      }
+
+      // سجل الأوراق وأحداث الإيقاف والاستئناف
       document.getElementById('logCountBadge').textContent = `${total} ورقة`;
       const logContainer = document.getElementById('ballotLogContainer');
-      if (total === 0) {
-        logContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">لا توجد أوراق مسجلة بعد.</p>`;
-        return;
-      }
 
       const candNameMap = {};
       state.candidates.forEach((c) => { candNameMap[c.id] = c.name; });
       const boxNameMap = {};
       state.boxes.forEach((b) => { boxNameMap[b.id] = b.name; });
 
-      logContainer.innerHTML = state.ballots.slice().reverse().map((b, revIdx) => {
-        const num = total - revIdx;
+      const timeline = [];
+      state.ballots.forEach((b, idx) => {
+        timeline.push({
+          kind: 'ballot',
+          num: idx + 1,
+          item: b,
+          sortMs: b.timestamp ? Date.parse(b.timestamp) || idx : idx
+        });
+      });
+      pauseLogs.forEach((p, idx) => {
+        timeline.push({
+          kind: 'pause',
+          item: p,
+          sortMs: p.pausedIso ? Date.parse(p.pausedIso) || (idx + 0.1) : (idx + 0.1)
+        });
+        if (p.resumedIso) {
+          timeline.push({
+            kind: 'resume',
+            item: p,
+            sortMs: Date.parse(p.resumedIso) || (idx + 0.2)
+          });
+        }
+      });
+
+      if (timeline.length === 0) {
+        logContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">لا توجد أوراق مسجلة بعد.</p>`;
+        return;
+      }
+
+      timeline.sort((a, b) => b.sortMs - a.sortMs);
+
+      logContainer.innerHTML = timeline.map((entry) => {
+        if (entry.kind === 'pause') {
+          const p = entry.item;
+          return `
+            <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-white">⏸️ إيقاف الفرز</span>
+                <span class="text-[10px] font-bold text-amber-800">${escapeHtml(p.pausedDate || '')} ${escapeHtml(p.pausedAt || '')}</span>
+              </div>
+              <p class="text-xs font-bold text-amber-950 leading-snug">السبب: ${escapeHtml(p.reason || '-')}</p>
+            </div>`;
+        }
+        if (entry.kind === 'resume') {
+          const p = entry.item;
+          return `
+            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white">▶️ استئناف الفرز</span>
+                <span class="text-[10px] font-bold text-emerald-800">${escapeHtml(p.resumedDate || '')} ${escapeHtml(p.resumedAt || '')}</span>
+              </div>
+              <p class="text-[11px] font-semibold text-emerald-900 truncate">استئناف بعد: ${escapeHtml(p.reason || '-')}</p>
+            </div>`;
+        }
+
+        const b = entry.item;
+        const num = entry.num;
         let badge = '';
         let details = '';
         if (b.type === 'valid') {
@@ -2706,6 +2924,29 @@
                 <td>${escapeHtml(o.role)}</td>
                 <td>${escapeHtml(o.note || '-')}</td>
                 <td style="height:32px;"></td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      ` : '';
+
+      const pauseLogsHtml = (Array.isArray(state.pauseLogs) && state.pauseLogs.length > 0) ? `
+        <h3>سجل إيقاف واستئناف عملية الفرز</h3>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:7%;">م</th>
+              <th style="width:41%;">سبب الإيقاف</th>
+              <th style="width:26%;">وقت الإيقاف</th>
+              <th style="width:26%;">وقت الاستئناف</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${state.pauseLogs.map((p, idx) => `
+              <tr>
+                <td>${idx + 1}</td>
+                <td style="text-align:right;font-weight:700;">${escapeHtml(p.reason || '-')}</td>
+                <td>${escapeHtml([p.pausedDate, p.pausedAt].filter(Boolean).join(' ') || '-')}</td>
+                <td>${escapeHtml([p.resumedDate, p.resumedAt].filter(Boolean).join(' ') || 'متوقف حالياً')}</td>
               </tr>`).join('')}
           </tbody>
         </table>
@@ -3131,6 +3372,7 @@
       </table>
 
       ${boxesHtml}
+      ${pauseLogsHtml}
 
       <div class="decision-box">
         <strong style="color:#102a43;">قرار وملاحظات لجنة الفرز:</strong>
@@ -3383,6 +3625,18 @@
         (s.committeeDecision && s.committeeDecision.trim()) ? s.committeeDecision.trim() : 'لا توجد ملاحظات او قرارات اضافية'
       ]);
 
+      if (Array.isArray(state.pauseLogs) && state.pauseLogs.length > 0) {
+        rows.push([]);
+        rows.push(['سجل إيقاف واستئناف عملية الفرز']);
+        rows.push(['م', 'سبب الإيقاف', 'تاريخ ووقت الإيقاف', 'تاريخ ووقت الاستئناف', 'الحالة']);
+        state.pauseLogs.forEach((p, idx) => {
+          const pausedStr = [p.pausedDate, p.pausedAt].filter(Boolean).join(' ') || '-';
+          const resumedStr = [p.resumedDate, p.resumedAt].filter(Boolean).join(' ') || '-';
+          const statusStr = p.resumedIso ? 'تم الاستئناف' : 'متوقف حالياً';
+          rows.push([idx + 1, p.reason || '-', pausedStr, resumedStr, statusStr]);
+        });
+      }
+
       if (state.ballots.length > 0) {
         const boxNameMap = new Map(state.boxes.map((b) => [b.id, b.name]));
         const candNameMap = new Map(state.candidates.map((c) => [c.id, c.name + (c.symbol ? ` (${c.symbol})` : '')]));
@@ -3468,7 +3722,9 @@
             committeeMembers: Array.isArray(source.committeeMembers) ? source.committeeMembers : [],
             observers: Array.isArray(source.observers) ? source.observers : [],
             ballots: Array.isArray(source.ballots) ? source.ballots : [],
-            statusOverrides: source.statusOverrides && typeof source.statusOverrides === 'object' ? source.statusOverrides : {}
+            statusOverrides: source.statusOverrides && typeof source.statusOverrides === 'object' ? source.statusOverrides : {},
+            tallyPaused: !!source.tallyPaused,
+            pauseLogs: Array.isArray(source.pauseLogs) ? source.pauseLogs : []
           };
           selectedCandidateIds.clear();
           updateSoundIcons();
@@ -3528,6 +3784,7 @@
         closeEditModal();
         closePrintPreviewModal();
         closeConfirmModal();
+        closePauseTallyModal();
         closeInstallPwaModal();
         closeZipPackageModal();
       }
@@ -3549,6 +3806,7 @@
       }
 
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (state.tallyPaused) return;
 
       if (e.key === '0' || e.key === '٠' || e.code === 'Digit0' || e.code === 'Numpad0') {
         e.preventDefault();
