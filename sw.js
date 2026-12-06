@@ -1,4 +1,4 @@
-const CACHE_NAME = 'farz-pwa-v4';
+const CACHE_NAME = 'farz-pwa-v5';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -28,6 +28,29 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
+  const isHtmlOrManifest =
+    event.request.mode === 'navigate' ||
+    url.pathname.endsWith('/') ||
+    url.pathname.endsWith('.html') ||
+    url.pathname.endsWith('manifest.json');
+
+  if (isHtmlOrManifest) {
+    // Network-first for HTML & manifest so deployed updates appear immediately when online
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          if (response && response.status === 200) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Cache-first with background update for static assets (icons, etc.)
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const networkFetch = fetch(event.request).then((response) => {
@@ -36,7 +59,7 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
         return response;
-      }).catch(() => cached || (event.request.mode === 'navigate' ? caches.match('./index.html') : undefined));
+      }).catch(() => cached);
       return cached || networkFetch;
     })
   );

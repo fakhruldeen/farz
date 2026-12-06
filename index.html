@@ -725,6 +725,10 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
                   <input type="text" id="observerNoteInput" placeholder="الجهة الإشرافية / الصفة..." class="sm:col-span-10 text-xs sm:text-sm font-semibold">
+                  <!-- قائمة منسدلة بأسماء المرشحين ورقمهم ورمزهم (تظهر عند اختيار ممثل مرشح / وكيل) -->
+                  <select id="observerRepCandidateSelect" class="hidden sm:col-span-10 text-xs sm:text-sm font-semibold">
+                    <option value="">-- اختر المرشح المُوكِّل (الرقم / الاسم / الرمز) --</option>
+                  </select>
                   <button type="submit" class="sm:col-span-2 px-3 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold">
                     + إضافة
                   </button>
@@ -947,6 +951,13 @@
             <div id="resultsObserversList" class="text-xs text-slate-700 space-y-1"></div>
           </div>
         </div>
+      </div>
+
+      <!-- زر مسح كل النتائج والبيانات المخزنة محلياً والبدء من جديد -->
+      <div class="pt-2">
+        <button type="button" onclick="confirmResetAll()" class="w-full py-3.5 px-5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-sm sm:text-base font-black shadow-sm transition flex items-center justify-center gap-2">
+          <span>🗑️ مسح كل النتائج والبيانات المخزنة محلياً والبدء من جديد</span>
+        </button>
       </div>
     </section>
 
@@ -1787,38 +1798,64 @@
       const textInput = document.getElementById('observerNameTextInput');
       const candSelect = document.getElementById('observerCandidateSelect');
       const noteInput = document.getElementById('observerNoteInput');
+      const repCandSelect = document.getElementById('observerRepCandidateSelect');
 
       if (role === 'مرشح حاضر بنفسه') {
         textInput.classList.add('hidden');
         candSelect.classList.remove('hidden');
+        if (repCandSelect) repCandSelect.classList.add('hidden');
+        noteInput.classList.remove('hidden');
         refreshObserverCandidateDropdown();
         noteInput.placeholder = 'الرمز / الرقم الانتخابي للمرشح...';
+      } else if (role === 'ممثل مرشح / وكيل') {
+        candSelect.classList.add('hidden');
+        textInput.classList.remove('hidden');
+        textInput.placeholder = 'اسم ممثل المرشح / الوكيل...';
+        noteInput.classList.add('hidden');
+        if (repCandSelect) repCandSelect.classList.remove('hidden');
+        refreshObserverCandidateDropdown();
       } else {
         candSelect.classList.add('hidden');
         textInput.classList.remove('hidden');
-        noteInput.placeholder = role === 'ممثل مرشح / وكيل'
-          ? 'اسم المرشح المُوكِّل...'
-          : 'الجهة الإشرافية / الصفة...';
+        textInput.placeholder = 'اسم الحاضر...';
+        if (repCandSelect) repCandSelect.classList.add('hidden');
+        noteInput.classList.remove('hidden');
+        noteInput.placeholder = 'الجهة الإشرافية / الصفة...';
       }
     }
 
     function refreshObserverCandidateDropdown() {
       const candSelect = document.getElementById('observerCandidateSelect');
-      if (!candSelect) return;
-      const registeredCandIds = new Set(
-        state.observers
-          .filter((o) => o.role === 'مرشح حاضر بنفسه' && o.candidateId)
-          .map((o) => o.candidateId)
-      );
-      const currentVal = candSelect.value;
-      candSelect.innerHTML = `<option value="">-- اختر المرشح من القائمة --</option>` +
-        state.candidates.map((c) => {
-          const already = registeredCandIds.has(c.id);
-          const label = `${c.name}${c.symbol ? ` (${c.symbol})` : ''}${already ? ' — [مسجل مسبقاً]' : ''}`;
-          return `<option value="${c.id}" ${already ? 'disabled' : ''}>${escapeHtml(label)}</option>`;
-        }).join('');
-      if (currentVal && !registeredCandIds.has(currentVal)) {
-        candSelect.value = currentVal;
+      const repCandSelect = document.getElementById('observerRepCandidateSelect');
+
+      if (candSelect) {
+        const registeredCandIds = new Set(
+          state.observers
+            .filter((o) => o.role === 'مرشح حاضر بنفسه' && o.candidateId)
+            .map((o) => o.candidateId)
+        );
+        const currentVal = candSelect.value;
+        candSelect.innerHTML = `<option value="">-- اختر المرشح من القائمة --</option>` +
+          state.candidates.map((c, idx) => {
+            const already = registeredCandIds.has(c.id);
+            const label = `${idx + 1}. ${c.name}${c.symbol ? ` — ${c.symbol}` : ''}${already ? ' [مسجل مسبقاً]' : ''}`;
+            return `<option value="${c.id}" ${already ? 'disabled' : ''}>${escapeHtml(label)}</option>`;
+          }).join('');
+        if (currentVal && !registeredCandIds.has(currentVal)) {
+          candSelect.value = currentVal;
+        }
+      }
+
+      if (repCandSelect) {
+        const currentRepVal = repCandSelect.value;
+        repCandSelect.innerHTML = `<option value="">-- اختر المرشح المُوكِّل (الرقم / الاسم / الرمز) --</option>` +
+          state.candidates.map((c, idx) => {
+            const label = `#${idx + 1} — ${c.name}${c.symbol ? ` (الرمز/الرقم: ${c.symbol})` : ''}`;
+            return `<option value="${c.id}">${escapeHtml(label)}</option>`;
+          }).join('');
+        if (currentRepVal && state.candidates.some((c) => c.id === currentRepVal)) {
+          repCandSelect.value = currentRepVal;
+        }
       }
     }
 
@@ -1835,7 +1872,7 @@
       e.preventDefault();
       const role = document.getElementById('observerRoleSelect').value;
       const noteInput = document.getElementById('observerNoteInput');
-      const note = noteInput.value.trim();
+      let note = noteInput.value.trim();
 
       let name = '';
       let candidateId = '';
@@ -1850,6 +1887,28 @@
         }
         name = cand.name;
         candSelect.value = '';
+      } else if (role === 'ممثل مرشح / وكيل') {
+        const textInput = document.getElementById('observerNameTextInput');
+        const repCandSelect = document.getElementById('observerRepCandidateSelect');
+        name = textInput.value.trim();
+        if (!name) {
+          showToast('يرجى إدخال اسم ممثل المرشح / الوكيل.', 'warning');
+          return;
+        }
+        if (state.candidates.length === 0) {
+          showToast('يرجى إضافة المرشحين أولاً لتحديد المرشح المُوكِّل.', 'warning');
+          return;
+        }
+        candidateId = repCandSelect ? repCandSelect.value : '';
+        const candIdx = state.candidates.findIndex((c) => c.id === candidateId);
+        const cand = candIdx >= 0 ? state.candidates[candIdx] : null;
+        if (!cand) {
+          showToast('يرجى اختيار المرشح المُوكِّل من القائمة.', 'warning');
+          return;
+        }
+        note = `عن المرشح: #${candIdx + 1} ${cand.name}${cand.symbol ? ` (${cand.symbol})` : ''}`;
+        textInput.value = '';
+        if (repCandSelect) repCandSelect.value = '';
       } else {
         const textInput = document.getElementById('observerNameTextInput');
         name = textInput.value.trim();
@@ -3304,15 +3363,19 @@
 
     function confirmResetAll() {
       openConfirmModal(
-        'تصفير وبدء انتخابات جديدة',
-        'سيتم مسح جميع المرشحين والأصوات المسجلة والبدء من جديد بتاريخ ووقت اليوم. هل أنت متأكد؟',
+        'مسح كافة النتائج والبدء من جديد',
+        'سيتم مسح جميع النتائج والمرشحين والأصوات وكافة البيانات المخزنة محلياً على جهازك والبدء من جديد. هل أنت متأكد؟',
         () => {
-          localStorage.removeItem(STORAGE_KEY);
+          try {
+            localStorage.removeItem(STORAGE_KEY);
+          } catch (e) {}
           selectedCandidateIds.clear();
           state = createDefaultState();
+          updateSoundIcons();
           saveState();
           renderApp();
-          showToast('تم تصفير البيانات وبدء انتخابات جديدة', 'info');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          showToast('تم مسح كافة البيانات المخزنة محلياً والبدء من جديد', 'info');
         }
       );
     }
