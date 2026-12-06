@@ -917,7 +917,7 @@
           <button type="button" onclick="exportCsv()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">
             📊 تصدير إكسل (CSV)
           </button>
-          <button type="button" onclick="openPrintPreviewModal()" class="px-4 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold shadow-sm">
+          <button type="button" id="openPrintPreviewBtn" onclick="openPrintPreviewModal()" disabled title="اضغط «اعتماد النتيجة وإنهاء عملية الفرز» أسفل الصفحة لتفعيل المعاينة والطباعة" class="px-4 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold shadow-sm opacity-50 transition">
             🖨️ معاينة وطباعة محضر الفرز / PDF
           </button>
         </div>
@@ -972,7 +972,52 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
           <h3 class="text-base font-black text-slate-900 border-b border-slate-100 pb-2.5">قرار وملاحظات لجنة الفرز</h3>
-          <textarea id="committeeDecisionInput" rows="4" oninput="updateSetting('committeeDecision', this.value)" placeholder="اكتب هنا قرار اللجنة النهائي أو أي ملاحظات حول سير العملية الانتخابية أو حالات التعادل أو عدم اكتمال النصاب..." class="w-full text-xs sm:text-sm font-semibold"></textarea>
+
+          <div>
+            <label for="committeeDecisionTypeSelect" class="block text-xs font-extrabold text-slate-700 mb-1">قرار اللجنة:</label>
+            <select id="committeeDecisionTypeSelect" onchange="updateSetting('committeeDecisionType', this.value)" class="w-full text-xs sm:text-sm font-bold">
+              <option value="اعتماد النتيجة وإعلانها">اعتماد النتيجة وإعلانها</option>
+              <option value="إعادة الانتخابات بالكامل">إعادة الانتخابات بالكامل</option>
+              <option value="إعادة الفرز">إعادة الفرز</option>
+              <option value="إعادة بين مرشحين">إعادة بين مرشحين</option>
+              <option value="تأجيل عملية الفرز">تأجيل عملية الفرز</option>
+              <option value="تأجيل الإعلان عن النتيجة">تأجيل الإعلان عن النتيجة</option>
+              <option value="إلغاء الانتخابات">إلغاء الانتخابات</option>
+            </select>
+          </div>
+
+          <textarea id="committeeDecisionInput" rows="3" oninput="updateSetting('committeeDecision', this.value)" placeholder="اكتب هنا ملاحظات اللجنة أو أي تفاصيل إضافية حول سير العملية الانتخابية أو حالات التعادل أو عدم اكتمال النصاب..." class="w-full text-xs sm:text-sm font-semibold"></textarea>
+
+          <!-- تاريخ وساعة نهاية عملية الفرز والاعتماد والإعلان -->
+          <div class="pt-3 border-t border-slate-100 space-y-3">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-black text-civic-900">⏱️ تاريخ وساعة نهاية عملية الفرز</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="setResultsTallyEndNow()" class="px-2.5 py-1 rounded-lg bg-civic-900 hover:bg-civic-800 text-white text-[11px] font-bold transition">الآن (افتراضي)</button>
+                  <button type="button" onclick="importResultsTallyEndFromSetup()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-bold transition">من الصفحة الأولى</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <input type="date" id="resultsTallyEndDate" oninput="updateResultsTallyEndManual()" class="w-full text-xs font-semibold">
+                <input type="time" id="resultsTallyEndTime" oninput="updateResultsTallyEndManual()" class="w-full text-xs font-semibold">
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-black text-civic-900">📢 تاريخ وساعة الاعتماد والإعلان</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="setResultsApprovalNow()" class="px-2.5 py-1 rounded-lg bg-civic-900 hover:bg-civic-800 text-white text-[11px] font-bold transition">الآن (افتراضي)</button>
+                  <button type="button" onclick="importResultsApprovalFromSetup()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-bold transition">من الصفحة الأولى</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <input type="date" id="resultsApprovalDate" oninput="updateResultsApprovalManual()" class="w-full text-xs font-semibold">
+                <input type="time" id="resultsApprovalTime" oninput="updateResultsApprovalManual()" class="w-full text-xs font-semibold">
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
@@ -987,8 +1032,18 @@
         </div>
       </div>
 
-      <!-- زر مسح كل النتائج والبيانات المخزنة محلياً والبدء من جديد -->
-      <div class="pt-2">
+      <!-- حالة اعتماد النتيجة + زر الاعتماد وإنهاء الفرز بعرض الصفحة -->
+      <div class="space-y-3 pt-2">
+        <div id="resultApprovalStatusBox" class="hidden p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm font-bold flex flex-wrap items-center justify-between gap-2">
+          <span id="resultApprovalStatusText"></span>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-600 text-white">معتمد ✓ — الطباعة مفعّلة</span>
+        </div>
+
+        <button type="button" id="approveResultsBtn" onclick="approveAndFinalizeResults()" class="w-full py-4 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm sm:text-base font-black shadow-md transition flex items-center justify-center gap-2">
+          <span>✅ اعتماد النتيجة وإنهاء عملية الفرز</span>
+        </button>
+
+        <!-- زر مسح كل النتائج والبيانات المخزنة محلياً والبدء من جديد -->
         <button type="button" onclick="confirmResetAll()" class="w-full py-3.5 px-5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-sm sm:text-base font-black shadow-sm transition flex items-center justify-center gap-2">
           <span>🗑️ مسح كل النتائج والبيانات المخزنة محلياً والبدء من جديد</span>
         </button>
@@ -1335,7 +1390,12 @@
           tallyEndDate: today,
           tallyEndTime: '',
           boxMode: 'single',
-          committeeDecision: ''
+          committeeDecisionType: 'اعتماد النتيجة وإعلانها',
+          committeeDecision: '',
+          resultsTallyEndMode: 'now',
+          approvalMode: 'now',
+          approvalDate: '',
+          approvalTime: ''
         },
         boxes: [
           { id: 'box_1', name: 'صندوق 1', capacity: 0 }
@@ -1347,7 +1407,9 @@
         ballots: [],
         statusOverrides: {},
         tallyPaused: false,
-        pauseLogs: []
+        pauseLogs: [],
+        resultApproved: false,
+        approvedIso: ''
       };
     }
 
@@ -1370,7 +1432,9 @@
           ballots: Array.isArray(parsed.ballots) ? parsed.ballots : [],
           statusOverrides: parsed.statusOverrides || {},
           tallyPaused: !!parsed.tallyPaused,
-          pauseLogs: Array.isArray(parsed.pauseLogs) ? parsed.pauseLogs : []
+          pauseLogs: Array.isArray(parsed.pauseLogs) ? parsed.pauseLogs : [],
+          resultApproved: !!parsed.resultApproved,
+          approvedIso: parsed.approvedIso || ''
         };
       } catch (e) {
         console.warn('تعذر قراءة البيانات المحفوظة:', e);
@@ -2704,7 +2768,108 @@
       const endStr = s.tallyEndDate
         ? `${s.tallyEndDate}${s.tallyEndTime ? ' الساعة ' + s.tallyEndTime : ''}`
         : 'جاري الفرز';
-      return { electionDateStr, startStr, endStr };
+      const approvalStr = s.approvalDate
+        ? `${s.approvalDate}${s.approvalTime ? ' الساعة ' + s.approvalTime : ''}`
+        : '';
+      return { electionDateStr, startStr, endStr, approvalStr };
+    }
+
+    function setResultsTallyEndNow() {
+      const today = getTodayDateString();
+      const now = getNowTimeString();
+      state.settings.resultsTallyEndMode = 'now';
+      state.settings.tallyEndDate = today;
+      state.settings.tallyEndTime = now;
+      saveState();
+      renderResultsStage();
+      showToast('تم ضبط تاريخ وساعة نهاية الفرز على الوقت الحالي (الآن).', 'info');
+    }
+
+    function importResultsTallyEndFromSetup() {
+      const s = state.settings;
+      s.resultsTallyEndMode = 'setup';
+      s.tallyEndDate = s.tallyEndDate || s.tallyDate || s.electionStartDate || getTodayDateString();
+      s.tallyEndTime = s.tallyEndTime || s.tallyStartTime || getNowTimeString();
+      saveState();
+      renderResultsStage();
+      showToast('تم استيراد تاريخ وساعة نهاية الفرز من بيانات الصفحة الأولى.', 'info');
+    }
+
+    function updateResultsTallyEndManual() {
+      const d = document.getElementById('resultsTallyEndDate');
+      const t = document.getElementById('resultsTallyEndTime');
+      state.settings.resultsTallyEndMode = 'manual';
+      if (d) state.settings.tallyEndDate = d.value;
+      if (t) state.settings.tallyEndTime = t.value;
+      saveState();
+      const sched = formatScheduleSummary();
+      const subEl = document.getElementById('resultsMetaSubtitle');
+      if (subEl) {
+        subEl.textContent = `تاريخ الانتخابات: ${sched.electionDateStr} | بدء الفرز: ${sched.startStr} | نهاية الفرز: ${sched.endStr}`;
+      }
+    }
+
+    function setResultsApprovalNow() {
+      const today = getTodayDateString();
+      const now = getNowTimeString();
+      state.settings.approvalMode = 'now';
+      state.settings.approvalDate = today;
+      state.settings.approvalTime = now;
+      saveState();
+      renderResultsStage();
+      showToast('تم ضبط تاريخ وساعة الاعتماد والإعلان على الوقت الحالي (الآن).', 'info');
+    }
+
+    function importResultsApprovalFromSetup() {
+      const s = state.settings;
+      s.approvalMode = 'setup';
+      s.approvalDate = s.tallyEndDate || s.tallyDate || s.electionStartDate || getTodayDateString();
+      s.approvalTime = s.tallyEndTime || s.tallyStartTime || getNowTimeString();
+      saveState();
+      renderResultsStage();
+      showToast('تم استيراد تاريخ وساعة الاعتماد والإعلان من الصفحة الأولى.', 'info');
+    }
+
+    function updateResultsApprovalManual() {
+      const d = document.getElementById('resultsApprovalDate');
+      const t = document.getElementById('resultsApprovalTime');
+      state.settings.approvalMode = 'manual';
+      if (d) state.settings.approvalDate = d.value;
+      if (t) state.settings.approvalTime = t.value;
+      saveState();
+    }
+
+    function approveAndFinalizeResults() {
+      const s = state.settings;
+      const today = getTodayDateString();
+      const now = getNowTimeString();
+
+      if (s.resultsTallyEndMode === 'now' || !s.tallyEndDate || !s.tallyEndTime) {
+        s.tallyEndDate = s.tallyEndDate && s.resultsTallyEndMode !== 'now' ? s.tallyEndDate : today;
+        s.tallyEndTime = s.tallyEndTime && s.resultsTallyEndMode !== 'now' ? s.tallyEndTime : now;
+      }
+      if (s.approvalMode === 'now' || !s.approvalDate || !s.approvalTime) {
+        s.approvalDate = s.approvalDate && s.approvalMode !== 'now' ? s.approvalDate : today;
+        s.approvalTime = s.approvalTime && s.approvalMode !== 'now' ? s.approvalTime : now;
+      }
+
+      if (state.tallyPaused && Array.isArray(state.pauseLogs)) {
+        for (let i = state.pauseLogs.length - 1; i >= 0; i--) {
+          if (!state.pauseLogs[i].resumedIso) {
+            state.pauseLogs[i].resumedDate = today;
+            state.pauseLogs[i].resumedAt = now;
+            state.pauseLogs[i].resumedIso = new Date().toISOString();
+            break;
+          }
+        }
+        state.tallyPaused = false;
+      }
+
+      state.resultApproved = true;
+      state.approvedIso = new Date().toISOString();
+      saveState();
+      renderResultsStage();
+      showToast('تم اعتماد النتيجة وإنهاء عملية الفرز بنجاح؛ يمكنك الآن معاينة وطباعة محضر الفرز PDF.', 'success');
     }
 
     function renderResultsStage() {
@@ -2715,6 +2880,34 @@
       document.getElementById('resultsElectionTitle').textContent = s.title || 'النتيجة النهائية للفرز';
       document.getElementById('resultsMetaSubtitle').textContent =
         `تاريخ الانتخابات: ${sched.electionDateStr} | بدء الفرز: ${sched.startStr} | نهاية الفرز: ${sched.endStr}`;
+
+      // حالة زر معاينة وطباعة محضر الفرز (غير نشط حتى يتم الاعتماد)
+      const printBtn = document.getElementById('openPrintPreviewBtn');
+      if (printBtn) {
+        const approved = !!state.resultApproved;
+        printBtn.disabled = !approved;
+        printBtn.style.opacity = approved ? '' : '0.45';
+        printBtn.style.cursor = approved ? 'pointer' : 'not-allowed';
+        printBtn.title = approved
+          ? 'معاينة وطباعة محضر الفرز الرسمي (PDF)'
+          : 'اضغط «اعتماد النتيجة وإنهاء عملية الفرز» أسفل الصفحة لتفعيل المعاينة والطباعة';
+      }
+
+      // حالة صندوق الاعتماد وزر الاعتماد
+      const approvalBox = document.getElementById('resultApprovalStatusBox');
+      const approvalText = document.getElementById('resultApprovalStatusText');
+      const approveBtn = document.getElementById('approveResultsBtn');
+      if (approvalBox && approvalText && approveBtn) {
+        if (state.resultApproved) {
+          approvalBox.classList.remove('hidden');
+          const decisionLabel = s.committeeDecisionType || 'اعتماد النتيجة وإعلانها';
+          approvalText.textContent = `✅ القرار: ${decisionLabel} — تاريخ الاعتماد: ${sched.approvalStr || sched.endStr}`;
+          approveBtn.innerHTML = '<span>🔄 تحديث اعتماد النتيجة ووقت الانتهاء</span>';
+        } else {
+          approvalBox.classList.add('hidden');
+          approveBtn.innerHTML = '<span>✅ اعتماد النتيجة وإنهاء عملية الفرز</span>';
+        }
+      }
 
       // تنبيه النصاب
       const quorumBanner = document.getElementById('quorumAlertBanner');
@@ -2807,8 +3000,20 @@
         boxesSec.classList.add('hidden');
       }
 
-      // قرار اللجنة وأعضاء اللجنة والحضور
+      // قرار اللجنة وأعضاء اللجنة والحضور وتواريخ النهاية والاعتماد
+      const decisionTypeEl = document.getElementById('committeeDecisionTypeSelect');
+      if (decisionTypeEl) decisionTypeEl.value = s.committeeDecisionType || 'اعتماد النتيجة وإعلانها';
       document.getElementById('committeeDecisionInput').value = s.committeeDecision || '';
+
+      const resEndDate = document.getElementById('resultsTallyEndDate');
+      const resEndTime = document.getElementById('resultsTallyEndTime');
+      if (resEndDate) resEndDate.value = s.tallyEndDate || getTodayDateString();
+      if (resEndTime) resEndTime.value = s.tallyEndTime || getNowTimeString();
+
+      const resAppDate = document.getElementById('resultsApprovalDate');
+      const resAppTime = document.getElementById('resultsApprovalTime');
+      if (resAppDate) resAppDate.value = s.approvalDate || getTodayDateString();
+      if (resAppTime) resAppTime.value = s.approvalTime || getNowTimeString();
 
       const commEl = document.getElementById('resultsCommitteeList');
       commEl.innerHTML = state.committeeMembers.length > 0
@@ -2958,9 +3163,11 @@
         </div>
       ` : '';
 
-      const decisionText = (s.committeeDecision && s.committeeDecision.trim())
+      const decisionTypeLabel = s.committeeDecisionType || 'اعتماد النتيجة وإعلانها';
+      const decisionNotesHtml = (s.committeeDecision && s.committeeDecision.trim())
         ? `<p style="margin:6px 0 0;white-space:pre-line;font-weight:600;">${escapeHtml(s.committeeDecision.trim())}</p>`
         : `<p style="margin:6px 0 0;color:#475569;font-weight:600;">لا توجد ملاحظات او قرارات اضافية</p>`;
+      const decisionText = `<p style="margin:6px 0 0;font-weight:900;color:#102a43;">القرار: ${escapeHtml(decisionTypeLabel)}</p>${decisionNotesHtml}`;
 
       const metaItems = [];
       if (sched.electionDateStr && sched.electionDateStr.trim() && sched.electionDateStr !== 'غير محدد') {
@@ -2975,6 +3182,9 @@
       }
       if (sched.endStr && sched.endStr.trim() && sched.endStr !== 'غير محدد') {
         metaItems.push({ label: 'نهاية عملية الفرز', html: `<strong>${escapeHtml(sched.endStr)}</strong>` });
+      }
+      if (sched.approvalStr && sched.approvalStr.trim()) {
+        metaItems.push({ label: 'تاريخ وساعة الاعتماد والإعلان', html: `<strong>${escapeHtml(sched.approvalStr)}</strong>` });
       }
       if (data.quorumEnabled && data.quorumMin > 0) {
         metaItems.push({
@@ -3423,6 +3633,10 @@
     }
 
     function openPrintPreviewModal() {
+      if (!state.resultApproved) {
+        showToast('يرجى الضغط على "اعتماد النتيجة وإنهاء عملية الفرز" أولاً لتفعيل معاينة وطباعة المحضر.', 'warning');
+        return;
+      }
       const html = buildOfficialReportHtml(false);
       const previewFrame = document.getElementById('printPreviewFrame');
       document.getElementById('printPreviewModal').classList.remove('hidden');
@@ -3542,10 +3756,16 @@
         ['تاريخ الانتخابات', sched.electionDateStr],
         ['موعد بدء الفرز', sched.startStr],
         ['موعد نهاية الفرز', sched.endStr],
+        ['حالة اعتماد النتيجة', state.resultApproved ? 'معتمد ومنتهي' : 'غير معتمد بعد'],
+        ['قرار لجنة الفرز', s.committeeDecisionType || 'اعتماد النتيجة وإعلانها'],
         ['عدد المرشحين', state.candidates.length],
         ['عدد المقاعد / الفائزين المطلوبين', s.winnersCount || 1],
         ['نظام صناديق الاقتراع', s.boxMode === 'multiple' ? `صناديق متعددة (${state.boxes.length})` : 'صندوق واحد']
       ];
+
+      if (sched.approvalStr) {
+        rows.splice(6, 0, ['تاريخ وساعة الاعتماد والإعلان', sched.approvalStr]);
+      }
 
       const maxChoicesVal = parseInt(s.maxChoices, 10) || 0;
       if (maxChoicesVal > 0) {
@@ -3620,8 +3840,9 @@
       }
 
       rows.push([]);
+      rows.push(['قرار لجنة الفرز', s.committeeDecisionType || 'اعتماد النتيجة وإعلانها']);
       rows.push([
-        'قرار وملاحظات لجنة الفرز',
+        'ملاحظات لجنة الفرز',
         (s.committeeDecision && s.committeeDecision.trim()) ? s.committeeDecision.trim() : 'لا توجد ملاحظات او قرارات اضافية'
       ]);
 
@@ -3724,7 +3945,9 @@
             ballots: Array.isArray(source.ballots) ? source.ballots : [],
             statusOverrides: source.statusOverrides && typeof source.statusOverrides === 'object' ? source.statusOverrides : {},
             tallyPaused: !!source.tallyPaused,
-            pauseLogs: Array.isArray(source.pauseLogs) ? source.pauseLogs : []
+            pauseLogs: Array.isArray(source.pauseLogs) ? source.pauseLogs : [],
+            resultApproved: !!source.resultApproved,
+            approvedIso: source.approvedIso || ''
           };
           selectedCandidateIds.clear();
           updateSoundIcons();
