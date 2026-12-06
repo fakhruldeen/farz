@@ -3507,9 +3507,17 @@
           }
         });
 
+        const ranked = state.candidates.map((c) => {
+          const votes = validMap[c.id] || 0;
+          const invalidVotes = invalidMap[c.id] || 0;
+          const pctValid = validBallots > 0 ? ((votes / validBallots) * 100).toFixed(1) : '0.0';
+          return { ...c, votes, invalidVotes, pctValid };
+        }).sort((a, b) => b.votes - a.votes);
+
         perBox[b.id] = {
           validMap,
           invalidMap,
+          ranked,
           totalValidVotes,
           totalInvalidVotes,
           totalBallots: bBallots.length,
@@ -3671,68 +3679,61 @@
         if (boxesCandWrap) {
           if (state.boxes.length > 1 && data.ranked.length > 0) {
             boxesCandWrap.classList.remove('hidden');
-            const totalAllValid = data.ranked.reduce((sum, c) => sum + c.votes, 0);
-            const totalAllInvalid = data.ranked.reduce((sum, c) => sum + (c.invalidVotes || 0), 0);
-            const headerCells = state.boxes.map((b) =>
-              `<th class="p-2.5 font-extrabold text-center whitespace-nowrap">${escapeHtml(b.name)}</th>`
-            ).join('');
-            const bodyRows = data.ranked.map((c, idx) => {
-              const boxCells = state.boxes.map((b) => {
-                const st = perBox[b.id];
-                const v = st.validMap[c.id] || 0;
-                const inv = st.invalidMap[c.id] || 0;
-                const invBadge = inv > 0
-                  ? `<div class="text-[11px] font-bold text-rose-700" style="font-size:11px;">(غير صحيح: ${inv})</div>`
-                  : '';
-                return `<td class="p-2.5 text-center"><div class="font-black text-civic-900 text-sm">${v}</div>${invBadge}</td>`;
-              }).join('');
-              const totalInvBadge = (c.invalidVotes || 0) > 0
-                ? `<div class="text-[11px] font-bold text-rose-700" style="font-size:11px;">(غير صحيح: ${c.invalidVotes})</div>`
-                : '';
-              return `
-                <tr class="hover:bg-slate-50">
-                  <td class="p-2.5 font-extrabold text-slate-600">${idx + 1}</td>
-                  <td class="p-2.5 font-black text-slate-900">${escapeHtml(c.name)}${c.symbol ? ` <span class="text-xs font-semibold text-slate-500">(${escapeHtml(c.symbol)})</span>` : ''}</td>
-                  ${boxCells}
-                  <td class="p-2.5 text-center bg-slate-50"><div class="font-black text-civic-900 text-sm">${c.votes}</div>${totalInvBadge}</td>
-                </tr>`;
-            }).join('');
-            const footerCells = state.boxes.map((b) => {
+            const perBoxCardsHtml = state.boxes.map((b) => {
               const st = perBox[b.id];
-              const invNote = st.totalInvalidVotes > 0
-                ? `<div class="text-[11px] font-bold text-rose-700" style="font-size:11px;">(غير صحيح: ${st.totalInvalidVotes})</div>`
-                : '';
-              return `<td class="p-2.5 text-center"><div class="font-black text-civic-900">${st.totalValidVotes}</div>${invNote}</td>`;
+              const rowsHtml = st.ranked.map((c, idx) => `
+                <tr class="hover:bg-slate-50">
+                  <td class="p-2.5 font-black text-slate-700">${idx + 1}</td>
+                  <td class="p-2.5 font-black text-slate-900">${escapeHtml(c.name)}</td>
+                  <td class="p-2.5 text-slate-600 font-semibold">${escapeHtml(c.symbol || '-')}</td>
+                  <td class="p-2.5 font-black text-civic-900 text-sm">${c.votes}</td>
+                  <td class="p-2.5 font-extrabold ${c.invalidVotes > 0 ? 'text-rose-700' : 'text-slate-400'}">${c.invalidVotes}</td>
+                  <td class="p-2.5 font-bold text-slate-700">${c.pctValid}%</td>
+                </tr>`).join('');
+
+              return `
+                <div class="rounded-xl border border-slate-200 overflow-hidden bg-white">
+                  <div class="bg-slate-50 border-b border-slate-200 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div class="font-black text-sm text-civic-900">📦 ${escapeHtml(b.name)}</div>
+                    <div class="text-xs text-slate-600">
+                      إجمالي الأوراق: <strong>${st.totalBallots}</strong> |
+                      صحيح: <strong class="text-emerald-700">${st.validBallots}</strong> |
+                      فارغ: <strong>${st.blankBallots}</strong> |
+                      باطل: <strong class="text-rose-700">${st.invalidBallots}</strong>
+                    </div>
+                  </div>
+                  <div class="overflow-x-auto">
+                    <table class="w-full text-right text-xs sm:text-sm">
+                      <thead class="bg-slate-50 text-slate-700 border-b border-slate-200">
+                        <tr>
+                          <th class="p-2.5 font-extrabold">الترتيب</th>
+                          <th class="p-2.5 font-extrabold">اسم المرشح</th>
+                          <th class="p-2.5 font-extrabold">الرمز / الرقم</th>
+                          <th class="p-2.5 font-extrabold">أصوات صحيحة</th>
+                          <th class="p-2.5 font-extrabold">أصوات غير صحيحة</th>
+                          <th class="p-2.5 font-extrabold">النسبة (من الصحيحة)</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-slate-100">${rowsHtml}</tbody>
+                      <tfoot class="bg-slate-50 border-t border-slate-200">
+                        <tr>
+                          <td colspan="3" class="p-2.5 font-black text-slate-800">إجمالي الأصوات الممنوحة للمرشحين في الصندوق</td>
+                          <td class="p-2.5 font-black text-civic-900">${st.totalValidVotes}</td>
+                          <td class="p-2.5 font-extrabold ${st.totalInvalidVotes > 0 ? 'text-rose-700' : 'text-slate-400'}">${st.totalInvalidVotes}</td>
+                          <td class="p-2.5 text-slate-500 text-xs">—</td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </div>`;
             }).join('');
-            const totalFooterInvNote = totalAllInvalid > 0
-              ? `<div class="text-[11px] font-bold text-rose-700" style="font-size:11px;">(غير صحيح: ${totalAllInvalid})</div>`
-              : '';
 
             boxesCandWrap.innerHTML = `
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <h4 class="text-sm font-black text-civic-900">نتائج أصوات المرشحين في كل صندوق على حدة</h4>
-                <span class="text-xs text-slate-500">توزيع أصوات كل مرشح بشكل مستقل في كل صندوق (الأصوات غير الصحيحة تُعرض منفصلة ولا تُحتسب)</span>
+                <h4 class="text-sm font-black text-civic-900">نتائج وترتيب المرشحين في كل صندوق على حدة</h4>
+                <span class="text-xs text-slate-500">ترتيب مستقل للمرشحين داخل كل صندوق حسب الأصوات الصحيحة (الأصوات غير الصحيحة منفصلة ولا تُحتسب)</span>
               </div>
-              <div class="overflow-x-auto rounded-xl border border-slate-200">
-                <table class="w-full text-right text-xs sm:text-sm">
-                  <thead class="bg-slate-50 text-slate-700 border-b border-slate-200">
-                    <tr>
-                      <th class="p-2.5 font-extrabold">م</th>
-                      <th class="p-2.5 font-extrabold">اسم المرشح</th>
-                      ${headerCells}
-                      <th class="p-2.5 font-extrabold text-center bg-slate-100 whitespace-nowrap">الإجمالي (صحيح)</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-100">${bodyRows}</tbody>
-                  <tfoot class="bg-slate-50 border-t border-slate-200">
-                    <tr>
-                      <td colspan="2" class="p-2.5 font-black text-slate-800">إجمالي الأصوات الممنوحة للمرشحين</td>
-                      ${footerCells}
-                      <td class="p-2.5 text-center bg-slate-100"><div class="font-black text-civic-900">${totalAllValid}</div>${totalFooterInvNote}</td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>`;
+              <div class="space-y-4">${perBoxCardsHtml}</div>`;
           } else {
             boxesCandWrap.classList.add('hidden');
             boxesCandWrap.innerHTML = '';
@@ -3914,57 +3915,52 @@
           return summaryTable;
         }
 
-        const totalAllValid = data.ranked.reduce((sum, c) => sum + c.votes, 0);
-        const totalAllInvalid = data.ranked.reduce((sum, c) => sum + (c.invalidVotes || 0), 0);
-
-        const perBoxCandTable = `
-          <h3>نتائج أصوات المرشحين في كل صندوق على حدة</h3>
-          <table>
-            <thead>
+        const perBoxTablesHtml = state.boxes.map((b) => {
+          const st = perBox[b.id];
+          const rowsHtml = st.ranked.map((c, idx) => {
+            const invStyle = c.invalidVotes > 0 ? 'font-weight:800;color:#9f1239;background:#fff1f2;' : 'color:#94a3b8;';
+            return `
               <tr>
-                <th style="width:6%;">م</th>
-                <th style="text-align:right;">اسم المرشح</th>
-                ${state.boxes.map((b) => `<th>${escapeHtml(b.name)}</th>`).join('')}
-                <th style="background:#e2e8f0;">الإجمالي (صحيح)</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${data.ranked.map((c, idx) => {
-                const cells = state.boxes.map((b) => {
-                  const st = perBox[b.id];
-                  const v = st.validMap[c.id] || 0;
-                  const inv = st.invalidMap[c.id] || 0;
-                  const invHtml = inv > 0
-                    ? `<div style="font-size:10px;color:#9f1239;font-weight:700;">(غير صحيح: ${inv})</div>`
-                    : '';
-                  return `<td><div style="font-weight:800;color:#102a43;">${v}</div>${invHtml}</td>`;
-                }).join('');
-                const totalInvHtml = (c.invalidVotes || 0) > 0
-                  ? `<div style="font-size:10px;color:#9f1239;font-weight:700;">(غير صحيح: ${c.invalidVotes})</div>`
-                  : '';
-                return `
-                  <tr>
-                    <td style="font-weight:800;">${idx + 1}</td>
-                    <td style="text-align:right;font-weight:800;color:#0f172a;">${escapeHtml(c.name)}${c.symbol ? ` <span style="font-weight:600;color:#64748b;font-size:11px;">(${escapeHtml(c.symbol)})</span>` : ''}</td>
-                    ${cells}
-                    <td style="background:#f8fafc;"><div style="font-weight:900;color:#102a43;">${c.votes}</div>${totalInvHtml}</td>
-                  </tr>`;
-              }).join('')}
-              <tr style="background:#f1f5f9;">
-                <td colspan="2" style="text-align:right;font-weight:800;color:#0f172a;">إجمالي الأصوات الممنوحة للمرشحين</td>
-                ${state.boxes.map((b) => {
-                  const st = perBox[b.id];
-                  const invHtml = st.totalInvalidVotes > 0
-                    ? `<div style="font-size:10px;color:#9f1239;font-weight:700;">(غير صحيح: ${st.totalInvalidVotes})</div>`
-                    : '';
-                  return `<td><div style="font-weight:900;color:#102a43;">${st.totalValidVotes}</div>${invHtml}</td>`;
-                }).join('')}
-                <td style="background:#e2e8f0;"><div style="font-weight:900;color:#102a43;">${totalAllValid}</div>${totalAllInvalid > 0 ? `<div style="font-size:10px;color:#9f1239;font-weight:700;">(غير صحيح: ${totalAllInvalid})</div>` : ''}</td>
-              </tr>
-            </tbody>
-          </table>`;
+                <td style="font-weight:800;">${idx + 1}</td>
+                <td style="text-align:right;font-weight:800;color:#0f172a;">${escapeHtml(c.name)}</td>
+                <td>${escapeHtml(c.symbol || '-')}</td>
+                <td style="font-weight:900;font-size:13px;color:#102a43;">${c.votes}</td>
+                <td style="${invStyle}">${c.invalidVotes}</td>
+                <td style="font-weight:700;">${c.pctValid}%</td>
+              </tr>`;
+          }).join('');
 
-        return summaryTable + perBoxCandTable;
+          return `
+            <div style="margin-top:12px;page-break-inside:avoid;break-inside:avoid;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;background:#f8fafc;border:1px solid #cbd5e1;border-bottom:none;padding:6px 10px;border-radius:6px 6px 0 0;">
+                <span style="font-weight:900;color:#102a43;font-size:12.5px;">نتائج وترتيب المرشحين في: ${escapeHtml(b.name)}</span>
+                <span style="font-size:11px;color:#475569;font-weight:700;">إجمالي الأوراق: ${st.totalBallots} | صحيح: ${st.validBallots} | فارغ: ${st.blankBallots} | باطل: ${st.invalidBallots}</span>
+              </div>
+              <table style="margin-top:0;">
+                <thead>
+                  <tr>
+                    <th style="width:9%;">الترتيب</th>
+                    <th style="text-align:right;">اسم المرشح</th>
+                    <th style="width:16%;">الرمز / الرقم</th>
+                    <th style="width:15%;">أصوات صحيحة</th>
+                    <th style="width:16%;">أصوات غير صحيحة</th>
+                    <th style="width:15%;">النسبة (من الصحيحة)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rowsHtml}
+                  <tr style="background:#f1f5f9;">
+                    <td colspan="3" style="text-align:right;font-weight:800;color:#0f172a;">إجمالي الأصوات الممنوحة للمرشحين في الصندوق</td>
+                    <td style="font-weight:900;color:#102a43;">${st.totalValidVotes}</td>
+                    <td style="${st.totalInvalidVotes > 0 ? 'font-weight:800;color:#9f1239;background:#fff1f2;' : 'color:#94a3b8;'}">${st.totalInvalidVotes}</td>
+                    <td style="color:#64748b;">—</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>`;
+        }).join('');
+
+        return summaryTable + perBoxTablesHtml;
       })() : '';
 
       const effectiveCommittee = state.committeeMembers.length > 0
@@ -4877,48 +4873,24 @@
           ]);
         });
 
-        if (state.boxes.length > 1 && data.ranked.length > 0) {
-          rows.push([]);
-          rows.push(['نتائج أصوات المرشحين في كل صندوق على حدة (الأصوات الصحيحة)']);
-          rows.push(['الترتيب', 'اسم المرشح', 'الرمز / الرقم', ...state.boxes.map((b) => b.name), 'إجمالي الأصوات الصحيحة']);
-          data.ranked.forEach((c, idx) => {
-            rows.push([
-              idx + 1,
-              c.name,
-              c.symbol || '-',
-              ...state.boxes.map((b) => perBox[b.id].validMap[c.id] || 0),
-              c.votes
-            ]);
-          });
-          rows.push([
-            '',
-            'إجمالي الأصوات الصحيحة الممنوحة للمرشحين',
-            '',
-            ...state.boxes.map((b) => perBox[b.id].totalValidVotes),
-            totalCandidateVotes
-          ]);
-
-          if (totalCandidateInvalidVotes > 0) {
+        if (data.ranked.length > 0) {
+          state.boxes.forEach((b) => {
+            const st = perBox[b.id];
             rows.push([]);
-            rows.push(['الأصوات غير الصحيحة للمرشحين في كل صندوق على حدة (لا تُحتسب في النتيجة)']);
-            rows.push(['الترتيب', 'اسم المرشح', 'الرمز / الرقم', ...state.boxes.map((b) => b.name), 'إجمالي الأصوات غير الصحيحة']);
-            data.ranked.forEach((c, idx) => {
-              rows.push([
-                idx + 1,
-                c.name,
-                c.symbol || '-',
-                ...state.boxes.map((b) => perBox[b.id].invalidMap[c.id] || 0),
-                c.invalidVotes || 0
-              ]);
-            });
             rows.push([
-              '',
-              'إجمالي الأصوات غير الصحيحة الممنوحة للمرشحين',
-              '',
-              ...state.boxes.map((b) => perBox[b.id].totalInvalidVotes),
-              totalCandidateInvalidVotes
+              'نتائج وترتيب المرشحين في الصندوق',
+              b.name,
+              `إجمالي الأوراق: ${st.totalBallots}`,
+              `صحيح: ${st.validBallots}`,
+              `فارغ: ${st.blankBallots}`,
+              `باطل: ${st.invalidBallots}`
             ]);
-          }
+            rows.push(['الترتيب في الصندوق', 'اسم المرشح', 'الرمز / الرقم', 'أصوات صحيحة', 'أصوات غير صحيحة', 'النسبة (من الصحيحة)']);
+            st.ranked.forEach((c, idx) => {
+              rows.push([idx + 1, c.name, c.symbol || '-', c.votes, c.invalidVotes, `${c.pctValid}%`]);
+            });
+            rows.push(['', 'إجمالي الأصوات الممنوحة للمرشحين في الصندوق', '', st.totalValidVotes, st.totalInvalidVotes, '']);
+          });
         }
       }
 
