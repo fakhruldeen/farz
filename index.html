@@ -2527,7 +2527,7 @@
               const bb = state.ballots.filter((x) => x.boxId === b.id);
               return `
                 <tr>
-                  <td style="font-weight:700;">${escapeHtml(b.name)}</td>
+                  <td style="font-weight:700;">${escapeHtml(b.name)}${Number(b.capacity) > 0 ? ` <span style="font-weight:600;color:#475569;font-size:11px;">(السعة: ${Number(b.capacity)})</span>` : ''}</td>
                   <td style="font-weight:700;">${bb.length}</td>
                   <td>${bb.filter((x) => x.type === 'valid').length}</td>
                   <td>${bb.filter((x) => x.type === 'blank').length}</td>
@@ -2602,7 +2602,30 @@
 
       const decisionText = (s.committeeDecision && s.committeeDecision.trim())
         ? `<p style="margin:6px 0 0;white-space:pre-line;font-weight:600;">${escapeHtml(s.committeeDecision.trim())}</p>`
-        : `<div class="ruled-lines"><div></div><div></div></div>`;
+        : `<p style="margin:6px 0 0;color:#475569;font-weight:600;">لا توجد ملاحظات او قرارات اضافية</p>`;
+
+      const quorumSummaryHtml = data.quorumEnabled
+        ? `<strong>${data.quorumMin}</strong> ورقة / ناخب <span style="font-weight:800;color:${data.quorumMet ? '#065f46' : '#9f1239'};">(${data.quorumMet ? 'مكتمل ✓' : 'غير مكتمل ✗'})</span>`
+        : 'غير مشروط (لا يوجد حد أدنى)';
+
+      let minVotesSummaryHtml = 'الأغلبية النسبية (لا يوجد حد أدنى)';
+      if (s.minVotesType === 'fixed') {
+        minVotesSummaryHtml = `<strong>${data.requiredMinVotes}</strong> صوت (رقم ثابت)`;
+      } else if (s.minVotesType === 'pct_valid') {
+        minVotesSummaryHtml = `<strong>${data.requiredMinVotes}</strong> صوت (${escapeHtml(String(s.minVotesValue || 0))}% من الأصوات الصحيحة)`;
+      } else if (s.minVotesType === 'pct_attendees') {
+        minVotesSummaryHtml = `<strong>${data.requiredMinVotes}</strong> صوت (${escapeHtml(String(s.minVotesValue || 0))}% من إجمالي الحضور)`;
+      } else if (s.minVotesType === 'pct_eligible') {
+        minVotesSummaryHtml = data.eligible > 0
+          ? `<strong>${data.requiredMinVotes}</strong> صوت (${escapeHtml(String(s.minVotesValue || 0))}% من من لهم حق التصويت)`
+          : `${escapeHtml(String(s.minVotesValue || 0))}% من من لهم حق التصويت (غير محدد)`;
+      }
+
+      const maxChoicesVal = Math.max(1, parseInt(s.maxChoices, 10) || 1);
+      const maxChoicesLabel = maxChoicesVal === 1 ? 'مرشح واحد (1)' : `${maxChoicesVal} مرشحين`;
+      const boxModeLabel = s.boxMode === 'multiple'
+        ? `صناديق متعددة (${state.boxes.length} ${state.boxes.length === 1 ? 'صندوق' : 'صناديق'})`
+        : 'صندوق واحد';
 
       const autoPrintScript = autoTriggerPrint
         ? `<script>window.onload = function () { setTimeout(function () { window.print(); }, 350); };<\/script>`
@@ -2900,8 +2923,8 @@
         <tr>
           <td class="lbl">تاريخ الانتخابات</td>
           <td><strong>${escapeHtml(sched.electionDateStr)}</strong></td>
-          <td class="lbl">عدد المقاعد المطلوبة</td>
-          <td><strong>${s.winnersCount || 1}</strong> ${data.requiredMinVotes > 0 ? `(الحد الأدنى للفوز: ${data.requiredMinVotes} صوت)` : ''}</td>
+          <td class="lbl">عدد المرشحين / المقاعد</td>
+          <td><strong>${state.candidates.length}</strong> مرشح — <strong>${s.winnersCount || 1}</strong> ${(s.winnersCount || 1) === 1 ? 'مقعد مطلوب' : 'مقاعد مطلوبة'}</td>
         </tr>
         <tr>
           <td class="lbl">بدء عملية الفرز</td>
@@ -2909,13 +2932,24 @@
           <td class="lbl">نهاية عملية الفرز</td>
           <td><strong>${escapeHtml(sched.endStr)}</strong></td>
         </tr>
-        ${data.eligible > 0 ? `
+        <tr>
+          <td class="lbl">الحد الأدنى للنصاب</td>
+          <td>${quorumSummaryHtml}</td>
+          <td class="lbl">عدد الأصوات اللازمة للفوز</td>
+          <td>${minVotesSummaryHtml}</td>
+        </tr>
+        <tr>
+          <td class="lbl">الحد الأقصى للاختيارات بالورقة</td>
+          <td><strong>${escapeHtml(maxChoicesLabel)}</strong></td>
+          <td class="lbl">نظام صناديق الاقتراع</td>
+          <td><strong>${escapeHtml(boxModeLabel)}</strong></td>
+        </tr>
         <tr>
           <td class="lbl">من لهم حق التصويت</td>
-          <td><strong>${data.eligible}</strong> ناخب</td>
-          <td class="lbl">نسبة الحضور</td>
-          <td><strong>${data.turnoutPct}%</strong> (${data.totalBallots} من ${data.eligible})</td>
-        </tr>` : ''}
+          <td>${data.eligible > 0 ? `<strong>${data.eligible}</strong> ناخب` : 'غير محدد'}</td>
+          <td class="lbl">نسبة الحضور (المشاركة)</td>
+          <td>${data.turnoutPct !== null ? `<strong>${data.turnoutPct}%</strong> (${data.totalBallots} من ${data.eligible})` : `غير محددة (${data.totalBallots} ورقة)`}</td>
+        </tr>
       </table>
 
       <p class="preamble">
