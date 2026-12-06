@@ -463,9 +463,10 @@
 
           <!-- بطاقة 1: البيانات الأساسية وضوابط الورقة والفوز -->
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-            <h3 class="text-base font-black text-civic-900 border-b border-slate-100 pb-3 flex items-center gap-2">
+            <h3 class="text-base font-black text-civic-900 border-b border-slate-100 pb-3 flex flex-wrap items-center gap-2">
               <span>📋</span>
               <span>بيانات اللجنة وضوابط التصويت والفوز</span>
+              <span id="votingRulesLockedBadge" class="hidden mr-auto px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-extrabold">🔒 الضوابط مقفلة بعد بدء الفرز</span>
             </h3>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -663,11 +664,12 @@
         <div class="lg:col-span-6 space-y-6">
 
           <!-- بطاقة 4: قائمة المرشحين -->
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div id="candidatesCard" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-              <h3 class="text-base font-black text-civic-900 flex items-center gap-2">
+              <h3 class="text-base font-black text-civic-900 flex flex-wrap items-center gap-2">
                 <span>👥</span>
                 <span>قائمة المرشحين (<span id="candidatesCountBadge">0</span>)</span>
+                <span id="candidatesLockedBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-extrabold">🔒 مقفل بعد بدء الفرز</span>
               </h3>
               <div class="flex items-center gap-1.5">
                 <button type="button" onclick="openBulkModal()" class="px-2.5 py-1.5 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 border border-civic-200 text-xs font-extrabold">
@@ -1786,8 +1788,30 @@
     // =========================================================
     // المرحلة 1: منطق الإعداد
     // =========================================================
+    const VOTING_RULE_SETTING_KEYS = new Set([
+      'winnersCount', 'ballotChoicesMode', 'minChoices', 'maxChoices', 'exactChoices',
+      'quorumEnabled', 'quorumMinAttendees', 'minVotesType', 'minVotesValue'
+    ]);
+
+    function isTallyInProgressOrDone() {
+      return state.ballots.length > 0 || !!state.tallyFinished || !!state.resultApproved || !!state.tallyPaused;
+    }
+
+    function guardBeforeTallyLock() {
+      if (isTallyInProgressOrDone()) {
+        showToast('لا يمكن تعديل ضوابط التصويت والفوز أو قائمة المرشحين بعد بدء عملية الفرز.', 'warning');
+        return false;
+      }
+      return true;
+    }
+
     function updateSetting(key, value) {
       if (state.resultApproved) return;
+      if (VOTING_RULE_SETTING_KEYS.has(key) && isTallyInProgressOrDone()) {
+        renderSetupStage();
+        applyFinalApprovalLock();
+        return;
+      }
       state.settings[key] = value;
       saveState();
       if (key === 'title') {
@@ -1797,12 +1821,22 @@
     }
 
     function toggleQuorumSetting(enabled) {
+      if (!guardBeforeTallyLock()) {
+        renderSetupStage();
+        applyFinalApprovalLock();
+        return;
+      }
       state.settings.quorumEnabled = enabled;
       saveState();
       document.getElementById('quorumInputBox').classList.toggle('hidden', !enabled);
     }
 
     function updateMinVotesType(val) {
+      if (!guardBeforeTallyLock()) {
+        renderSetupStage();
+        applyFinalApprovalLock();
+        return;
+      }
       state.settings.minVotesType = val;
       saveState();
       const box = document.getElementById('minVotesValueBox');
@@ -1926,6 +1960,7 @@
     // إدارة المرشحين
     function handleAddCandidate(e) {
       e.preventDefault();
+      if (!guardBeforeTallyLock()) return;
       const nameInput = document.getElementById('candidateNameInput');
       const symbolInput = document.getElementById('candidateSymbolInput');
       const name = nameInput.value.trim();
@@ -1948,6 +1983,7 @@
     }
 
     function openBulkModal() {
+      if (!guardBeforeTallyLock()) return;
       document.getElementById('bulkCandidatesTextarea').value = '';
       document.getElementById('bulkModal').classList.remove('hidden');
     }
@@ -1957,6 +1993,7 @@
     }
 
     function saveBulkCandidates() {
+      if (!guardBeforeTallyLock()) return;
       const raw = document.getElementById('bulkCandidatesTextarea').value;
       const lines = raw.split('\n').map((l) => l.trim()).filter(Boolean);
       if (lines.length === 0) {
@@ -1979,10 +2016,7 @@
     }
 
     function addSampleCandidates() {
-      if (state.resultApproved) {
-        showToast('تم اعتماد النتيجة نهائياً؛ قم بالتصفير أولاً لبدء بيانات تجريبية جديدة.', 'warning');
-        return;
-      }
+      if (!guardBeforeTallyLock()) return;
       const today = getTodayDateString();
       const nowTime = getNowTimeString();
       const def = createDefaultState();
@@ -2080,6 +2114,7 @@
     }
 
     function openEditModal(candId) {
+      if (!guardBeforeTallyLock()) return;
       const cand = state.candidates.find((c) => c.id === candId);
       if (!cand) return;
       document.getElementById('editCandidateIdInput').value = cand.id;
@@ -2093,6 +2128,7 @@
     }
 
     function saveEditCandidate() {
+      if (!guardBeforeTallyLock()) return;
       const id = document.getElementById('editCandidateIdInput').value;
       const name = document.getElementById('editCandidateNameInput').value.trim();
       const symbol = document.getElementById('editCandidateSymbolInput').value.trim();
@@ -2113,6 +2149,7 @@
     }
 
     function moveCandidate(index, dir) {
+      if (!guardBeforeTallyLock()) return;
       const target = index + dir;
       if (target < 0 || target >= state.candidates.length) return;
       const temp = state.candidates[index];
@@ -2124,6 +2161,7 @@
     }
 
     function removeCandidate(candId) {
+      if (!guardBeforeTallyLock()) return;
       const usedInBallots = state.ballots.some((b) => Array.isArray(b.candidateIds) && b.candidateIds.includes(candId));
       if (usedInBallots) {
         showToast('لا يمكن حذف مرشح تم تسجيل أصوات له بالفعل.', 'error');
@@ -2379,7 +2417,11 @@
     }
 
     function updateBallotChoicesMode(mode) {
-      if (state.resultApproved) return;
+      if (!guardBeforeTallyLock()) {
+        renderSetupStage();
+        applyFinalApprovalLock();
+        return;
+      }
       state.settings.ballotChoicesMode = mode === 'exact' ? 'exact' : 'range';
       saveState();
       const rangeBox = document.getElementById('ballotChoicesRangeBox');
@@ -3446,6 +3488,8 @@
 
     function applyFinalApprovalLock() {
       const locked = !!state.resultApproved;
+      const tallyLocked = isTallyInProgressOrDone();
+
       ['stage-setup', 'stage-results'].forEach((secId) => {
         const sec = document.getElementById(secId);
         if (!sec) return;
@@ -3470,12 +3514,54 @@
       // تعطيل أزرار التعديل/الإضافة/الحذف في الصفحة الأولى بعد الاعتماد النهائي
       const setupSec = document.getElementById('stage-setup');
       if (setupSec) {
-        setupSec.querySelectorAll('button[type="submit"], button[onclick*="add"], button[onclick*="remove"], button[onclick*="delete"], button[onclick*="openBulk"], button[onclick*="openEdit"]').forEach((btn) => {
+        setupSec.querySelectorAll('button[type="submit"], button[onclick*="add"], button[onclick*="remove"], button[onclick*="delete"], button[onclick*="openBulk"], button[onclick*="openEdit"], button[onclick*="moveCandidate"]').forEach((btn) => {
           btn.disabled = locked;
           btn.style.opacity = locked ? '0.45' : '';
           btn.style.pointerEvents = locked ? 'none' : '';
         });
       }
+
+      // قفل ضوابط التصويت والفوز بمجرد البدء في عملية الفرز
+      const votingRuleIds = [
+        'winnersCountInput',
+        'ballotChoicesModeSelect',
+        'minChoicesInput',
+        'maxChoicesInput',
+        'exactChoicesInput',
+        'quorumEnabledCheckbox',
+        'quorumMinInput',
+        'minVotesTypeSelect',
+        'minVotesValueInput'
+      ];
+      votingRuleIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const isLocked = locked || tallyLocked;
+        el.disabled = isLocked;
+        el.style.opacity = isLocked ? '0.6' : '';
+        el.style.cursor = isLocked ? 'not-allowed' : '';
+      });
+      const rulesBadge = document.getElementById('votingRulesLockedBadge');
+      if (rulesBadge) rulesBadge.classList.toggle('hidden', !tallyLocked);
+
+      // قفل قائمة المرشحين بالكامل بمجرد البدء في عملية الفرز
+      const candCard = document.getElementById('candidatesCard');
+      if (candCard) {
+        const isLocked = locked || tallyLocked;
+        candCard.querySelectorAll('input, select, textarea').forEach((el) => {
+          el.disabled = isLocked;
+          el.style.opacity = isLocked ? '0.6' : '';
+          el.style.cursor = isLocked ? 'not-allowed' : '';
+        });
+        candCard.querySelectorAll('button').forEach((btn) => {
+          btn.disabled = isLocked;
+          btn.style.opacity = isLocked ? '0.45' : '';
+          btn.style.pointerEvents = isLocked ? 'none' : '';
+          btn.style.cursor = isLocked ? 'not-allowed' : '';
+        });
+      }
+      const candBadge = document.getElementById('candidatesLockedBadge');
+      if (candBadge) candBadge.classList.toggle('hidden', !tallyLocked);
     }
 
     function computePerBoxCandidateVotes() {
