@@ -835,7 +835,7 @@
 
             <button type="button" onclick="recordBlankBallot()" class="py-3.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
               <span>⬜ ورقة فارغة (بيضاء)</span>
-              <span class="text-[11px] opacity-80">(B)</span>
+              <span class="text-[11px] opacity-80">(0)</span>
             </button>
 
             <button type="button" onclick="recordInvalidBallot()" class="py-3.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
@@ -851,7 +851,7 @@
             </button>
 
             <button type="button" onclick="finishTallyAndShowResults()" class="px-5 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-black shadow-sm transition">
-              🏁 إنهاء الفرز وعرض النتيجة النهائية ←
+              🏁 إنهاء الفرز وعرض النتيجة النهائية (Ctrl+Enter) ←
             </button>
           </div>
         </div>
@@ -3404,7 +3404,18 @@
         return;
       }
 
-      if (e.key >= '1' && e.key <= '9') {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        finishTallyAndShowResults();
+        return;
+      }
+
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      if (e.key === '0' || e.key === '٠' || e.code === 'Digit0' || e.code === 'Numpad0') {
+        e.preventDefault();
+        recordBlankBallot();
+      } else if (e.key >= '1' && e.key <= '9') {
         const idx = parseInt(e.key, 10) - 1;
         if (state.candidates[idx]) {
           e.preventDefault();
@@ -3413,10 +3424,7 @@
       } else if (e.key === 'Enter') {
         e.preventDefault();
         recordValidBallot();
-      } else if (e.key.toLowerCase() === 'b' || e.key === 'لا') {
-        e.preventDefault();
-        recordBlankBallot();
-      } else if (e.key.toLowerCase() === 'x' || e.key === 'ء') {
+      } else if (e.key.toLowerCase() === 'x' || e.key === 'ء' || e.code === 'KeyX') {
         e.preventDefault();
         recordInvalidBallot();
       }
