@@ -1,9 +1,10 @@
-const CACHE_NAME = 'farz-pwa-v3';
+const CACHE_NAME = 'farz-pwa-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  'https://fakhr.me/img/logo.jpg'
+  './icon-192.png',
+  './icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -24,15 +25,18 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const networkFetch = fetch(event.request).then((response) => {
-        if (response && (response.status === 200 || response.type === 'opaque')) {
+        if (response && response.status === 200) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
         return response;
-      }).catch(() => cached || caches.match('./index.html'));
+      }).catch(() => cached || (event.request.mode === 'navigate' ? caches.match('./index.html') : undefined));
       return cached || networkFetch;
     })
   );

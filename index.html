@@ -14,8 +14,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="فرز">
   <link id="pwaManifestLink" rel="manifest" href="./manifest.json">
-  <link id="appleTouchIconLink" rel="apple-touch-icon" href="https://fakhr.me/img/logo.jpg">
-  <link id="faviconLink" rel="icon" type="image/jpeg" href="https://fakhr.me/img/logo.jpg">
+  <link id="appleTouchIconLink" rel="apple-touch-icon" href="./icon-192.png">
+  <link id="faviconLink" rel="icon" type="image/png" href="./icon-192.png">
 
   <!-- أنماط أساسية مدمجة لضمان عمل التصميم بالكامل فوراً وبدون إنترنت -->
   <style id="farz-core-styles">
@@ -3323,28 +3323,25 @@
 
     async function setupDynamicPwaManifest() {
       try {
+        // إذا كان التطبيق مرفوعاً على استضافة (HTTP/HTTPS) يتم الاعتماد مباشرة على manifest.json و sw.js
+        const isHttpHost = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+        if (isHttpHost && window.location.href !== 'about:srcdoc') {
+          const manifestLink = document.getElementById('pwaManifestLink');
+          if (manifestLink && manifestLink.getAttribute('href') !== './manifest.json') {
+            manifestLink.setAttribute('href', './manifest.json');
+          }
+          if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
+              console.warn('تعذر تسجيل Service Worker:', err);
+            });
+          }
+          return;
+        }
+
         const appleLink = document.getElementById('appleTouchIconLink');
         const favLink = document.getElementById('faviconLink');
         if (appleLink) appleLink.href = APP_ICON_URL;
         if (favLink) favLink.href = APP_ICON_URL;
-
-        // إذا كان التطبيق مرفوعاً على استضافة ويحتوي على ملفات manifest.json و sw.js يتم ربطها مباشرة
-        const isHttpHost = window.location.protocol === 'http:' || window.location.protocol === 'https:';
-        if (isHttpHost && window.location.href !== 'about:srcdoc') {
-          try {
-            const checkManifest = await fetch('./manifest.json', { method: 'HEAD' });
-            if (checkManifest.ok) {
-              const manifestLink = document.getElementById('pwaManifestLink');
-              if (manifestLink) manifestLink.href = './manifest.json';
-              if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.register('./sw.js').catch(() => {});
-              }
-              return;
-            }
-          } catch (e) {
-            // المتابعة بالوضع الديناميكي المدمج في حال العمل كملف مفرد
-          }
-        }
 
         const isLogoReachable = await new Promise((resolve) => {
           const img = new Image();
