@@ -2020,7 +2020,7 @@
       pushBallots(1, 'valid', [c3.id, c5.id]);
       pushBallots(3, 'valid', [c5.id]);
       pushBallots(2, 'blank', []);
-      pushBallots(1, 'invalid', []);
+      pushBallots(1, 'invalid', [c1.id, c2.id, c4.id]);
 
       state = {
         ...def,
@@ -2557,7 +2557,7 @@
       const overAlertText = document.getElementById('overLimitAlertText');
       if (overAlert) overAlert.classList.toggle('hidden', !isRuleViolated);
       if (overAlertText && isRuleViolated) {
-        overAlertText.textContent = `⚠️ ${check.reason} — سيتم تسجيل اختيار المرشحين كصوت غير صحيح (باطل).`;
+        overAlertText.textContent = `⚠️ ${check.reason} — ستُسجّل الورقة كـ «ورقة باطلة» مع تجميع صوت باطل لكل مرشح من المختارين (${count}).`;
       }
 
       const submitBtn = document.getElementById('submitValidBtn');
@@ -2566,7 +2566,7 @@
         submitBtn.classList.toggle('opacity-50', count === 0);
         if (isRuleViolated) {
           submitBtn.className = 'py-3.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2';
-          submitBtn.innerHTML = '<span>⚠️ تسجيل كصوت غير صحيح</span><span class="text-[11px] opacity-80">(Enter)</span>';
+          submitBtn.innerHTML = `<span>⚠️ تسجيل ورقة باطلة (${count})</span><span class="text-[11px] opacity-80">(Enter)</span>`;
         } else {
           submitBtn.className = 'py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2' + (count === 0 ? ' opacity-50' : '');
           submitBtn.innerHTML = '<span>✅ اعتماد صوت صحيح</span><span class="text-[11px] opacity-80">(Enter)</span>';
@@ -2607,10 +2607,11 @@
       const check = evaluateBallotValidity(count);
       const boxId = state.settings.boxMode === 'multiple' ? state.activeBoxId : (state.boxes[0]?.id || 'box_1');
       if (!check.valid) {
+        const pickedIds = Array.from(selectedCandidateIds);
         state.ballots.push({
           id: generateId('bal'),
           type: 'invalid',
-          candidateIds: Array.from(selectedCandidateIds),
+          candidateIds: pickedIds,
           invalidReason: check.reason,
           boxId,
           timestamp: new Date().toISOString()
@@ -2620,7 +2621,7 @@
         playTone(260, 0.12, 'sawtooth');
         renderTallyStage();
         checkActiveBoxCompletionAfterBallot(boxId);
-        showToast('تم تسجيل الورقة كـ "صوت غير صحيح (باطل)" مع حفظ اختيارات المرشحين لعدم استيفاء شرط العدد.', 'warning');
+        showToast(`تم تسجيل الورقة كـ «ورقة باطلة» وإضافة صوت باطل لكل مرشح من المختارين (${pickedIds.length}).`, 'warning');
         return;
       }
       state.ballots.push({
@@ -2672,6 +2673,9 @@
       playTone(260, 0.12, 'sawtooth');
       renderTallyStage();
       checkActiveBoxCompletionAfterBallot(boxId);
+      if (pickedIds.length > 0) {
+        showToast(`تم تسجيل الورقة كـ «ورقة باطلة» وإضافة صوت باطل لكل مرشح من المختارين (${pickedIds.length}).`, 'warning');
+      }
     }
 
     function handlePauseResumeClick() {
@@ -2805,9 +2809,9 @@
       document.getElementById('navTallyCount').textContent = total;
       document.getElementById('currentBallotNumber').textContent = total + 1;
 
-      const maxChoices = parseInt(state.settings.maxChoices, 10) || 0;
-      document.getElementById('tallyRuleHint').textContent = maxChoices > 0
-        ? `مسموح باختيار حتى ${maxChoices} مرشح في الورقة الواحدة (اختصارات 1-9 من لوحة المفاتيح)`
+      const ruleLabel = formatBallotChoicesRuleLabel();
+      document.getElementById('tallyRuleHint').textContent = ruleLabel
+        ? `شرط صحة الورقة: ${ruleLabel} — وأي اختيار يخالف الشرط يُسجّل كورقة باطلة مع تجميع الأصوات الباطلة لكل مرشح.`
         : 'الاختيار مفتوح لأي عدد من المرشحين في الورقة الواحدة';
 
       // شريط الصندوق النشط
@@ -2850,13 +2854,18 @@
 
       // بطاقات المرشحين
       const voteMap = getVoteCountsMap();
+      const invalidVoteMap = getInvalidVoteCountsMap();
       const hideCounts = !!state.settings.hideResultsDuringTally;
       const grid = document.getElementById('tallyCandidatesGrid');
       const allowNumberShortcuts = state.candidates.length <= 9;
       grid.innerHTML = state.candidates.map((c, idx) => {
         const shortcut = (allowNumberShortcuts && idx < 9) ? `<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-black">${idx + 1}</span>` : '<span></span>';
+        const invCount = invalidVoteMap[c.id] || 0;
         const votesBadge = !hideCounts
-          ? `<span class="px-2 py-0.5 rounded-full bg-civic-50 text-civic-900 text-xs font-extrabold">${voteMap[c.id] || 0} صوت</span>`
+          ? `<div class="flex items-center gap-1.5 flex-wrap justify-end">
+              <span class="px-2 py-0.5 rounded-full bg-civic-50 text-civic-900 text-xs font-extrabold">${voteMap[c.id] || 0} صوت</span>
+              ${invCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-extrabold">باطل: ${invCount}</span>` : ''}
+            </div>`
           : `<span class="text-[11px] text-slate-400 font-semibold">مخفي</span>`;
         return `
           <button type="button" data-tally-cand-id="${c.id}" onclick="toggleCandidateSelection('${c.id}')"
@@ -2886,7 +2895,7 @@
         } else {
           topCard.classList.remove('hidden');
           const topCandidates = state.candidates
-            .map((c) => ({ ...c, votes: voteMap[c.id] || 0 }))
+            .map((c) => ({ ...c, votes: voteMap[c.id] || 0, invalidVotes: invalidVoteMap[c.id] || 0 }))
             .sort((a, b) => b.votes - a.votes)
             .slice(0, 5);
 
@@ -2909,7 +2918,7 @@
                   </div>
                   <div class="text-left shrink-0">
                     <span class="block text-xs font-black text-civic-900">${c.votes} صوت</span>
-                    <span class="block text-[10px] font-bold text-slate-500">${pct}%</span>
+                    <span class="block text-[10px] font-bold text-slate-500">${pct}%${c.invalidVotes > 0 ? ` · <span class="text-rose-700">باطل: ${c.invalidVotes}</span>` : ''}</span>
                   </div>
                 </div>`;
             }).join('');
