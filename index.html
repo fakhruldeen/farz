@@ -1920,19 +1920,104 @@
     }
 
     function addSampleCandidates() {
-      const samples = [
-        { name: 'أحمد محمود عبد الرحمن', symbol: '1 - النخلة' },
-        { name: 'سارة إبراهيم الشافعي', symbol: '2 - الميزان' },
-        { name: 'خالد حسن مصطفى', symbol: '3 - الكتاب' },
-        { name: 'مريم عادل سليمان', symbol: '4 - الشمس' }
-      ];
-      samples.forEach((s) => {
-        state.candidates.push({ id: generateId('cand'), name: s.name, symbol: s.symbol });
-      });
+      if (state.resultApproved) {
+        showToast('تم اعتماد النتيجة نهائياً؛ قم بالتصفير أولاً لبدء بيانات تجريبية جديدة.', 'warning');
+        return;
+      }
+      const today = getTodayDateString();
+      const nowTime = getNowTimeString();
+      const def = createDefaultState();
+
+      const c1 = { id: generateId('cand'), name: 'أحمد محمود عبد الرحمن', symbol: '1 - النخلة' };
+      const c2 = { id: generateId('cand'), name: 'سارة إبراهيم الشافعي', symbol: '2 - الميزان' };
+      const c3 = { id: generateId('cand'), name: 'خالد حسن مصطفى', symbol: '3 - الكتاب' };
+      const c4 = { id: generateId('cand'), name: 'مريم عادل سليمان', symbol: '4 - الشمس' };
+      const c5 = { id: generateId('cand'), name: 'يوسف طارق المنصور', symbol: '5 - القلم' };
+
+      const box1 = { id: generateId('box'), name: 'صندوق 1 - اللجنة أ', capacity: 20 };
+      const box2 = { id: generateId('box'), name: 'صندوق 2 - اللجنة ب', capacity: 20 };
+
+      const baseMs = Date.now() - 40 * 60 * 1000;
+      const ballots = [];
+      const pushBallots = (count, type, candidateIds) => {
+        for (let i = 0; i < count; i++) {
+          const idx = ballots.length;
+          ballots.push({
+            id: generateId('bal'),
+            type,
+            candidateIds,
+            boxId: idx < 16 ? box1.id : box2.id,
+            timestamp: new Date(baseMs + idx * 45000).toISOString()
+          });
+        }
+      };
+
+      // نموذج تصويت على مقعدين: c1=18 (فائز)، c2=12 و c3=12 (إعادة على المقعد الثاني)، c4=7، c5=4
+      pushBallots(8, 'valid', [c1.id, c2.id]);
+      pushBallots(8, 'valid', [c1.id, c3.id]);
+      pushBallots(2, 'valid', [c1.id]);
+      pushBallots(4, 'valid', [c2.id, c4.id]);
+      pushBallots(3, 'valid', [c3.id, c4.id]);
+      pushBallots(1, 'valid', [c3.id, c5.id]);
+      pushBallots(3, 'valid', [c5.id]);
+      pushBallots(2, 'blank', []);
+      pushBallots(1, 'invalid', []);
+
+      state = {
+        ...def,
+        stage: 'results',
+        soundEnabled: state.soundEnabled,
+        settings: {
+          ...def.settings,
+          title: 'انتخابات مجلس الإدارة (نموذج تجريبي)',
+          eligibleVoters: 40,
+          winnersCount: 2,
+          maxChoices: 2,
+          hideResultsDuringTally: false,
+          quorumEnabled: true,
+          quorumMinAttendees: 20,
+          minVotesType: 'fixed',
+          minVotesValue: 10,
+          electionDurationMode: 'single',
+          electionStartDate: today,
+          electionEndDate: today,
+          tallyDate: today,
+          tallyStartTime: nowTime,
+          tallyEndAuto: true,
+          tallyEndDate: today,
+          tallyEndTime: nowTime,
+          boxMode: 'multiple',
+          committeeDecisionType: 'إعادة بين مرشحين',
+          committeeDecision: ''
+        },
+        boxes: [box1, box2],
+        activeBoxId: box2.id,
+        candidates: [c1, c2, c3, c4, c5],
+        committeeMembers: [
+          { id: generateId('cm'), name: 'د. طارق عبد الله المنياوي', role: 'رئيس لجنة الفرز' },
+          { id: generateId('cm'), name: 'أ. ندى سمير حسين', role: 'أمين السر' },
+          { id: generateId('cm'), name: 'م. عمر فاروق السيد', role: 'عضو لجنة الفرز' }
+        ],
+        observers: [
+          { id: generateId('obs'), role: 'مراقب / جهة إشرافية', name: 'أ. حسام الدين الشريف', candidateId: '', note: 'ممثل الجهة الإدارية المشرفة' },
+          { id: generateId('obs'), role: 'ممثل مرشح / وكيل', name: 'أ. كريم نبيل', candidateId: c1.id, note: `عن المرشح: #1 ${c1.name} (${c1.symbol})` },
+          { id: generateId('obs'), role: 'مرشح حاضر بنفسه', name: c2.name, candidateId: c2.id, note: c2.symbol }
+        ],
+        ballots,
+        statusOverrides: {},
+        tallyPaused: false,
+        pauseLogs: [],
+        tallyFinished: false,
+        tallyFinishedIso: '',
+        resultApproved: false,
+        approvedIso: '',
+        workflowLogs: []
+      };
+
+      selectedCandidateIds.clear();
       saveState();
-      renderCandidatesList();
-      refreshObserverCandidateDropdown();
-      showToast('تمت إضافة 4 مرشحين تجريبيين', 'success');
+      renderApp();
+      showToast('تم تحميل البيانات التجريبية (مقعدان: فائز واحد وإعادة بين مرشحين) — يمكنك الآن استكمال إنهاء الفرز والاعتماد.', 'success');
     }
 
     function openEditModal(candId) {
