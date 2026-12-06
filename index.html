@@ -2236,8 +2236,9 @@
       const voteMap = getVoteCountsMap();
       const hideCounts = !!state.settings.hideResultsDuringTally;
       const grid = document.getElementById('tallyCandidatesGrid');
+      const allowNumberShortcuts = state.candidates.length <= 9;
       grid.innerHTML = state.candidates.map((c, idx) => {
-        const shortcut = idx < 9 ? `<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-black">${idx + 1}</span>` : '';
+        const shortcut = (allowNumberShortcuts && idx < 9) ? `<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-black">${idx + 1}</span>` : '<span></span>';
         const votesBadge = !hideCounts
           ? `<span class="px-2 py-0.5 rounded-full bg-civic-50 text-civic-900 text-xs font-extrabold">${voteMap[c.id] || 0} صوت</span>`
           : `<span class="text-[11px] text-slate-400 font-semibold">مخفي</span>`;
@@ -3501,10 +3502,12 @@
         e.preventDefault();
         recordBlankBallot();
       } else if (e.key >= '1' && e.key <= '9') {
-        const idx = parseInt(e.key, 10) - 1;
-        if (state.candidates[idx]) {
-          e.preventDefault();
-          toggleCandidateSelection(state.candidates[idx].id);
+        if (state.candidates.length <= 9) {
+          const idx = parseInt(e.key, 10) - 1;
+          if (state.candidates[idx]) {
+            e.preventDefault();
+            toggleCandidateSelection(state.candidates[idx].id);
+          }
         }
       } else if (e.key === 'Enter') {
         e.preventDefault();
