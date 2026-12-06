@@ -976,7 +976,8 @@
                 <th class="p-3 font-extrabold">الترتيب</th>
                 <th class="p-3 font-extrabold">اسم المرشح</th>
                 <th class="p-3 font-extrabold">الرمز / الرقم</th>
-                <th class="p-3 font-extrabold">الأصوات</th>
+                <th class="p-3 font-extrabold">أصوات صحيحة</th>
+                <th class="p-3 font-extrabold">أصوات غير صحيحة</th>
                 <th class="p-3 font-extrabold">النسبة (من الصحيحة)</th>
                 <th class="p-3 font-extrabold">النتيجة / الحالة</th>
                 <th class="p-3 font-extrabold">تعديل اللجنة</th>
@@ -2423,6 +2424,19 @@
       return counts;
     }
 
+    function getInvalidVoteCountsMap() {
+      const counts = {};
+      state.candidates.forEach((c) => { counts[c.id] = 0; });
+      state.ballots.forEach((b) => {
+        if (b.type === 'invalid' && Array.isArray(b.candidateIds)) {
+          b.candidateIds.forEach((cid) => {
+            if (counts[cid] !== undefined) counts[cid]++;
+          });
+        }
+      });
+      return counts;
+    }
+
     function ensureTallyEditable() {
       if (state.resultApproved) {
         showToast('تم اعتماد النتيجة نهائياً ولا يمكن تعديل الفرز.', 'warning');
@@ -3104,10 +3118,12 @@
       }
 
       const voteMap = getVoteCountsMap();
+      const invalidVoteMap = getInvalidVoteCountsMap();
       const ranked = state.candidates.map((c) => {
         const votes = voteMap[c.id] || 0;
+        const invalidVotes = invalidVoteMap[c.id] || 0;
         const pctValid = validBallots > 0 ? ((votes / validBallots) * 100).toFixed(1) : '0.0';
-        return { ...c, votes, pctValid };
+        return { ...c, votes, invalidVotes, pctValid };
       }).sort((a, b) => b.votes - a.votes);
 
       const winnersCount = Math.max(1, parseInt(s.winnersCount, 10) || 1);
@@ -3542,6 +3558,7 @@
             <td class="p-3 font-extrabold text-slate-900">${escapeHtml(c.name)}</td>
             <td class="p-3 text-slate-600 font-semibold">${escapeHtml(c.symbol || '-')}</td>
             <td class="p-3 font-black text-civic-900 text-base">${c.votes}</td>
+            <td class="p-3 font-extrabold ${c.invalidVotes > 0 ? 'text-rose-700' : 'text-slate-400'}">${c.invalidVotes || 0}</td>
             <td class="p-3 font-bold text-slate-700">${c.pctValid}%</td>
             <td class="p-3">${getStatusBadgeHtml(c.finalStatus)}</td>
             <td class="p-3">
@@ -3672,6 +3689,7 @@
       const s = state.settings;
       const sched = formatScheduleSummary();
       const totalCandidateVotes = data.ranked.reduce((sum, c) => sum + c.votes, 0);
+      const totalCandidateInvalidVotes = data.ranked.reduce((sum, c) => sum + (c.invalidVotes || 0), 0);
       const reportFingerprintPayload = JSON.stringify({
         title: s.title || '',
         status: state.resultApproved ? 'approved' : 'preliminary',
@@ -3682,7 +3700,7 @@
           blank: data.blankBallots,
           invalid: data.invalidBallots
         },
-        ranked: data.ranked.map((c) => ({ id: c.id, name: c.name, symbol: c.symbol || '', votes: c.votes, status: c.finalStatus })),
+        ranked: data.ranked.map((c) => ({ id: c.id, name: c.name, symbol: c.symbol || '', votes: c.votes, invalidVotes: c.invalidVotes || 0, status: c.finalStatus })),
         decisionType: s.committeeDecisionType || '',
         decisionNotes: s.committeeDecision || '',
         committee: state.committeeMembers,
@@ -3696,12 +3714,14 @@
         const statusBg = c.finalStatus === 'winner'
           ? 'background:#ecfdf5;color:#065f46;'
           : (c.finalStatus === 'runoff' ? 'background:#fffbeb;color:#92400e;' : 'color:#334155;');
+        const invStyle = (c.invalidVotes || 0) > 0 ? 'font-weight:800;color:#9f1239;background:#fff1f2;' : 'color:#94a3b8;';
         return `
         <tr>
           <td style="font-weight:800;">${idx + 1}</td>
           <td style="text-align:right;font-weight:800;color:#0f172a;">${escapeHtml(c.name)}</td>
           <td>${escapeHtml(c.symbol || '-')}</td>
           <td style="font-weight:900;font-size:14px;color:#102a43;">${c.votes}</td>
+          <td style="${invStyle}">${c.invalidVotes || 0}</td>
           <td style="font-weight:700;">${c.pctValid}%</td>
           <td style="font-weight:800;${statusBg}">${escapeHtml(getStatusPlainLabel(c.finalStatus))}</td>
         </tr>`;
@@ -4360,11 +4380,12 @@
       <table>
         <thead>
           <tr>
-            <th style="width:8%;">الترتيب</th>
-            <th style="width:36%;">اسم المرشح</th>
-            <th style="width:18%;">الرمز / الرقم</th>
-            <th style="width:12%;">الأصوات</th>
-            <th style="width:12%;">النسبة</th>
+            <th style="width:7%;">الترتيب</th>
+            <th style="width:32%;">اسم المرشح</th>
+            <th style="width:15%;">الرمز / الرقم</th>
+            <th style="width:11%;">أصوات صحيحة</th>
+            <th style="width:11%;">أصوات غير صحيحة</th>
+            <th style="width:10%;">النسبة</th>
             <th style="width:14%;">النتيجة</th>
           </tr>
         </thead>
@@ -4375,6 +4396,7 @@
           <tr>
             <td colspan="3" style="text-align:right;">إجمالي الأصوات الممنوحة للمرشحين</td>
             <td>${totalCandidateVotes}</td>
+            <td style="color:#9f1239;">${totalCandidateInvalidVotes}</td>
             <td>100%</td>
             <td>—</td>
           </tr>
@@ -4536,7 +4558,8 @@
         `نتائج المرشحين:`
       ];
       data.ranked.forEach((c, i) => {
-        lines.push(`${i + 1}. ${c.name}${c.symbol ? ' (' + c.symbol + ')' : ''}: ${c.votes} صوت (${c.pctValid}%) - [${getStatusPlainLabel(c.finalStatus)}]`);
+        const invNote = (c.invalidVotes || 0) > 0 ? ` | غير صحيح: ${c.invalidVotes}` : '';
+        lines.push(`${i + 1}. ${c.name}${c.symbol ? ' (' + c.symbol + ')' : ''}: ${c.votes} صوت صحيح (${c.pctValid}%)${invNote} - [${getStatusPlainLabel(c.finalStatus)}]`);
       });
       if (s.committeeDecision && s.committeeDecision.trim()) {
         lines.push(`----------------------------------------`);
@@ -4566,6 +4589,7 @@
       const s = state.settings;
       const sched = formatScheduleSummary();
       const totalCandidateVotes = data.ranked.reduce((sum, c) => sum + c.votes, 0);
+      const totalCandidateInvalidVotes = data.ranked.reduce((sum, c) => sum + (c.invalidVotes || 0), 0);
       const validPct = data.totalBallots > 0 ? ((data.validBallots / data.totalBallots) * 100).toFixed(1) + '%' : '0%';
       const blankPct = data.totalBallots > 0 ? ((data.blankBallots / data.totalBallots) * 100).toFixed(1) + '%' : '0%';
       const invalidPct = data.totalBallots > 0 ? ((data.invalidBallots / data.totalBallots) * 100).toFixed(1) + '%' : '0%';
@@ -4617,13 +4641,13 @@
         ['الأوراق الفارغة', data.blankBallots, blankPct],
         ['الأصوات الباطلة', data.invalidBallots, invalidPct],
         [],
-        ['الترتيب', 'اسم المرشح', 'الرمز / الرقم', 'الأصوات', 'النسبة من الصحيحة', 'النتيجة']
+        ['الترتيب', 'اسم المرشح', 'الرمز / الرقم', 'الأصوات الصحيحة', 'الأصوات غير الصحيحة', 'النسبة من الصحيحة', 'النتيجة']
       );
 
       data.ranked.forEach((c, idx) => {
-        rows.push([idx + 1, c.name, c.symbol || '-', c.votes, `${c.pctValid}%`, getStatusPlainLabel(c.finalStatus)]);
+        rows.push([idx + 1, c.name, c.symbol || '-', c.votes, c.invalidVotes || 0, `${c.pctValid}%`, getStatusPlainLabel(c.finalStatus)]);
       });
-      rows.push(['', 'إجمالي الأصوات الممنوحة للمرشحين', '', totalCandidateVotes, '100%', '']);
+      rows.push(['', 'إجمالي الأصوات الممنوحة للمرشحين', '', totalCandidateVotes, totalCandidateInvalidVotes, '100%', '']);
 
       if (s.boxMode === 'multiple' && state.boxes.length > 0) {
         rows.push([]);
