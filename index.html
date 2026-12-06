@@ -3313,11 +3313,93 @@
     // =========================================================
     // محضر الفرز الرسمي: المعاينة، الطباعة، PDF، النسخ، و Excel
     // =========================================================
+    function computeMd5(input) {
+      const bytes = new TextEncoder().encode(String(input || ''));
+      const origLen = bytes.length;
+      const bitLen = origLen * 8;
+      const paddedLen = (((origLen + 8) >> 6) + 1) << 6;
+      const buf = new Uint8Array(paddedLen);
+      buf.set(bytes);
+      buf[origLen] = 0x80;
+      const view = new DataView(buf.buffer);
+      view.setUint32(paddedLen - 8, bitLen >>> 0, true);
+      view.setUint32(paddedLen - 4, Math.floor(bitLen / 0x100000000) >>> 0, true);
+
+      const K = new Uint32Array([
+        0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, 0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
+        0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be, 0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
+        0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa, 0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
+        0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed, 0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a,
+        0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c, 0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70,
+        0x289b7ec6, 0xeaa127fa, 0xd4ef3085, 0x04881d05, 0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665,
+        0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039, 0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+        0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1, 0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391
+      ]);
+      const S = [
+        7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+        5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+        4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+        6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21
+      ];
+
+      let a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+      const M = new Uint32Array(16);
+
+      for (let offset = 0; offset < paddedLen; offset += 64) {
+        for (let i = 0; i < 16; i++) M[i] = view.getUint32(offset + i * 4, true);
+        let A = a0, B = b0, C = c0, D = d0;
+        for (let i = 0; i < 64; i++) {
+          let F, g;
+          if (i < 16) { F = (B & C) | ((~B) & D); g = i; }
+          else if (i < 32) { F = (D & B) | ((~D) & C); g = (5 * i + 1) & 15; }
+          else if (i < 48) { F = B ^ C ^ D; g = (3 * i + 5) & 15; }
+          else { F = C ^ (B | (~D)); g = (7 * i) & 15; }
+          F = (F + A + K[i] + M[g]) >>> 0;
+          A = D;
+          D = C;
+          C = B;
+          B = (B + ((F << S[i]) | (F >>> (32 - S[i])))) >>> 0;
+        }
+        a0 = (a0 + A) >>> 0;
+        b0 = (b0 + B) >>> 0;
+        c0 = (c0 + C) >>> 0;
+        d0 = (d0 + D) >>> 0;
+      }
+
+      const toHexLE = (n) => {
+        let hex = '';
+        for (let i = 0; i < 4; i++) {
+          hex += ((n >>> (i * 8)) & 0xff).toString(16).padStart(2, '0');
+        }
+        return hex;
+      };
+      return toHexLE(a0) + toHexLE(b0) + toHexLE(c0) + toHexLE(d0);
+    }
+
     function buildOfficialReportHtml(autoTriggerPrint = false) {
       const data = computeResultsData();
       const s = state.settings;
       const sched = formatScheduleSummary();
       const totalCandidateVotes = data.ranked.reduce((sum, c) => sum + c.votes, 0);
+      const reportFingerprintPayload = JSON.stringify({
+        title: s.title || '',
+        status: state.resultApproved ? 'approved' : 'preliminary',
+        schedule: sched,
+        totals: {
+          total: data.totalBallots,
+          valid: data.validBallots,
+          blank: data.blankBallots,
+          invalid: data.invalidBallots
+        },
+        ranked: data.ranked.map((c) => ({ id: c.id, name: c.name, symbol: c.symbol || '', votes: c.votes, status: c.finalStatus })),
+        decisionType: s.committeeDecisionType || '',
+        decisionNotes: s.committeeDecision || '',
+        committee: state.committeeMembers,
+        observers: state.observers,
+        pauseLogs: state.pauseLogs || [],
+        workflowLogs: state.workflowLogs || []
+      });
+      const reportMd5 = computeMd5(reportFingerprintPayload);
 
       const candidatesRows = data.ranked.map((c, idx) => {
         const statusBg = c.finalStatus === 'winner'
@@ -3785,9 +3867,104 @@
       font-weight: 800;
       text-decoration: underline;
     }
+    table.print-layout-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0;
+      border: none;
+    }
+    table.print-layout-table > thead > tr > td.layout-cell,
+    table.print-layout-table > tbody > tr > td.layout-cell,
+    table.print-layout-table > tfoot > tr > td.layout-cell {
+      border: none !important;
+      padding: 0 !important;
+      background: transparent !important;
+      text-align: right;
+      vertical-align: top;
+      font-weight: normal;
+      color: inherit;
+    }
+    .running-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      border-bottom: 1.5px solid #102a43;
+      font-size: 11px;
+      color: #102a43;
+    }
+    .running-header .rh-title {
+      font-weight: 900;
+      font-size: 12px;
+      color: #102a43;
+    }
+    .running-header .rh-md5 {
+      font-size: 10px;
+      font-weight: 700;
+      color: #334155;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .running-header .rh-md5 code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      direction: ltr;
+      unicode-bidi: embed;
+      font-weight: 800;
+      color: #102a43;
+    }
+    .running-footer {
+      margin-top: 12px;
+      padding-top: 7px;
+      border-top: 1px solid #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 10px;
+      color: #475569;
+    }
+    .running-footer .rf-credit {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .running-footer img {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid #cbd5e1;
+    }
+    .running-footer a {
+      color: #102a43;
+      font-weight: 800;
+      text-decoration: underline;
+    }
+    .screen-page-hint {
+      font-size: 10px;
+      font-weight: 800;
+      color: #102a43;
+      background: #f1f5f9;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+    }
     @page {
-      size: A4;
-      margin: 8mm;
+      size: A4 portrait;
+      margin: 10mm 10mm 15mm 10mm;
+      @bottom-left {
+        content: "صفحة " counter(page) " من " counter(pages);
+        font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+        font-size: 9.5px;
+        font-weight: 800;
+        color: #102a43;
+      }
     }
     @media print {
       body {
@@ -3801,8 +3978,12 @@
         min-height: auto !important;
         box-shadow: none !important;
         border-radius: 0 !important;
-        padding: 4mm 6mm !important;
+        padding: 0 !important;
         margin: 0 !important;
+        display: block !important;
+      }
+      .screen-page-hint {
+        display: none !important;
       }
     }
     @media (max-width: 640px) {
@@ -3814,7 +3995,20 @@
 </head>
 <body>
   <div class="a4-sheet">
-    <div>
+    <table class="print-layout-table">
+      <thead>
+        <tr>
+          <td class="layout-cell">
+            <div class="running-header">
+              <div class="rh-title">${escapeHtml(s.title || 'محضر فرز أصوات الانتخابات')}</div>
+              <div class="rh-md5">البصمة الرقمية للملف (MD5): <code>${reportMd5}</code></div>
+            </div>
+          </td>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="layout-cell">
       <div class="doc-header">
         ${state.resultApproved
           ? `<span class="doc-badge">وثيقة رسمية — محضر فرز وإعلان نتيجة معتمدة</span>`
@@ -3900,18 +4094,29 @@
           <div style="font-size:10px;color:#64748b;">خاتم اللجنة / الجهة</div>
         </div>
       </div>
-    </div>
-
-    <div class="footer-dev">
-      <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer">
-        <img src="https://github.com/fakhruldeen.png" alt="محمد فؤاد فخرالدين" onerror="this.style.display='none'" />
-      </a>
-      <div>
-        تم تطوير تطبيق (<a href="https://fakhr.me/farz" target="_blank" rel="noopener noreferrer">فرز</a>) بواسطة
-        <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer">محمد فؤاد فخرالدين</a>,
-        واتاحته مجانا للمؤسسات الغير هادفة للربح وذلك دون ادنى مسئولية عليه
-      </div>
-    </div>
+          </td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td class="layout-cell">
+            <div class="running-footer">
+              <div class="rf-credit">
+                <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer">
+                  <img src="https://github.com/fakhruldeen.png" alt="محمد فؤاد فخرالدين" onerror="this.style.display='none'" />
+                </a>
+                <div>
+                  تم تطوير تطبيق (<a href="https://fakhr.me/farz" target="_blank" rel="noopener noreferrer">فرز</a>) بواسطة
+                  <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer">محمد فؤاد فخرالدين</a>,
+                  واتاحته مجانا للمؤسسات الغير هادفة للربح وذلك دون ادنى مسئولية عليه
+                </div>
+              </div>
+              <span class="screen-page-hint">A4 — ترقيم الصفحات تلقائي عند الطباعة</span>
+            </div>
+          </td>
+        </tr>
+      </tfoot>
+    </table>
   </div>
   ${autoPrintScript}
 </body>
