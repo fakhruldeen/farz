@@ -3183,9 +3183,6 @@
       if (sched.endStr && sched.endStr.trim() && sched.endStr !== 'غير محدد') {
         metaItems.push({ label: 'نهاية عملية الفرز', html: `<strong>${escapeHtml(sched.endStr)}</strong>` });
       }
-      if (sched.approvalStr && sched.approvalStr.trim()) {
-        metaItems.push({ label: 'تاريخ وساعة الاعتماد والإعلان', html: `<strong>${escapeHtml(sched.approvalStr)}</strong>` });
-      }
       if (data.quorumEnabled && data.quorumMin > 0) {
         metaItems.push({
           label: 'الحد الأدنى للنصاب',
@@ -3585,7 +3582,10 @@
       ${pauseLogsHtml}
 
       <div class="decision-box">
-        <strong style="color:#102a43;">قرار وملاحظات لجنة الفرز:</strong>
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-bottom:1px solid #cbd5e1;padding-bottom:5px;margin-bottom:4px;">
+          <strong style="color:#102a43;">قرار وملاحظات لجنة الفرز:</strong>
+          ${sched.approvalStr ? `<span style="font-size:11.5px;color:#334155;font-weight:700;">تاريخ وساعة الاعتماد والإعلان: <strong style="color:#102a43;">${escapeHtml(sched.approvalStr)}</strong></span>` : ''}
+        </div>
         ${decisionText}
       </div>
 
