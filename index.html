@@ -1246,6 +1246,29 @@
     </div>
   </div>
 
+  <!-- 4d. نافذة التأكيد الثاني لتصفير ومسح كافة البيانات (بكتابة كلمة تأكيد) -->
+  <div id="resetWordConfirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeResetWordConfirmModal()">
+    <div class="bg-white rounded-2xl shadow-xl border border-rose-200 max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-black text-rose-700">⚠️ التأكيد النهائي للمسح</h3>
+        <button type="button" onclick="closeResetWordConfirmModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700">✕</button>
+      </div>
+      <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-800 font-bold leading-relaxed">
+        هذا الإجراء نهائي ولا يمكن التراجع عنه؛ سيتم مسح جميع المرشحين والأصوات والنتائج والبيانات المخزنة محلياً.
+      </div>
+      <div class="space-y-2">
+        <label for="resetConfirmWordInput" class="block text-xs sm:text-sm font-extrabold text-slate-800">
+          للمتابعة، اكتب كلمة <span class="text-rose-700 font-black">(تأكيد)</span> في الخانة التالية:
+        </label>
+        <input type="text" id="resetConfirmWordInput" oninput="validateResetConfirmWord()" onkeydown="if(event.key==='Enter'){ event.preventDefault(); executeResetAll(); }" placeholder="اكتب: تأكيد" autocomplete="off" class="w-full text-sm font-extrabold">
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closeResetWordConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
+        <button type="button" id="resetConfirmWordBtn" onclick="executeResetAll()" disabled class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition" style="opacity:0.45;cursor:not-allowed;">مسح نهائي والبدء من جديد</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 5. نافذة تثبيت التطبيق التقدمي (PWA Install Modal) -->
   <div id="installPwaModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden" onclick="if(event.target===this) closeInstallPwaModal()">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
@@ -4256,21 +4279,63 @@
 
     function confirmResetAll() {
       openConfirmModal(
-        'مسح كافة النتائج والبدء من جديد',
-        'سيتم مسح جميع النتائج والمرشحين والأصوات وكافة البيانات المخزنة محلياً على جهازك والبدء من جديد. هل أنت متأكد؟',
+        'تأكيد أول: مسح كافة النتائج والبدء من جديد',
+        'سيتم مسح جميع النتائج والمرشحين والأصوات وكافة البيانات المخزنة محلياً على جهازك والبدء من جديد. هل تريد المتابعة للخطوة الثانية؟',
         () => {
-          try {
-            localStorage.removeItem(STORAGE_KEY);
-          } catch (e) {}
-          selectedCandidateIds.clear();
-          state = createDefaultState();
-          updateSoundIcons();
-          saveState();
-          renderApp();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-          showToast('تم مسح كافة البيانات المخزنة محلياً والبدء من جديد', 'info');
+          openResetWordConfirmModal();
         }
       );
+    }
+
+    function openResetWordConfirmModal() {
+      const input = document.getElementById('resetConfirmWordInput');
+      if (input) input.value = '';
+      validateResetConfirmWord();
+      const modal = document.getElementById('resetWordConfirmModal');
+      if (modal) modal.classList.remove('hidden');
+      setTimeout(() => { if (input) input.focus(); }, 60);
+    }
+
+    function closeResetWordConfirmModal() {
+      const modal = document.getElementById('resetWordConfirmModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function isResetConfirmWordValid(val) {
+      const normalized = String(val || '').trim();
+      return normalized === 'تأكيد' || normalized === 'تاكيد';
+    }
+
+    function validateResetConfirmWord() {
+      const input = document.getElementById('resetConfirmWordInput');
+      const btn = document.getElementById('resetConfirmWordBtn');
+      const ok = input ? isResetConfirmWordValid(input.value) : false;
+      if (btn) {
+        btn.disabled = !ok;
+        btn.style.opacity = ok ? '' : '0.45';
+        btn.style.cursor = ok ? 'pointer' : 'not-allowed';
+      }
+      return ok;
+    }
+
+    function executeResetAll() {
+      if (!validateResetConfirmWord()) {
+        showToast('يرجى كتابة كلمة (تأكيد) بشكل صحيح لإتمام المسح.', 'warning');
+        const input = document.getElementById('resetConfirmWordInput');
+        if (input) input.focus();
+        return;
+      }
+      closeResetWordConfirmModal();
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {}
+      selectedCandidateIds.clear();
+      state = createDefaultState();
+      updateSoundIcons();
+      saveState();
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('تم مسح كافة البيانات المخزنة محلياً والبدء من جديد', 'info');
     }
 
     // =========================================================
@@ -4284,6 +4349,7 @@
         closeConfirmModal();
         closePauseTallyModal();
         closeReopenTallyModal();
+        closeResetWordConfirmModal();
         closeInstallPwaModal();
         closeZipPackageModal();
       }
