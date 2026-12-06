@@ -378,13 +378,9 @@
 
         <!-- أزرار التحكم السريعة على الهواتف -->
         <div class="mobile-header-actions flex items-center gap-1.5 shrink-0">
-          <button type="button" onclick="exportBackupJson()" title="تصدير كافة البيانات إلى ملف JSON" class="px-2.5 py-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-bold transition">
-            📤 تصدير
+          <button type="button" onclick="openHelpModal()" title="دليل استخدام تطبيق فرز" class="px-2.5 py-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-bold transition">
+            ❓ المساعدة
           </button>
-          <label title="استيراد كافة البيانات من ملف JSON" class="px-2.5 py-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-bold transition cursor-pointer">
-            📥 استيراد
-            <input type="file" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden">
-          </label>
           <button type="button" onclick="handleSmartPwaInstallClick()" title="تثبيت التطبيق على جهازك (PWA)" class="px-2.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition flex items-center gap-1 shadow-sm">
             <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
@@ -411,6 +407,10 @@
 
       <!-- أزرار التحكم السريعة على الشاشات الكبيرة -->
       <div class="desktop-header-actions items-center gap-2 order-2 lg:order-3">
+        <button type="button" onclick="openHelpModal()" title="دليل استخدام تطبيق فرز وشرح الإمكانيات" class="px-3 py-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-extrabold transition flex items-center gap-1.5">
+          <span>❓ المساعدة</span>
+        </button>
+
         <button type="button" id="installPwaBtn" onclick="openInstallPwaModal()" title="تثبيت التطبيق على جهازك (PWA)" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition flex items-center gap-1.5 shadow-sm">
           <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
@@ -419,19 +419,6 @@
         </button>
 
         <button type="button" onclick="toggleSound()" title="تفعيل أو كتم المؤثرات الصوتية" class="sound-toggle-btn p-2.5 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-bold transition">🔊</button>
-
-        <button type="button" onclick="exportBackupJson()" title="تصدير كافة البيانات إلى ملف JSON" class="px-3 py-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-bold transition">
-          📤 تصدير
-        </button>
-
-        <label title="استيراد كافة البيانات من ملف JSON" class="px-3 py-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-bold transition cursor-pointer">
-          📥 استيراد
-          <input type="file" id="importJsonInput" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden">
-        </label>
-
-        <button type="button" onclick="confirmResetAll()" title="تصفير البيانات وبدء انتخابات جديدة" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold transition">
-          🗑️ تصفير
-        </button>
       </div>
     </div>
   </header>
@@ -1102,17 +1089,36 @@
 
   </main>
 
-  <!-- تذييل الصفحة وحقوق التطوير -->
+  <!-- تذييل الصفحة وحقوق التطوير وأدوات البيانات -->
   <footer class="bg-white border-t border-slate-200 mt-8 py-4 px-4 sm:px-6">
-    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-center gap-3 text-center text-xs sm:text-sm text-slate-600 font-semibold">
-      <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="shrink-0">
-        <img src="https://github.com/fakhruldeen.png" alt="محمد فؤاد فخرالدين" onerror="this.style.display='none'" class="w-9 h-9 rounded-full object-cover border border-slate-300 shadow-sm">
-      </a>
-      <p class="leading-relaxed">
-        تم تطوير تطبيق (<a href="https://fakhr.me/farz" target="_blank" rel="noopener noreferrer" class="text-civic-900 font-black underline">فرز</a>) بواسطة
-        <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="text-civic-900 font-black underline">محمد فؤاد فخرالدين</a>,
-        واتاحته مجانا للمؤسسات الغير هادفة للربح وذلك دون ادنى مسئولية عليه
-      </p>
+    <div class="max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-4">
+      <!-- يمين الفوتر: حقوق التطوير -->
+      <div class="flex flex-col sm:flex-row items-center gap-3 text-center sm:text-right text-xs sm:text-sm text-slate-600 font-semibold">
+        <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="shrink-0">
+          <img src="https://github.com/fakhruldeen.png" alt="محمد فؤاد فخرالدين" onerror="this.style.display='none'" class="w-9 h-9 rounded-full object-cover border border-slate-300 shadow-sm">
+        </a>
+        <p class="leading-relaxed">
+          تم تطوير تطبيق (<a href="https://fakhr.me/farz" target="_blank" rel="noopener noreferrer" class="text-civic-900 font-black underline">فرز</a>) بواسطة
+          <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="text-civic-900 font-black underline">محمد فؤاد فخرالدين</a>,
+          واتاحته مجانا للمؤسسات الغير هادفة للربح وذلك دون ادنى مسئولية عليه
+        </p>
+      </div>
+
+      <!-- يسار الفوتر: أزرار التصدير والاستيراد والتصفير -->
+      <div class="flex flex-wrap items-center justify-center gap-2 shrink-0">
+        <button type="button" onclick="exportBackupJson()" title="تصدير كافة البيانات إلى ملف JSON" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-extrabold transition">
+          📤 تصدير
+        </button>
+
+        <label title="استيراد كافة البيانات من ملف JSON" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-extrabold transition cursor-pointer">
+          📥 استيراد
+          <input type="file" id="importJsonInput" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden">
+        </label>
+
+        <button type="button" onclick="confirmResetAll()" title="تصفير البيانات وبدء انتخابات جديدة" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold transition">
+          🗑️ تصفير
+        </button>
+      </div>
     </div>
   </footer>
 
@@ -1265,6 +1271,82 @@
       <div class="flex items-center justify-end gap-2 pt-2">
         <button type="button" onclick="closeResetWordConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
         <button type="button" id="resetConfirmWordBtn" onclick="executeResetAll()" disabled class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition" style="opacity:0.45;cursor:not-allowed;">مسح نهائي والبدء من جديد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4e. نافذة المساعدة ودليل الاستخدام -->
+  <div id="helpGuideModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeHelpModal()">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">❓</span>
+          <div>
+            <h3 class="text-base sm:text-lg font-black text-civic-900">دليل استخدام تطبيق (فرز)</h3>
+            <p class="text-xs text-slate-500 font-semibold">شرح مختصر وشامل لجميع مراحل الفرز الإلكتروني وإمكانيات التطبيق</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeHelpModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">✕</button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <!-- 1. فتح اللجنة والإعداد -->
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <h4 class="font-black text-civic-900 text-sm">1️⃣ فتح اللجنة وإعداد البيانات (المرحلة الأولى)</h4>
+          <ul class="space-y-1 pr-4" style="list-style: disc;">
+            <li><strong>بيانات اللجنة والضوابط:</strong> أدخل اسم الانتخابات/اللجنة، عدد المقاعد المطلوبة، والحد الأقصى للاختيارات بالورقة (أو اتركه <code>0</code> للاختيار المفتوح)، وإجمالي من لهم حق التصويت (اختياري لحساب نسبة الحضور).</li>
+            <li><strong>النصاب القانوني وشروط الفوز:</strong> يمكنك تفعيل شرط الحد الأدنى للنصاب، وتحديد الحد الأدنى للأصوات اللازمة للفوز (أغلبية نسبية، رقم ثابت، أو نسبة مئوية).</li>
+            <li><strong>إخفاء النتائج أثناء الفرز:</strong> عند تفعيله تُخفى أعداد الأصوات وقائمة أعلى 5 مرشحين أثناء الفرز للحفاظ على سرية الفرز حتى نهايته.</li>
+            <li><strong>التواريخ والصناديق:</strong> حدّد تاريخ الانتخابات وموعد بدء الفرز، واختر صندوقاً واحداً أو عدة صناديق (مع إمكانية تحديد سعة كل صندوق).</li>
+            <li><strong>المرشحون واللجنة والحضور:</strong> أضف المرشحين فردياً أو دفعة واحدة، ثم سجّل أعضاء لجنة الفرز والحضور (مراقبون، أو مرشحون، أو <strong>ممثلو/وكلاء المرشحين</strong> مع اختيار المرشح المُوكِّل مباشرةً من قائمة المرشحين).</li>
+          </ul>
+        </div>
+
+        <!-- 2. الفرز المباشر -->
+        <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5">
+          <h4 class="font-black text-emerald-900 text-sm">2️⃣ الفرز المباشر وحساب الأصوات (المرحلة الثانية)</h4>
+          <ul class="space-y-1 pr-4" style="list-style: disc;">
+            <li><strong>تسجيل الأصوات:</strong> اضغط على بطاقات المرشحين المختارين في الورقة ثم اعتمدها كـ <strong>صوت صحيح</strong>، أو سجّل الورقة كـ <strong>ورقة فارغة</strong> أو <strong>صوت باطل</strong>.</li>
+            <li><strong>اختصارات لوحة المفاتيح السريعة:</strong>
+              <code>1</code>–<code>9</code> لاختيار المرشحين (تُعطّل تلقائياً إذا زاد عدد المرشحين عن 9 ليكون الاختيار يدوياً)،
+              <code>Enter</code> اعتماد صوت صحيح،
+              <code>0</code> ورقة فارغة،
+              <code>X</code> صوت باطل،
+              <code>Ctrl+Z</code> تراجع عن آخر ورقة،
+              <code>Ctrl+Enter</code> الانتقال لصفحة النتيجة.
+            </li>
+            <li><strong>إيقاف عملية الفرز مؤقتاً (⏸️):</strong> يمكنك إيقاف الفرز مؤقتاً مع ذكر السبب، فتصبح لوحة التصويت غير نشطة ويُوثّق وقت الإيقاف والاستئناف في السجل وملفات التصدير.</li>
+            <li><strong>المتابعة الفورية:</strong> تعرض الصفحة قائمة <strong>أعلى 5 مرشحين</strong> (ما لم يكن إخفاء النتائج مفعّلاً) و<strong>سجل الأوراق المفروزة</strong> القابل للتمرير مع إمكانية حذف أي ورقة.</li>
+          </ul>
+        </div>
+
+        <!-- 3. إنهاء الفرز واعتماد النتيجة -->
+        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
+          <h4 class="font-black text-amber-900 text-sm">3️⃣ إنهاء الفرز واعتماد النتيجة (المرحلة الثالثة)</h4>
+          <ul class="space-y-1 pr-4" style="list-style: disc;">
+            <li><strong>إنهاء عملية الفرز (🏁):</strong> يُغلق لوحة الفرز المباشر ويفعّل طباعة المحضر بصفة <strong>«نتيجة أولية — غير معتمدة نهائياً»</strong>، مع بقاء إمكانية <strong>إعادة فتح الفرز</strong> مع ذكر السبب.</li>
+            <li><strong>قرار وملاحظات اللجنة والتوقيتات:</strong> اختر قرار اللجنة من القائمة المنسدلة، أضف الملاحظات، وحدد تاريخ وساعة نهاية الفرز والاعتماد والإعلان (الوقت الحالي <em>الآن</em> أو استيرادهما من الصفحة الأولى أو تعديلهما يدوياً).</li>
+            <li><strong>اعتماد النتيجة نهائياً (✅):</strong> بعد التأكيد تُغلق كافة خانات الإدخال في التطبيق للقراءة فقط، ولا يمكن إعادة فتح الفرز أو تعديل البيانات، ويُصدر المحضر بصفته <strong>«وثيقة رسمية معتمدة»</strong>.</li>
+          </ul>
+        </div>
+
+        <!-- 4. التصدير والاستيراد والتصفير -->
+        <div class="p-3.5 rounded-xl bg-civic-50 border border-civic-200 space-y-1.5">
+          <h4 class="font-black text-civic-900 text-sm">4️⃣ تصدير الملفات والنسخ الاحتياطي والعمل بدون إنترنت</h4>
+          <ul class="space-y-1 pr-4" style="list-style: disc;">
+            <li><strong>محضر الفرز (PDF / طباعة A4):</strong> مُنسّق لورق A4 بهيدر متكرر يحمل اسم اللجنة و<strong>البصمة الرقمية للملف (MD5)</strong> وفوتر ثابت وترقيم تلقائي للصفحات.</li>
+            <li><strong>ملف الإكسل (CSV):</strong> يصدّر كافة بيانات وضوابط الفرز ونتائج المرشحين والصناديق وأعضاء اللجنة والمراقبين وسجلات الإيقاف وإعادة الفتح والاعتماد وسجل الأوراق التفصيلي.</li>
+            <li><strong>تصدير واستيراد (JSON) من أسفل الصفحة:</strong> لحفظ نسخة كاملة من حالة التطبيق واستيرادها لاحقاً أو نقلها لجهاز آخر في أي وقت.</li>
+            <li><strong>التصفير (🗑️):</strong> محمي بتأكيدين (زر تأكيد ثم كتابة كلمة <strong>تأكيد</strong>) لمسح البيانات المخزنة محلياً والبدء من جديد.</li>
+            <li><strong>العمل بدون إنترنت (PWA):</strong> تُحفظ كافة بياناتك تلقائياً على جهازك لحظة بلحظة، ويمكنك تثبيت التطبيق للعمل أوفلاين بالكامل.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-slate-100 flex justify-end">
+        <button type="button" onclick="closeHelpModal()" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold transition">
+          فهمت، إغلاق
+        </button>
       </div>
     </div>
   </div>
@@ -4543,6 +4625,16 @@
       showToast('تم مسح كافة البيانات المخزنة محلياً والبدء من جديد', 'info');
     }
 
+    function openHelpModal() {
+      const modal = document.getElementById('helpGuideModal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeHelpModal() {
+      const modal = document.getElementById('helpGuideModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
     // =========================================================
     // اختصارات لوحة المفاتيح
     // =========================================================
@@ -4555,6 +4647,7 @@
         closePauseTallyModal();
         closeReopenTallyModal();
         closeResetWordConfirmModal();
+        closeHelpModal();
         closeInstallPwaModal();
         closeZipPackageModal();
       }
