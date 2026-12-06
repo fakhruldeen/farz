@@ -484,13 +484,40 @@
                 <input type="number" id="winnersCountInput" min="1" oninput="updateSetting('winnersCount', Math.max(1, parseInt(this.value, 10) || 1))" class="w-full text-sm font-semibold">
               </div>
 
-              <div>
-                <label class="block text-xs font-extrabold text-slate-700 mb-1">الحد الأقصى للاختيارات بالورقة</label>
-                <input type="number" id="maxChoicesInput" min="0" oninput="updateSetting('maxChoices', Math.max(0, parseInt(this.value, 10) || 0))" class="w-full text-sm font-semibold">
-                <span class="text-[11px] text-slate-500 block mt-1">اتركه 0 ليكون الاختيار مفتوحاً بدون حد أقصى.</span>
+              <div class="sm:col-span-2 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <label for="ballotChoicesModeSelect" class="text-xs font-extrabold text-civic-900">ضابط عدد الاختيارات بالورقة لاعتبار الصوت صحيحاً:</label>
+                  <select id="ballotChoicesModeSelect" onchange="updateBallotChoicesMode(this.value)" class="sm:w-48 text-xs font-bold">
+                    <option value="range">حد أدنى وحد أقصى</option>
+                    <option value="exact">رقم ثابت بالضبط</option>
+                  </select>
+                </div>
+
+                <div id="ballotChoicesRangeBox" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label for="minChoicesInput" class="block text-xs font-extrabold text-slate-700 mb-1">الحد الأدنى للاختيارات بالورقة</label>
+                    <input type="number" id="minChoicesInput" min="0" oninput="updateSetting('minChoices', Math.max(0, parseInt(this.value, 10) || 0))" class="w-full text-sm font-semibold">
+                    <span class="text-[11px] text-slate-500 block mt-0.5">اتركه 0 أو 1 لقبول اختيار مرشح واحد على الأقل.</span>
+                  </div>
+                  <div>
+                    <label for="maxChoicesInput" class="block text-xs font-extrabold text-slate-700 mb-1">الحد الأقصى للاختيارات بالورقة</label>
+                    <input type="number" id="maxChoicesInput" min="0" oninput="updateSetting('maxChoices', Math.max(0, parseInt(this.value, 10) || 0))" class="w-full text-sm font-semibold">
+                    <span class="text-[11px] text-slate-500 block mt-0.5">اتركه 0 ليكون الاختيار مفتوحاً بدون حد أقصى.</span>
+                  </div>
+                </div>
+
+                <div id="ballotChoicesExactBox" class="hidden">
+                  <label for="exactChoicesInput" class="block text-xs font-extrabold text-slate-700 mb-1">عدد الاختيارات المطلوب بالضبط بالورقة</label>
+                  <input type="number" id="exactChoicesInput" min="1" oninput="updateSetting('exactChoices', Math.max(1, parseInt(this.value, 10) || 1))" class="w-full sm:w-48 text-sm font-semibold">
+                  <span class="text-[11px] text-slate-500 block mt-0.5">يجب اختيار هذا العدد بالضبط؛ أي زيادة أو نقصان يُسجّل كصوت غير صحيح.</span>
+                </div>
+
+                <p class="text-[11px] text-slate-500 leading-relaxed">
+                  في حال عدم استيفاء الورقة لهذا الشرط، تُسجّل اختيارات المرشحين في السجل ولكن تُحتسب الورقة كـ <strong>صوت غير صحيح (باطل)</strong>.
+                </p>
               </div>
 
-              <div class="flex items-center pt-2">
+              <div class="sm:col-span-2 flex items-center">
                 <label class="flex items-center gap-2.5 cursor-pointer p-3 rounded-xl bg-slate-50 border border-slate-200 w-full">
                   <input type="checkbox" id="hideResultsCheckbox" onchange="updateSetting('hideResultsDuringTally', this.checked)">
                   <span class="text-xs font-extrabold text-slate-800">إخفاء أرقام النتائج أثناء الفرز</span>
@@ -829,8 +856,8 @@
           <div id="tallyBoardArea" class="space-y-4 transition">
             <!-- تنبيه تجاوز الحد الأقصى للاختيارات -->
             <div id="overLimitAlert" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="text-xs sm:text-sm font-bold text-rose-800">
-                ⚠️ عدد المرشحين المختارين تجاوز الحد الأقصى المسموح به في الورقة!
+              <div id="overLimitAlertText" class="text-xs sm:text-sm font-bold text-rose-800">
+                ⚠️ عدد المرشحين المختارين لا يستوفي شروط الورقة الصحيحة!
               </div>
               <button type="button" onclick="recordInvalidBallot()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shrink-0">
                 تسجيلها كصوت باطل فوراً
@@ -1522,7 +1549,10 @@
           title: 'فرز أصوات الانتخابات',
           eligibleVoters: 0,
           winnersCount: 1,
+          ballotChoicesMode: 'range',
+          minChoices: 1,
           maxChoices: 1,
+          exactChoices: 1,
           hideResultsDuringTally: false,
           quorumEnabled: false,
           quorumMinAttendees: 50,
@@ -2319,12 +2349,33 @@
       `).join('');
     }
 
+    function updateBallotChoicesMode(mode) {
+      if (state.resultApproved) return;
+      state.settings.ballotChoicesMode = mode === 'exact' ? 'exact' : 'range';
+      saveState();
+      const rangeBox = document.getElementById('ballotChoicesRangeBox');
+      const exactBox = document.getElementById('ballotChoicesExactBox');
+      if (rangeBox) rangeBox.classList.toggle('hidden', state.settings.ballotChoicesMode === 'exact');
+      if (exactBox) exactBox.classList.toggle('hidden', state.settings.ballotChoicesMode !== 'exact');
+    }
+
     function renderSetupStage() {
       const s = state.settings;
       document.getElementById('electionTitleInput').value = s.title || '';
       document.getElementById('eligibleVotersInput').value = s.eligibleVoters || '';
       document.getElementById('winnersCountInput').value = s.winnersCount || 1;
+      const mode = s.ballotChoicesMode === 'exact' ? 'exact' : 'range';
+      const modeSel = document.getElementById('ballotChoicesModeSelect');
+      if (modeSel) modeSel.value = mode;
+      const minEl = document.getElementById('minChoicesInput');
+      if (minEl) minEl.value = s.minChoices ?? 1;
       document.getElementById('maxChoicesInput').value = s.maxChoices ?? 1;
+      const exactEl = document.getElementById('exactChoicesInput');
+      if (exactEl) exactEl.value = s.exactChoices ?? 1;
+      const rangeBox = document.getElementById('ballotChoicesRangeBox');
+      const exactBox = document.getElementById('ballotChoicesExactBox');
+      if (rangeBox) rangeBox.classList.toggle('hidden', mode === 'exact');
+      if (exactBox) exactBox.classList.toggle('hidden', mode !== 'exact');
       document.getElementById('hideResultsCheckbox').checked = !!s.hideResultsDuringTally;
 
       document.getElementById('quorumEnabledCheckbox').checked = !!s.quorumEnabled;
@@ -2405,23 +2456,79 @@
       renderTallySelectionUi();
     }
 
+    function formatBallotChoicesRuleLabel() {
+      const s = state.settings;
+      const mode = s.ballotChoicesMode === 'exact' ? 'exact' : 'range';
+      if (mode === 'exact') {
+        const exact = Math.max(1, parseInt(s.exactChoices, 10) || 1);
+        return exact === 1 ? 'رقم ثابت: مرشح واحد (1) بالضبط' : `رقم ثابت: ${exact} مرشحين بالضبط`;
+      }
+      const min = Math.max(0, parseInt(s.minChoices, 10) || 0);
+      const max = Math.max(0, parseInt(s.maxChoices, 10) || 0);
+      if (min > 0 && max > 0) {
+        if (min === max) return min === 1 ? 'مرشح واحد (1)' : `${min} مرشحين`;
+        return `من ${min} إلى ${max} مرشحين`;
+      }
+      if (min > 0) return `الحد الأدنى ${min} (بدون حد أقصى)`;
+      if (max > 0) return max === 1 ? 'الحد الأقصى: مرشح واحد (1)' : `الحد الأقصى: ${max} مرشحين`;
+      return '';
+    }
+
+    function evaluateBallotValidity(count) {
+      const s = state.settings;
+      const mode = s.ballotChoicesMode === 'exact' ? 'exact' : 'range';
+      if (mode === 'exact') {
+        const exact = Math.max(1, parseInt(s.exactChoices, 10) || 1);
+        const valid = count === exact;
+        const reason = valid ? '' : `عدد المختارين (${count}) لا يطابق العدد الثابت المطلوب (${exact}) لاعتبار الصوت صحيحاً`;
+        return { valid, reason, badgeText: `المختار: ${count} (المطلوب بالضبط: ${exact})` };
+      }
+      const min = Math.max(0, parseInt(s.minChoices, 10) || 0);
+      const max = Math.max(0, parseInt(s.maxChoices, 10) || 0);
+      let valid = count > 0;
+      let reason = '';
+      if (count > 0 && min > 0 && count < min) {
+        valid = false;
+        reason = `عدد المختارين (${count}) أقل من الحد الأدنى المطلوب (${min}) لاعتبار الصوت صحيحاً`;
+      } else if (count > 0 && max > 0 && count > max) {
+        valid = false;
+        reason = `عدد المختارين (${count}) تجاوز الحد الأقصى المسموح به (${max}) لاعتبار الصوت صحيحاً`;
+      }
+      let badgeText = `المختار: ${count}`;
+      if (min > 1 && max > 0) badgeText = `المختار: ${count} (من ${min} إلى ${max})`;
+      else if (max > 0) badgeText = `المختار: ${count} / ${max}`;
+      else if (min > 1) badgeText = `المختار: ${count} (الحد الأدنى: ${min})`;
+      return { valid, reason, badgeText };
+    }
+
     function renderTallySelectionUi() {
-      const maxChoices = parseInt(state.settings.maxChoices, 10) || 0;
       const count = selectedCandidateIds.size;
-      const isOverLimit = maxChoices > 0 && count > maxChoices;
+      const check = evaluateBallotValidity(count);
+      const isRuleViolated = count > 0 && !check.valid;
 
       const badge = document.getElementById('selectedCountBadge');
       if (badge) {
-        badge.textContent = maxChoices > 0 ? `المختار: ${count} / ${maxChoices}` : `المختار: ${count}`;
+        badge.textContent = check.badgeText;
       }
 
       const overAlert = document.getElementById('overLimitAlert');
-      if (overAlert) overAlert.classList.toggle('hidden', !isOverLimit);
+      const overAlertText = document.getElementById('overLimitAlertText');
+      if (overAlert) overAlert.classList.toggle('hidden', !isRuleViolated);
+      if (overAlertText && isRuleViolated) {
+        overAlertText.textContent = `⚠️ ${check.reason} — سيتم تسجيل اختيار المرشحين كصوت غير صحيح (باطل).`;
+      }
 
       const submitBtn = document.getElementById('submitValidBtn');
       if (submitBtn) {
-        submitBtn.disabled = isOverLimit || count === 0;
-        submitBtn.classList.toggle('opacity-50', isOverLimit || count === 0);
+        submitBtn.disabled = count === 0;
+        submitBtn.classList.toggle('opacity-50', count === 0);
+        if (isRuleViolated) {
+          submitBtn.className = 'py-3.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2';
+          submitBtn.innerHTML = '<span>⚠️ تسجيل كصوت غير صحيح</span><span class="text-[11px] opacity-80">(Enter)</span>';
+        } else {
+          submitBtn.className = 'py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2' + (count === 0 ? ' opacity-50' : '');
+          submitBtn.innerHTML = '<span>✅ اعتماد صوت صحيح</span><span class="text-[11px] opacity-80">(Enter)</span>';
+        }
       }
 
       document.querySelectorAll('[data-tally-cand-id]').forEach((card) => {
@@ -2450,17 +2557,30 @@
 
     function recordValidBallot() {
       if (!ensureTallyEditable()) return;
-      const maxChoices = parseInt(state.settings.maxChoices, 10) || 0;
       const count = selectedCandidateIds.size;
       if (count === 0) {
         showToast('اختر مرشحاً واحداً على الأقل لاعتماد الصوت الصحيح، أو اختر "ورقة فارغة".', 'warning');
         return;
       }
-      if (maxChoices > 0 && count > maxChoices) {
-        showToast(`لا يمكن اعتماد الورقة لأن عدد المختارين (${count}) يتجاوز الحد الأقصى (${maxChoices}).`, 'error');
+      const check = evaluateBallotValidity(count);
+      const boxId = state.settings.boxMode === 'multiple' ? state.activeBoxId : (state.boxes[0]?.id || 'box_1');
+      if (!check.valid) {
+        state.ballots.push({
+          id: generateId('bal'),
+          type: 'invalid',
+          candidateIds: Array.from(selectedCandidateIds),
+          invalidReason: check.reason,
+          boxId,
+          timestamp: new Date().toISOString()
+        });
+        selectedCandidateIds.clear();
+        saveState();
+        playTone(260, 0.12, 'sawtooth');
+        renderTallyStage();
+        checkActiveBoxCompletionAfterBallot(boxId);
+        showToast('تم تسجيل الورقة كـ "صوت غير صحيح (باطل)" مع حفظ اختيارات المرشحين لعدم استيفاء شرط العدد.', 'warning');
         return;
       }
-      const boxId = state.settings.boxMode === 'multiple' ? state.activeBoxId : (state.boxes[0]?.id || 'box_1');
       state.ballots.push({
         id: generateId('bal'),
         type: 'valid',
@@ -2495,10 +2615,13 @@
     function recordInvalidBallot() {
       if (!ensureTallyEditable()) return;
       const boxId = state.settings.boxMode === 'multiple' ? state.activeBoxId : (state.boxes[0]?.id || 'box_1');
+      const pickedIds = Array.from(selectedCandidateIds);
+      const check = pickedIds.length > 0 ? evaluateBallotValidity(pickedIds.length) : { valid: true, reason: '' };
       state.ballots.push({
         id: generateId('bal'),
         type: 'invalid',
-        candidateIds: [],
+        candidateIds: pickedIds,
+        invalidReason: !check.valid ? check.reason : '',
         boxId,
         timestamp: new Date().toISOString()
       });
@@ -2929,7 +3052,8 @@
           details = 'ورقة بيضاء بدون اختيارات';
         } else {
           badge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800">باطل</span>`;
-          details = 'صوت غير صحيح';
+          const pickedNames = (b.candidateIds || []).map((id) => escapeHtml(candNameMap[id] || '')).filter(Boolean).join('، ');
+          details = pickedNames ? `المختارون (غير صحيح): ${pickedNames}` : 'صوت غير صحيح';
         }
         const boxTag = state.settings.boxMode === 'multiple' && boxNameMap[b.boxId]
           ? `<span class="text-[10px] text-slate-400 font-bold">[${escapeHtml(boxNameMap[b.boxId])}]</span>`
@@ -3737,10 +3861,9 @@
           metaItems.push({ label: 'عدد الأصوات اللازمة للفوز', html: minVotesHtml });
         }
       }
-      const maxChoicesVal = parseInt(s.maxChoices, 10) || 0;
-      if (maxChoicesVal > 0) {
-        const maxChoicesLabel = maxChoicesVal === 1 ? 'مرشح واحد (1)' : `${maxChoicesVal} مرشحين`;
-        metaItems.push({ label: 'الحد الأقصى للاختيارات بالورقة', html: `<strong>${escapeHtml(maxChoicesLabel)}</strong>` });
+      const choicesRuleLabel = formatBallotChoicesRuleLabel();
+      if (choicesRuleLabel) {
+        metaItems.push({ label: 'ضابط الاختيارات بالورقة', html: `<strong>${escapeHtml(choicesRuleLabel)}</strong>` });
       }
       const boxModeLabel = s.boxMode === 'multiple'
         ? `صناديق متعددة (${state.boxes.length} ${state.boxes.length === 1 ? 'صندوق' : 'صناديق'})`
@@ -4464,9 +4587,9 @@
         rows.splice(6, 0, ['تاريخ وساعة الاعتماد والإعلان', sched.approvalStr]);
       }
 
-      const maxChoicesVal = parseInt(s.maxChoices, 10) || 0;
-      if (maxChoicesVal > 0) {
-        rows.push(['الحد الأقصى للاختيارات بالورقة', maxChoicesVal]);
+      const choicesRuleLabel = formatBallotChoicesRuleLabel();
+      if (choicesRuleLabel) {
+        rows.push(['ضابط الاختيارات بالورقة', choicesRuleLabel]);
       }
       if (data.quorumEnabled && data.quorumMin > 0) {
         rows.push(['الحد الأدنى للنصاب القانوني', `${data.quorumMin} (${data.quorumMet ? 'مكتمل' : 'غير مكتمل'})`]);
