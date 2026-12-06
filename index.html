@@ -3656,7 +3656,7 @@
       const boxesSec = document.getElementById('resultsBoxesSection');
       const boxesGrid = document.getElementById('resultsBoxesGrid');
       const boxesCandWrap = document.getElementById('resultsBoxesCandidatesWrap');
-      if (s.boxMode === 'multiple' && state.boxes.length > 0) {
+      if (s.boxMode === 'multiple' && state.boxes.length > 1) {
         boxesSec.classList.remove('hidden');
         const perBox = computePerBoxCandidateVotes();
         boxesGrid.innerHTML = state.boxes.map((b) => {
@@ -3881,7 +3881,7 @@
         </tr>`;
       }).join('');
 
-      const boxesHtml = (s.boxMode === 'multiple' && state.boxes.length > 0) ? (() => {
+      const boxesHtml = (s.boxMode === 'multiple' && state.boxes.length > 1) ? (() => {
         const perBox = computePerBoxCandidateVotes();
         const summaryTable = `
           <h3>تفصيل الفرز حسب صناديق الاقتراع</h3>
@@ -4861,7 +4861,7 @@
       });
       rows.push(['', 'إجمالي الأصوات الممنوحة للمرشحين', '', totalCandidateVotes, totalCandidateInvalidVotes, '100%', '']);
 
-      if (s.boxMode === 'multiple' && state.boxes.length > 0) {
+      if (s.boxMode === 'multiple' && state.boxes.length > 1) {
         const perBox = computePerBoxCandidateVotes();
         rows.push([]);
         rows.push(['تفصيل صناديق الاقتراع', 'السعة التقديرية', 'إجمالي الأوراق', 'صحيح', 'فارغ', 'باطل']);
