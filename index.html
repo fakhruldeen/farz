@@ -2457,6 +2457,9 @@
 
       // بطاقات الملخص
       const summaryGrid = document.getElementById('resultsSummaryGrid');
+      summaryGrid.className = data.turnoutPct !== null
+        ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3'
+        : 'grid grid-cols-2 md:grid-cols-4 gap-3';
       summaryGrid.innerHTML = `
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
           <span class="text-xs font-bold text-slate-500 block">إجمالي الأوراق</span>
@@ -2474,10 +2477,11 @@
           <span class="text-xs font-bold text-rose-700 block">الأصوات الباطلة</span>
           <span class="text-2xl font-black text-rose-800 mt-1 block">${data.invalidBallots}</span>
         </div>
+        ${data.turnoutPct !== null ? `
         <div class="bg-civic-50 rounded-2xl border border-civic-200 p-4 shadow-sm">
           <span class="text-xs font-bold text-civic-700 block">نسبة الحضور</span>
-          <span class="text-2xl font-black text-civic-900 mt-1 block">${data.turnoutPct !== null ? data.turnoutPct + '%' : 'غير محدد'}</span>
-        </div>
+          <span class="text-2xl font-black text-civic-900 mt-1 block">${data.turnoutPct}%</span>
+        </div>` : ''}
       `;
 
       let ruleSummary = `عدد المقاعد المطلوبة: ${s.winnersCount || 1}`;
@@ -2664,28 +2668,80 @@
         ? `<p style="margin:6px 0 0;white-space:pre-line;font-weight:600;">${escapeHtml(s.committeeDecision.trim())}</p>`
         : `<p style="margin:6px 0 0;color:#475569;font-weight:600;">لا توجد ملاحظات او قرارات اضافية</p>`;
 
-      const quorumSummaryHtml = data.quorumEnabled
-        ? `<strong>${data.quorumMin}</strong> ورقة / ناخب <span style="font-weight:800;color:${data.quorumMet ? '#065f46' : '#9f1239'};">(${data.quorumMet ? 'مكتمل ✓' : 'غير مكتمل ✗'})</span>`
-        : 'غير مشروط (لا يوجد حد أدنى)';
-
-      let minVotesSummaryHtml = 'الأغلبية النسبية (لا يوجد حد أدنى)';
-      if (s.minVotesType === 'fixed') {
-        minVotesSummaryHtml = `<strong>${data.requiredMinVotes}</strong> صوت (رقم ثابت)`;
-      } else if (s.minVotesType === 'pct_valid') {
-        minVotesSummaryHtml = `<strong>${data.requiredMinVotes}</strong> صوت (${escapeHtml(String(s.minVotesValue || 0))}% من الأصوات الصحيحة)`;
-      } else if (s.minVotesType === 'pct_attendees') {
-        minVotesSummaryHtml = `<strong>${data.requiredMinVotes}</strong> صوت (${escapeHtml(String(s.minVotesValue || 0))}% من إجمالي الحضور)`;
-      } else if (s.minVotesType === 'pct_eligible') {
-        minVotesSummaryHtml = data.eligible > 0
-          ? `<strong>${data.requiredMinVotes}</strong> صوت (${escapeHtml(String(s.minVotesValue || 0))}% من من لهم حق التصويت)`
-          : `${escapeHtml(String(s.minVotesValue || 0))}% من من لهم حق التصويت (غير محدد)`;
+      const metaItems = [];
+      if (sched.electionDateStr && sched.electionDateStr.trim() && sched.electionDateStr !== 'غير محدد') {
+        metaItems.push({ label: 'تاريخ الانتخابات', html: `<strong>${escapeHtml(sched.electionDateStr)}</strong>` });
       }
-
-      const maxChoicesVal = Math.max(1, parseInt(s.maxChoices, 10) || 1);
-      const maxChoicesLabel = maxChoicesVal === 1 ? 'مرشح واحد (1)' : `${maxChoicesVal} مرشحين`;
+      metaItems.push({
+        label: 'عدد المرشحين / المقاعد',
+        html: `<strong>${state.candidates.length}</strong> مرشح — <strong>${s.winnersCount || 1}</strong> ${(s.winnersCount || 1) === 1 ? 'مقعد مطلوب' : 'مقاعد مطلوبة'}`
+      });
+      if (sched.startStr && sched.startStr.trim() && sched.startStr !== 'غير محدد') {
+        metaItems.push({ label: 'بدء عملية الفرز', html: `<strong>${escapeHtml(sched.startStr)}</strong>` });
+      }
+      if (sched.endStr && sched.endStr.trim() && sched.endStr !== 'غير محدد') {
+        metaItems.push({ label: 'نهاية عملية الفرز', html: `<strong>${escapeHtml(sched.endStr)}</strong>` });
+      }
+      if (data.quorumEnabled && data.quorumMin > 0) {
+        metaItems.push({
+          label: 'الحد الأدنى للنصاب',
+          html: `<strong>${data.quorumMin}</strong> ورقة / ناخب <span style="font-weight:800;color:${data.quorumMet ? '#065f46' : '#9f1239'};">(${data.quorumMet ? 'مكتمل ✓' : 'غير مكتمل ✗'})</span>`
+        });
+      }
+      if (s.minVotesType && s.minVotesType !== 'none' && data.requiredMinVotes > 0) {
+        let minVotesHtml = '';
+        if (s.minVotesType === 'fixed') {
+          minVotesHtml = `<strong>${data.requiredMinVotes}</strong> صوت (رقم ثابت)`;
+        } else if (s.minVotesType === 'pct_valid') {
+          minVotesHtml = `<strong>${data.requiredMinVotes}</strong> صوت (${escapeHtml(String(s.minVotesValue || 0))}% من الأصوات الصحيحة)`;
+        } else if (s.minVotesType === 'pct_attendees') {
+          minVotesHtml = `<strong>${data.requiredMinVotes}</strong> صوت (${escapeHtml(String(s.minVotesValue || 0))}% من إجمالي الحضور)`;
+        } else if (s.minVotesType === 'pct_eligible' && data.eligible > 0) {
+          minVotesHtml = `<strong>${data.requiredMinVotes}</strong> صوت (${escapeHtml(String(s.minVotesValue || 0))}% من من لهم حق التصويت)`;
+        }
+        if (minVotesHtml) {
+          metaItems.push({ label: 'عدد الأصوات اللازمة للفوز', html: minVotesHtml });
+        }
+      }
+      const maxChoicesVal = parseInt(s.maxChoices, 10) || 0;
+      if (maxChoicesVal > 0) {
+        const maxChoicesLabel = maxChoicesVal === 1 ? 'مرشح واحد (1)' : `${maxChoicesVal} مرشحين`;
+        metaItems.push({ label: 'الحد الأقصى للاختيارات بالورقة', html: `<strong>${escapeHtml(maxChoicesLabel)}</strong>` });
+      }
       const boxModeLabel = s.boxMode === 'multiple'
         ? `صناديق متعددة (${state.boxes.length} ${state.boxes.length === 1 ? 'صندوق' : 'صناديق'})`
         : 'صندوق واحد';
+      metaItems.push({ label: 'نظام صناديق الاقتراع', html: `<strong>${escapeHtml(boxModeLabel)}</strong>` });
+      if (data.eligible > 0) {
+        metaItems.push({ label: 'من لهم حق التصويت', html: `<strong>${data.eligible}</strong> ناخب` });
+      }
+      if (data.turnoutPct !== null) {
+        metaItems.push({
+          label: 'نسبة الحضور (المشاركة)',
+          html: `<strong>${data.turnoutPct}%</strong> (${data.totalBallots} من ${data.eligible})`
+        });
+      }
+
+      let metaRowsHtml = '';
+      for (let i = 0; i < metaItems.length; i += 2) {
+        const left = metaItems[i];
+        const right = metaItems[i + 1];
+        if (right) {
+          metaRowsHtml += `
+        <tr>
+          <td class="lbl">${left.label}</td>
+          <td>${left.html}</td>
+          <td class="lbl">${right.label}</td>
+          <td>${right.html}</td>
+        </tr>`;
+        } else {
+          metaRowsHtml += `
+        <tr>
+          <td class="lbl">${left.label}</td>
+          <td colspan="3">${left.html}</td>
+        </tr>`;
+        }
+      }
 
       const autoPrintScript = autoTriggerPrint
         ? `<script>window.onload = function () { setTimeout(function () { window.print(); }, 350); };<\/script>`
@@ -2979,37 +3035,7 @@
         <h1>${escapeHtml(s.title || 'محضر فرز أصوات الانتخابات')}</h1>
       </div>
 
-      <table class="meta-table">
-        <tr>
-          <td class="lbl">تاريخ الانتخابات</td>
-          <td><strong>${escapeHtml(sched.electionDateStr)}</strong></td>
-          <td class="lbl">عدد المرشحين / المقاعد</td>
-          <td><strong>${state.candidates.length}</strong> مرشح — <strong>${s.winnersCount || 1}</strong> ${(s.winnersCount || 1) === 1 ? 'مقعد مطلوب' : 'مقاعد مطلوبة'}</td>
-        </tr>
-        <tr>
-          <td class="lbl">بدء عملية الفرز</td>
-          <td><strong>${escapeHtml(sched.startStr)}</strong></td>
-          <td class="lbl">نهاية عملية الفرز</td>
-          <td><strong>${escapeHtml(sched.endStr)}</strong></td>
-        </tr>
-        <tr>
-          <td class="lbl">الحد الأدنى للنصاب</td>
-          <td>${quorumSummaryHtml}</td>
-          <td class="lbl">عدد الأصوات اللازمة للفوز</td>
-          <td>${minVotesSummaryHtml}</td>
-        </tr>
-        <tr>
-          <td class="lbl">الحد الأقصى للاختيارات بالورقة</td>
-          <td><strong>${escapeHtml(maxChoicesLabel)}</strong></td>
-          <td class="lbl">نظام صناديق الاقتراع</td>
-          <td><strong>${escapeHtml(boxModeLabel)}</strong></td>
-        </tr>
-        <tr>
-          <td class="lbl">من لهم حق التصويت</td>
-          <td>${data.eligible > 0 ? `<strong>${data.eligible}</strong> ناخب` : 'غير محدد'}</td>
-          <td class="lbl">نسبة الحضور (المشاركة)</td>
-          <td>${data.turnoutPct !== null ? `<strong>${data.turnoutPct}%</strong> (${data.totalBallots} من ${data.eligible})` : `غير محددة (${data.totalBallots} ورقة)`}</td>
-        </tr>
+      <table class="meta-table">${metaRowsHtml}
       </table>
 
       <p class="preamble">
@@ -3210,32 +3236,68 @@
       const data = computeResultsData();
       const s = state.settings;
       const sched = formatScheduleSummary();
+      const totalCandidateVotes = data.ranked.reduce((sum, c) => sum + c.votes, 0);
+      const validPct = data.totalBallots > 0 ? ((data.validBallots / data.totalBallots) * 100).toFixed(1) + '%' : '0%';
+      const blankPct = data.totalBallots > 0 ? ((data.blankBallots / data.totalBallots) * 100).toFixed(1) + '%' : '0%';
+      const invalidPct = data.totalBallots > 0 ? ((data.invalidBallots / data.totalBallots) * 100).toFixed(1) + '%' : '0%';
+
       const rows = [
-        ['محضر فرز أصوات الانتخابات', s.title || 'الانتخابات'],
+        ['بيانات وضوابط محضر الفرز', 'القيمة'],
+        ['اسم الانتخابات / اللجنة', s.title || 'الانتخابات'],
         ['تاريخ الانتخابات', sched.electionDateStr],
         ['موعد بدء الفرز', sched.startStr],
         ['موعد نهاية الفرز', sched.endStr],
+        ['عدد المرشحين', state.candidates.length],
+        ['عدد المقاعد / الفائزين المطلوبين', s.winnersCount || 1],
+        ['نظام صناديق الاقتراع', s.boxMode === 'multiple' ? `صناديق متعددة (${state.boxes.length})` : 'صندوق واحد']
+      ];
+
+      const maxChoicesVal = parseInt(s.maxChoices, 10) || 0;
+      if (maxChoicesVal > 0) {
+        rows.push(['الحد الأقصى للاختيارات بالورقة', maxChoicesVal]);
+      }
+      if (data.quorumEnabled && data.quorumMin > 0) {
+        rows.push(['الحد الأدنى للنصاب القانوني', `${data.quorumMin} (${data.quorumMet ? 'مكتمل' : 'غير مكتمل'})`]);
+      }
+      if (s.minVotesType && s.minVotesType !== 'none' && data.requiredMinVotes > 0) {
+        let minVotesDesc = `${data.requiredMinVotes} صوت`;
+        if (s.minVotesType === 'fixed') minVotesDesc += ' (رقم ثابت)';
+        else if (s.minVotesType === 'pct_valid') minVotesDesc += ` (${s.minVotesValue || 0}% من الأصوات الصحيحة)`;
+        else if (s.minVotesType === 'pct_attendees') minVotesDesc += ` (${s.minVotesValue || 0}% من إجمالي الحضور)`;
+        else if (s.minVotesType === 'pct_eligible') minVotesDesc += ` (${s.minVotesValue || 0}% من من لهم حق التصويت)`;
+        rows.push(['عدد الأصوات اللازمة للفوز', minVotesDesc]);
+      }
+      if (data.eligible > 0) {
+        rows.push(['إجمالي من لهم حق التصويت', data.eligible]);
+      }
+      if (data.turnoutPct !== null) {
+        rows.push(['نسبة الحضور (المشاركة)', `${data.turnoutPct}% (${data.totalBallots} من ${data.eligible})`]);
+      }
+
+      rows.push(
         [],
-        ['ملخص الأصوات', 'العدد'],
-        ['إجمالي الأوراق المفروزة', data.totalBallots],
-        ['الأصوات الصحيحة', data.validBallots],
-        ['الأوراق الفارغة', data.blankBallots],
-        ['الأصوات الباطلة', data.invalidBallots],
+        ['ملخص الأصوات', 'العدد', 'النسبة من الإجمالي'],
+        ['إجمالي الأوراق المفروزة', data.totalBallots, '100%'],
+        ['الأصوات الصحيحة', data.validBallots, validPct],
+        ['الأوراق الفارغة', data.blankBallots, blankPct],
+        ['الأصوات الباطلة', data.invalidBallots, invalidPct],
         [],
         ['الترتيب', 'اسم المرشح', 'الرمز / الرقم', 'الأصوات', 'النسبة من الصحيحة', 'النتيجة']
-      ];
+      );
 
       data.ranked.forEach((c, idx) => {
         rows.push([idx + 1, c.name, c.symbol || '-', c.votes, `${c.pctValid}%`, getStatusPlainLabel(c.finalStatus)]);
       });
+      rows.push(['', 'إجمالي الأصوات الممنوحة للمرشحين', '', totalCandidateVotes, '100%', '']);
 
       if (s.boxMode === 'multiple' && state.boxes.length > 0) {
         rows.push([]);
-        rows.push(['تفصيل الصناديق', 'إجمالي الأوراق', 'صحيح', 'فارغ', 'باطل']);
+        rows.push(['تفصيل صناديق الاقتراع', 'السعة التقديرية', 'إجمالي الأوراق', 'صحيح', 'فارغ', 'باطل']);
         state.boxes.forEach((b) => {
           const bb = state.ballots.filter((x) => x.boxId === b.id);
           rows.push([
             b.name,
+            Number(b.capacity) > 0 ? Number(b.capacity) : '-',
             bb.length,
             bb.filter((x) => x.type === 'valid').length,
             bb.filter((x) => x.type === 'blank').length,
@@ -3244,21 +3306,44 @@
         });
       }
 
+      rows.push([]);
+      rows.push(['أعضاء اللجنة الانتخابية (لجنة الفرز)']);
+      rows.push(['م', 'الاسم', 'الصفة في اللجنة']);
       if (state.committeeMembers.length > 0) {
-        rows.push([]);
-        rows.push(['أعضاء لجنة الفرز', 'الصفة']);
-        state.committeeMembers.forEach((m) => rows.push([m.name, m.role]));
+        state.committeeMembers.forEach((m, idx) => rows.push([idx + 1, m.name, m.role]));
+      } else {
+        rows.push(['-', 'لم يتم تسجيل أعضاء لجنة الفرز', '-']);
       }
 
+      rows.push([]);
+      rows.push(['المراقبون والحضور أثناء الفرز (مراقبون / ممثلو مرشحين / مرشحون)']);
+      rows.push(['م', 'الاسم', 'الصفة', 'البيان / التوكيل']);
       if (state.observers.length > 0) {
-        rows.push([]);
-        rows.push(['الحضور أثناء الفرز', 'الصفة', 'البيان']);
-        state.observers.forEach((o) => rows.push([o.name, o.role, o.note || '-']));
+        state.observers.forEach((o, idx) => rows.push([idx + 1, o.name, o.role, o.note || '-']));
+      } else {
+        rows.push(['-', 'لم يتم تسجيل حضور مراقبين أو ممثلين', '-', '-']);
       }
 
-      if (s.committeeDecision && s.committeeDecision.trim()) {
+      rows.push([]);
+      rows.push([
+        'قرار وملاحظات لجنة الفرز',
+        (s.committeeDecision && s.committeeDecision.trim()) ? s.committeeDecision.trim() : 'لا توجد ملاحظات او قرارات اضافية'
+      ]);
+
+      if (state.ballots.length > 0) {
+        const boxNameMap = new Map(state.boxes.map((b) => [b.id, b.name]));
+        const candNameMap = new Map(state.candidates.map((c) => [c.id, c.name + (c.symbol ? ` (${c.symbol})` : '')]));
         rows.push([]);
-        rows.push(['قرار وملاحظات اللجنة', s.committeeDecision.trim()]);
+        rows.push(['سجل الأوراق المفروزة التفصيلي']);
+        rows.push(['رقم الورقة', 'الصندوق', 'النوع', 'المرشحون المختارون', 'وقت التسجيل']);
+        state.ballots.forEach((b, idx) => {
+          const typeLabel = b.type === 'valid' ? 'صوت صحيح' : (b.type === 'blank' ? 'ورقة فارغة' : 'صوت باطل');
+          const picked = Array.isArray(b.candidateIds) && b.candidateIds.length > 0
+            ? b.candidateIds.map((id) => candNameMap.get(id) || id).join(' + ')
+            : '-';
+          const boxLabel = (s.boxMode === 'multiple' && b.boxId) ? (boxNameMap.get(b.boxId) || b.boxId) : 'صندوق 1';
+          rows.push([idx + 1, boxLabel, typeLabel, picked, b.timestamp || '-']);
+        });
       }
 
       rows.push([]);
@@ -3277,7 +3362,7 @@
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast('تم تصدير ملف الإكسل (CSV) بنجاح', 'success');
+      showToast('تم تصدير ملف الإكسل (CSV) بكافة البيانات بنجاح', 'success');
     }
 
     // =========================================================
