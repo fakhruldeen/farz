@@ -4138,13 +4138,29 @@
     }
     @page {
       size: A4 portrait;
-      margin: 10mm 10mm 15mm 10mm;
+      margin: 10mm 10mm 16mm 10mm;
       @bottom-right {
+        content: "تم تطوير تطبيق (فرز) بواسطة محمد فؤاد فخرالدين (fakhr.me/farz)، واتاحته مجانا للمؤسسات الغير هادفة للربح وذلك دون ادنى مسئولية عليه";
+        font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+        font-size: 8.5px;
+        font-weight: 700;
+        color: #475569;
+        border-top: 1px solid #cbd5e1;
+        padding-top: 4px;
+        vertical-align: top;
+        text-align: right;
+      }
+      @bottom-left {
         content: "صفحة " counter(page) " من " counter(pages);
         font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
-        font-size: 9.5px;
+        font-size: 9px;
         font-weight: 800;
         color: #102a43;
+        border-top: 1px solid #cbd5e1;
+        padding-top: 4px;
+        vertical-align: top;
+        text-align: left;
+        white-space: nowrap;
       }
     }
     @media print {
@@ -4162,6 +4178,9 @@
         padding: 0 !important;
         margin: 0 !important;
         display: block !important;
+      }
+      table.print-layout-table > tfoot {
+        display: none !important;
       }
       .screen-page-hint {
         display: none !important;
