@@ -2662,7 +2662,8 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <label for="recPhysical_${safeId}" class="text-xs font-bold text-slate-700">العدد الورقي الفعلي:</label>
-              <input type="number" id="recPhysical_${safeId}" min="0" value="${b.physicalCount !== null ? b.physicalCount : ''}" onchange="updateBoxPhysicalCount('${safeId}', this.value)" placeholder="أدخل العدد الورقي..." class="w-36 text-xs font-bold" ${state.resultApproved ? 'disabled' : ''}>
+              <input type="number" id="recPhysical_${safeId}" min="0" value="${b.physicalCount !== null ? b.physicalCount : b.recordedCount}" onchange="updateBoxPhysicalCount('${safeId}', this.value)" placeholder="أدخل العدد الورقي..." class="w-36 text-xs font-bold" ${state.resultApproved ? 'disabled' : ''}>
+              ${b.physicalCount === null && !state.resultApproved ? `<button type="button" onclick="updateBoxPhysicalCount('${safeId}', document.getElementById('recPhysical_${safeId}').value)" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">✓ تأكيد</button>` : ''}
             </div>
             ${showOverride ? `
               <div class="flex flex-wrap items-center gap-2 pt-1">

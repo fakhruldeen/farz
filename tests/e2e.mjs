@@ -196,13 +196,16 @@ async function main() {
     await page.click('#finishTallyProcessBtn');
     await page.waitForSelector('#postFinishActionsBox:not(.hidden)');
 
-    // Try approving without physical count -> should be blocked (confirmModal stays hidden)
+    // Verify physical count input is prepopulated with counted ballots (4), and can be changed/confirmed
+    const prepopulatedVal = await page.inputValue('#recPhysical_box_1');
+    assert.equal(prepopulatedVal, '4', 'Physical count input should be prepopulated with counted ballots (4)');
+
+    // Try approving without confirming physical count -> should be blocked (confirmModal stays hidden)
     await page.click('#approveResultsBtn');
     assert.equal(await page.isVisible('#confirmModal'), false, 'Approval must be blocked before physical reconciliation');
 
-    // Enter physical count = 4 and approve
-    await page.fill('#recPhysical_box_1', '4');
-    await page.dispatchEvent('#recPhysical_box_1', 'change');
+    // Confirm prepopulated physical count = 4 and approve
+    await page.click('#reconciliationBoxesList button:has-text("✓ تأكيد")');
     await page.click('#approveResultsBtn');
     assert.equal(await page.isVisible('#confirmModal'), true, 'Approval confirm modal should open after reconciliation');
     await page.click('#confirmModalActionBtn');
