@@ -132,6 +132,9 @@ async function main() {
     assert.equal(await page.isVisible('#votingRulesLockedBadge'), true, 'Locked badge should be visible in Setup');
     assert.equal(await page.isVisible('#scheduleLockedBadge'), true, 'Schedule locked badge should be visible in Setup');
     assert.equal(await page.isVisible('#boxesLockedBadge'), true, 'Boxes locked badge should be visible in Setup');
+    assert.equal(await page.isDisabled('#electionTitleInput'), true, 'Election title should be disabled in Setup');
+    assert.equal(await page.isDisabled('#eligibleVotersInput'), true, 'Eligible voters should be disabled in Setup');
+    assert.equal(await page.isDisabled('#hideResultsCheckbox'), true, 'Hide results checkbox should be disabled in Setup');
     assert.equal(await page.isDisabled('#winnersCountInput'), true, 'Voting rules should be disabled in Setup');
     assert.equal(await page.isDisabled('#electionStartDateInput'), true, 'Election dates should be disabled in Setup');
     assert.equal(await page.isDisabled('#tallyDateInput'), true, 'Tally date should be disabled in Setup');

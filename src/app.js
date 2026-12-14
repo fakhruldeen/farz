@@ -311,6 +311,7 @@
     // المرحلة 1: منطق الإعداد
     // =========================================================
     const VOTING_RULE_SETTING_KEYS = new Set([
+      'title', 'eligibleVoters', 'hideResultsDuringTally',
       'winnersCount', 'ballotChoicesMode', 'minChoices', 'maxChoices', 'exactChoices',
       'quorumEnabled', 'quorumMinAttendees', 'minVotesType', 'minVotesValue',
       'electionDurationMode', 'electionStartDate', 'electionEndDate',
@@ -2044,26 +2045,16 @@
         });
       }
 
-      // قفل ضوابط التصويت والفوز بمجرد البدء في عملية الفرز
-      const votingRuleIds = [
-        'winnersCountInput',
-        'ballotChoicesModeSelect',
-        'minChoicesInput',
-        'maxChoicesInput',
-        'exactChoicesInput',
-        'quorumEnabledCheckbox',
-        'quorumMinInput',
-        'minVotesTypeSelect',
-        'minVotesValueInput'
-      ];
-      votingRuleIds.forEach((id) => {
-        const el = document.getElementById(id);
-        if (!el) return;
+      // قفل بيانات اللجنة وضوابط التصويت والفوز بالكامل بمجرد البدء في عملية الفرز
+      const votingRulesCard = document.getElementById('votingRulesCard');
+      if (votingRulesCard) {
         const isLocked = locked || tallyLocked;
-        el.disabled = isLocked;
-        el.style.opacity = isLocked ? '0.6' : '';
-        el.style.cursor = isLocked ? 'not-allowed' : '';
-      });
+        votingRulesCard.querySelectorAll('input, select, textarea').forEach((el) => {
+          el.disabled = isLocked;
+          el.style.opacity = isLocked ? '0.6' : '';
+          el.style.cursor = isLocked ? 'not-allowed' : '';
+        });
+      }
       const rulesBadge = document.getElementById('votingRulesLockedBadge');
       if (rulesBadge) rulesBadge.classList.toggle('hidden', !tallyLocked);
 
