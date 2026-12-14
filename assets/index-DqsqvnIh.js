@@ -968,7 +968,7 @@ self.addEventListener('fetch', (event) => {
 
 ---
 تم تطوير تطبيق (فرز) (https://fakhr.me/farz) بواسطة محمد فؤاد فخرالدين (https://fakhr.me)، وإتاحته مجاناً للمؤسسات غير الهادفة للربح وذلك دون أدنى مسؤولية عليه.
-`}];let r=Dn(kn),i=URL.createObjectURL(r),a=await Nn(r),o=document.getElementById(`directZipBlobLink`),s=document.getElementById(`directZipDataLink`);o&&(o.href=i),s&&(s.href=a);let c=document.getElementById(`zipFilesListContainer`);c&&(c.innerHTML=kn.map((t,n)=>`
+`}];let r=Dn(kn),i=URL.createObjectURL(r),a=await Nn(r),o=document.getElementById(`directZipBlobLink`),s=document.getElementById(`directZipDataLink`);o&&(i?(o.href=i,o.classList.remove(`hidden`)):(o.removeAttribute(`href`),o.classList.add(`hidden`))),s&&(a?(s.href=a,s.classList.remove(`hidden`)):(s.removeAttribute(`href`),s.classList.add(`hidden`)));let c=document.getElementById(`zipFilesListContainer`);c&&(c.innerHTML=kn.map((t,n)=>`
             <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
               <div class="min-w-0">
                 <span class="text-xs sm:text-sm font-black text-civic-900" dir="ltr">${e(t.shortName)}</span>

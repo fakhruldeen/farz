@@ -4406,8 +4406,24 @@ self.addEventListener('fetch', (event) => {
 
         const blobLink = document.getElementById('directZipBlobLink');
         const dataLink = document.getElementById('directZipDataLink');
-        if (blobLink) blobLink.href = blobUrl;
-        if (dataLink) dataLink.href = dataUrl;
+        if (blobLink) {
+          if (blobUrl) {
+            blobLink.href = blobUrl;
+            blobLink.classList.remove('hidden');
+          } else {
+            blobLink.removeAttribute('href');
+            blobLink.classList.add('hidden');
+          }
+        }
+        if (dataLink) {
+          if (dataUrl) {
+            dataLink.href = dataUrl;
+            dataLink.classList.remove('hidden');
+          } else {
+            dataLink.removeAttribute('href');
+            dataLink.classList.add('hidden');
+          }
+        }
 
         const listContainer = document.getElementById('zipFilesListContainer');
         if (listContainer) {
