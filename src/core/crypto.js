@@ -43,6 +43,19 @@ export async function sha256Hex(input) {
 }
 
 /**
+ * Computes a deterministic SHA-256 thumbprint of a canonicalized JWK public key (RFC 7638 for EC).
+ * @param {JsonWebKey} jwk
+ * @returns {Promise<string>}
+ */
+export async function computeJwkThumbprint(jwk) {
+  if (!jwk || typeof jwk !== 'object') return '';
+  const normalized = jwk.kty === 'EC'
+    ? { crv: jwk.crv || '', kty: jwk.kty, x: jwk.x || '', y: jwk.y || '' }
+    : jwk;
+  return sha256Hex(canonicalJson(normalized));
+}
+
+/**
  * Returns or creates a persistent deviceId using crypto.randomUUID().
  * @param {Storage} [storage]
  * @returns {string}

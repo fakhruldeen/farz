@@ -17,7 +17,9 @@ const VALID_EVENT_TYPES = new Set([
   'RESULT_APPROVE',
   'RECONCILIATION_SET',
   'RECONCILIATION_OVERRIDE',
-  'KEY_ROTATED'
+  'KEY_ROTATED',
+  'UNSIGNED_EXPORT_OVERRIDE',
+  'SCHEMA_V2_OVERRIDE'
 ]);
 
 export function isValidSafeId(id) {
@@ -69,9 +71,9 @@ export function validateImportedPayload(raw) {
     return { valid: false, errors: ['الملف المستورد لا يحتوي على كائن JSON صالح.'], format: 'invalid' };
   }
 
-  const isV2 = raw.schemaVersion === 2;
+  const isV2 = raw.schemaVersion === 2 || raw.schemaVersion === 3;
   const source = (!isV2 && raw.data && typeof raw.data === 'object') ? raw.data : raw;
-  const format = isV2 ? 'v2' : 'legacy';
+  const format = isV2 ? `v${raw.schemaVersion}` : 'legacy';
 
   if (isV2) {
     if (typeof source.deviceId !== 'string' || source.deviceId.trim().length < 4) {

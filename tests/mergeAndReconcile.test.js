@@ -4,16 +4,31 @@ import {
   buildExportPackage,
   mergeDevicePackages,
   validateImportedPayload,
-  evaluateReconciliation
+  evaluateReconciliation,
+  computeJwkThumbprint
 } from '../src/core/index.js';
 
-async function makeSignedDevicePkg({ deviceId, boxId, boxName, votesByCand, settingsOverride = {} }) {
-  const kp = await crypto.subtle.generateKey(
+async function registryFor(pkgs) {
+  const list = [];
+  for (const p of pkgs) {
+    if (p?.signature?.publicKeyJwk) {
+      list.push({
+        deviceId: p.deviceId,
+        thumbprint: await computeJwkThumbprint(p.signature.publicKeyJwk),
+        publicKeyJwk: p.signature.publicKeyJwk
+      });
+    }
+  }
+  return list;
+}
+
+async function makeSignedDevicePkg({ deviceId, boxId, boxName, votesByCand, settingsOverride = {}, keyPair = null }) {
+  const kp = keyPair || await crypto.subtle.generateKey(
     { name: 'ECDSA', namedCurve: 'P-256' },
     false,
     ['sign', 'verify']
   );
-  const publicKeyJwk = await crypto.subtle.exportKey('jwk', kp.publicKey);
+  const publicKeyJwk = kp.publicKeyJwk || await crypto.subtle.exportKey('jwk', kp.publicKey);
   const settings = {
     title: 'انتخابات تجريبية',
     winnersCount: 1,
@@ -68,7 +83,7 @@ describe('mergeDevicePackages', () => {
       votesByCand: { c1: 1, c2: 6 }
     });
 
-    const res = await mergeDevicePackages([pkg1, pkg2]);
+    const res = await mergeDevicePackages([pkg1, pkg2], { deviceKeyRegistry: await registryFor([pkg1, pkg2]) });
     expect(res.ok).toBe(true);
     expect(res.errors).toEqual([]);
     expect(res.mergedState.boxes).toHaveLength(2);
@@ -93,7 +108,7 @@ describe('mergeDevicePackages', () => {
       votesByCand: { c2: 4 }
     });
 
-    const res = await mergeDevicePackages([pkg1, pkg2]);
+    const res = await mergeDevicePackages([pkg1, pkg2], { deviceKeyRegistry: await registryFor([pkg1, pkg2]) });
     expect(res.ok).toBe(false);
     expect(res.results).toBeUndefined();
     expect(res.errors.some((e) => e.includes('تعارض صناديق'))).toBe(true);
@@ -114,7 +129,7 @@ describe('mergeDevicePackages', () => {
       settingsOverride: { winnersCount: 2 }
     });
 
-    const res = await mergeDevicePackages([pkg1, pkg2]);
+    const res = await mergeDevicePackages([pkg1, pkg2], { deviceKeyRegistry: await registryFor([pkg1, pkg2]) });
     expect(res.ok).toBe(false);
     expect(res.errors.some((e) => e.includes('settingsFingerprint'))).toBe(true);
   });
@@ -126,9 +141,10 @@ describe('mergeDevicePackages', () => {
       boxName: 'صندوق 1',
       votesByCand: { c1: 3 }
     });
+    const reg = await registryFor([pkg1]);
     pkg1.signature.value = 'AAAA' + pkg1.signature.value.slice(4);
 
-    const res = await mergeDevicePackages([pkg1]);
+    const res = await mergeDevicePackages([pkg1], { deviceKeyRegistry: reg });
     expect(res.ok).toBe(false);
     expect(res.errors.some((e) => e.includes('التوقيع الرقمي'))).toBe(true);
   });
@@ -155,25 +171,36 @@ describe('mergeDevicePackages', () => {
   });
 
   it('requires confirmation to replace an earlier export from the same deviceId, then uses the newer one', async () => {
+    const sharedKp = await crypto.subtle.generateKey(
+      { name: 'ECDSA', namedCurve: 'P-256' },
+      false,
+      ['sign', 'verify']
+    );
+    const sharedPub = await crypto.subtle.exportKey('jwk', sharedKp.publicKey);
+    const keyPair = { privateKey: sharedKp.privateKey, publicKeyJwk: sharedPub };
+
     const older = await makeSignedDevicePkg({
       deviceId: 'dev1',
       boxId: 'box_1',
       boxName: 'صندوق 1',
-      votesByCand: { c1: 2 }
+      votesByCand: { c1: 2 },
+      keyPair
     });
     await new Promise((r) => setTimeout(r, 10));
     const newer = await makeSignedDevicePkg({
       deviceId: 'dev1',
       boxId: 'box_1',
       boxName: 'صندوق 1',
-      votesByCand: { c1: 5, c2: 1 }
+      votesByCand: { c1: 5, c2: 1 },
+      keyPair
     });
 
-    const unconfirmed = await mergeDevicePackages([older, newer]);
+    const reg = await registryFor([newer]);
+    const unconfirmed = await mergeDevicePackages([older, newer], { deviceKeyRegistry: reg });
     expect(unconfirmed.ok).toBe(false);
     expect(unconfirmed.needsConfirmation).toBe(true);
 
-    const confirmed = await mergeDevicePackages([older, newer], { allowSameDeviceReplace: true });
+    const confirmed = await mergeDevicePackages([older, newer], { allowSameDeviceReplace: true, deviceKeyRegistry: reg });
     expect(confirmed.ok).toBe(true);
     expect(confirmed.mergedState.ballots).toHaveLength(6);
     expect(confirmed.warnings.some((w) => w.includes('استبدال'))).toBe(true);
@@ -213,7 +240,7 @@ describe('mergeDevicePackages', () => {
       keyPair: { privateKey: kp2.privateKey, publicKeyJwk: pub2 }
     });
 
-    const res = await mergeDevicePackages([resigned]);
+    const res = await mergeDevicePackages([resigned], { deviceKeyRegistry: await registryFor([resigned]) });
     expect(res.ok).toBe(true);
     expect(res.sources[0].keyRotated).toBe(true);
     expect(res.warnings.some((w) => w.includes('KEY_ROTATED'))).toBe(true);

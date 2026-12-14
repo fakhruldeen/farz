@@ -1,16 +1,17 @@
-import { canonicalJson, sha256Hex, signPayload } from './crypto.js';
+import { canonicalJson, sha256Hex, signPayload, computeJwkThumbprint } from './crypto.js';
 import { GENESIS_HASH } from './eventLog.js';
 
-export const EXPORT_SCHEMA_VERSION = 2;
+export const EXPORT_SCHEMA_VERSION = 3;
 
 /**
- * Computes a deterministic SHA-256 fingerprint of the frozen election rules and candidates.
- * Must match across all devices participating in the same election.
+ * Computes a deterministic SHA-256 fingerprint of the frozen election rules, candidates,
+ * and trusted device key registry. Must match across all devices participating in the same election.
  * @param {object} settings
  * @param {Array} candidates
+ * @param {{ includeRegistry?: boolean }} [opts]
  * @returns {Promise<string>}
  */
-export async function computeSettingsFingerprint(settings, candidates) {
+export async function computeSettingsFingerprint(settings, candidates, opts = {}) {
   const s = settings || {};
   const normalizedRules = {
     title: String(s.title || '').trim(),
@@ -29,7 +30,41 @@ export async function computeSettingsFingerprint(settings, candidates) {
     name: c.name,
     symbol: c.symbol || ''
   }));
-  return sha256Hex(canonicalJson({ rules: normalizedRules, candidates: normalizedCandidates }));
+  if (opts.includeRegistry === false) {
+    return sha256Hex(canonicalJson({ rules: normalizedRules, candidates: normalizedCandidates }));
+  }
+  const normalizedRegistry = Array.isArray(s.deviceKeyRegistry)
+    ? s.deviceKeyRegistry
+        .filter((entry) => entry && typeof entry.deviceId === 'string' && typeof entry.thumbprint === 'string')
+        .map((entry) => ({ deviceId: entry.deviceId.trim(), thumbprint: entry.thumbprint.trim() }))
+        .sort((a, b) => a.deviceId.localeCompare(b.deviceId))
+    : [];
+  return sha256Hex(canonicalJson({
+    rules: normalizedRules,
+    candidates: normalizedCandidates,
+    deviceKeyRegistry: normalizedRegistry
+  }));
+}
+
+/**
+ * Builds a device enrollment file containing deviceId, public JWK, and its SHA-256 thumbprint.
+ * Imported by the coordinator into the frozen election setup before tallying starts.
+ * @param {{ deviceId: string, label?: string, publicKeyJwk: JsonWebKey }} opts
+ * @returns {Promise<object>}
+ */
+export async function buildDeviceEnrollmentPackage({ deviceId, label = '', publicKeyJwk }) {
+  if (!deviceId || !publicKeyJwk || typeof publicKeyJwk !== 'object') {
+    throw new Error('معرّف الجهاز والمفتاح العام مطلوبان لإنشاء ملف تسجيل الجهاز.');
+  }
+  const thumbprint = await computeJwkThumbprint(publicKeyJwk);
+  return {
+    enrollmentVersion: 1,
+    deviceId: String(deviceId).trim(),
+    label: String(label || '').trim(),
+    thumbprint,
+    publicKeyJwk,
+    exportedAt: new Date().toISOString()
+  };
 }
 
 /**

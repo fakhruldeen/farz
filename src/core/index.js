@@ -13,7 +13,8 @@ export {
   generateEntityId,
   getOrCreateSigningKeyPair,
   signPayload,
-  verifyPayloadSignature
+  verifyPayloadSignature,
+  computeJwkThumbprint
 } from './crypto.js';
 export {
   GENESIS_HASH,
@@ -26,7 +27,8 @@ export {
   EXPORT_SCHEMA_VERSION,
   computeSettingsFingerprint,
   buildExportSignaturePayload,
-  buildExportPackage
+  buildExportPackage,
+  buildDeviceEnrollmentPackage
 } from './exportPackage.js';
 export {
   isValidSafeId,
