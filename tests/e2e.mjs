@@ -97,6 +97,14 @@ async function main() {
     });
     assert.equal(visibleHashLinks, 0, 'No visible control should link to "#"');
 
+    // Navigate Setup sub-pages smoothly via left-column navigation & next button
+    assert.equal(await page.isVisible('#votingRulesCard'), true, 'Setup should start on Voting Rules page');
+    assert.equal(await page.isVisible('#candidatesCard'), false, 'Candidates card should be hidden on page 1');
+    await page.click('#setupNextBtn');
+    assert.equal(await page.isVisible('#scheduleCard'), true, 'Next button should move to Schedule page');
+    await page.click('[data-setup-step="candidates"]');
+    assert.equal(await page.isVisible('#candidatesCard'), true, 'Sidebar button should open Candidates page');
+
     // Add 2 candidates
     await page.fill('#candidateNameInput', 'أحمد علي');
     await page.click('#stage-setup button[type="submit"]:has-text("+ إضافة")');
@@ -127,18 +135,26 @@ async function main() {
     // Visit Setup while tallying is in progress: data must remain visible and rules locked
     await page.click('#nav-setup');
     await page.waitForSelector('#stage-setup:not(.hidden)');
-    const setupCandText = await page.textContent('#candidatesListContainer');
-    assert.ok(setupCandText.includes('أحمد علي') && setupCandText.includes('سارة حسن'), 'Candidates must remain visible in Setup during tally');
+    await page.click('[data-setup-step="rules"]');
     assert.equal(await page.isVisible('#votingRulesLockedBadge'), true, 'Locked badge should be visible in Setup');
-    assert.equal(await page.isVisible('#scheduleLockedBadge'), true, 'Schedule locked badge should be visible in Setup');
-    assert.equal(await page.isVisible('#boxesLockedBadge'), true, 'Boxes locked badge should be visible in Setup');
     assert.equal(await page.isDisabled('#electionTitleInput'), true, 'Election title should be disabled in Setup');
     assert.equal(await page.isDisabled('#eligibleVotersInput'), true, 'Eligible voters should be disabled in Setup');
     assert.equal(await page.isDisabled('#hideResultsCheckbox'), true, 'Hide results checkbox should be disabled in Setup');
     assert.equal(await page.isDisabled('#winnersCountInput'), true, 'Voting rules should be disabled in Setup');
+
+    await page.click('[data-setup-step="schedule"]');
+    assert.equal(await page.isVisible('#scheduleLockedBadge'), true, 'Schedule locked badge should be visible in Setup');
     assert.equal(await page.isDisabled('#electionStartDateInput'), true, 'Election dates should be disabled in Setup');
     assert.equal(await page.isDisabled('#tallyDateInput'), true, 'Tally date should be disabled in Setup');
+
+    await page.click('[data-setup-step="boxes"]');
+    assert.equal(await page.isVisible('#boxesLockedBadge'), true, 'Boxes locked badge should be visible in Setup');
     assert.equal(await page.isDisabled('input[name="boxMode"][value="multiple"]'), true, 'Box mode should be disabled in Setup');
+
+    await page.click('[data-setup-step="candidates"]');
+    const setupCandText = await page.textContent('#candidatesListContainer');
+    assert.ok(setupCandText.includes('أحمد علي') && setupCandText.includes('سارة حسن'), 'Candidates must remain visible in Setup during tally');
+    assert.equal(await page.isVisible('#candidatesLockedBadge'), true, 'Candidates locked badge should be visible in Setup');
     await page.click('#nav-tally');
     await page.waitForSelector('#stage-tally:not(.hidden)');
 

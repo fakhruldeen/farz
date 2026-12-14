@@ -271,6 +271,8 @@
     function startTallyStage() {
       if (state.candidates.length === 0) {
         showToast('أضف مرشحاً واحداً على الأقل للبدء في الفرز.', 'warning');
+        activeSetupStep = 'candidates';
+        if (state.stage === 'setup') renderSetupStage();
         return;
       }
       if (state.settings.boxMode === 'multiple' && state.boxes.length === 0) {
@@ -348,6 +350,7 @@
         const headerTitleEl = document.getElementById('headerElectionTitle');
         if (headerTitleEl) headerTitleEl.textContent = value.trim() || 'فرز أصوات الانتخابات';
       }
+      updateSetupSidebarSummaries();
     }
 
     function toggleQuorumSetting(enabled) {
@@ -519,6 +522,7 @@
           </div>
         </div>
       `).join('');
+      updateSetupSidebarSummaries();
     }
 
     // إدارة المرشحين
@@ -749,6 +753,7 @@
           <div class="p-6 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs sm:text-sm text-slate-500">
             لم يتم إضافة أي مرشحين بعد. أضف أسماء المرشحين أعلاه أو استخدم زر "بيانات تجريبية".
           </div>`;
+        updateSetupSidebarSummaries();
         return;
       }
 
@@ -769,6 +774,7 @@
           </div>
         </div>
       `).join('');
+      updateSetupSidebarSummaries();
     }
 
     // إدارة لجنة الفرز والحضور
@@ -802,6 +808,7 @@
       if (!container) return;
       if (state.committeeMembers.length === 0) {
         container.innerHTML = `<p class="text-xs text-slate-400">لم يتم إضافة أعضاء لجنة الفرز بعد.</p>`;
+        updateSetupSidebarSummaries();
         return;
       }
       container.innerHTML = state.committeeMembers.map((m) => `
@@ -813,6 +820,7 @@
           <button type="button" onclick="removeCommitteeMember('${escapeHtml(m.id)}')" class="p-1 rounded-lg hover:bg-rose-100 text-rose-600 text-xs font-bold" aria-label="حذف عضو اللجنة">✕</button>
         </div>
       `).join('');
+      updateSetupSidebarSummaries();
     }
 
     function handleObserverRoleChange() {
@@ -978,6 +986,7 @@
           <button type="button" onclick="removeObserver('${escapeHtml(o.id)}')" class="p-1 rounded-lg hover:bg-rose-100 text-rose-600 text-xs font-bold" aria-label="حذف الحاضر">✕</button>
         </div>
       `).join('');
+      updateSetupSidebarSummaries();
     }
 
     function updateBallotChoicesMode(mode) {
@@ -1040,6 +1049,118 @@
       renderCommitteeList();
       renderObserversList();
       handleObserverRoleChange();
+      renderSetupStep();
+    }
+
+    const SETUP_STEPS = [
+      { id: 'rules', cardId: 'votingRulesCard' },
+      { id: 'schedule', cardId: 'scheduleCard' },
+      { id: 'boxes', cardId: 'boxesCard' },
+      { id: 'candidates', cardId: 'candidatesCard' },
+      { id: 'committee', cardId: 'committeeCard' }
+    ];
+    let activeSetupStep = 'rules';
+
+    function setSetupStep(stepId) {
+      if (!SETUP_STEPS.some((s) => s.id === stepId)) return;
+      activeSetupStep = stepId;
+      renderSetupStep();
+    }
+
+    function nextSetupStep() {
+      const idx = SETUP_STEPS.findIndex((s) => s.id === activeSetupStep);
+      if (idx >= 0 && idx < SETUP_STEPS.length - 1) {
+        activeSetupStep = SETUP_STEPS[idx + 1].id;
+        renderSetupStep();
+      }
+    }
+
+    function prevSetupStep() {
+      const idx = SETUP_STEPS.findIndex((s) => s.id === activeSetupStep);
+      if (idx > 0) {
+        activeSetupStep = SETUP_STEPS[idx - 1].id;
+        renderSetupStep();
+      }
+    }
+
+    function updateSetupSidebarSummaries() {
+      const s = state.settings;
+      const rulesSum = document.getElementById('setupSummaryRules');
+      if (rulesSum) {
+        rulesSum.textContent = (s.title && s.title.trim())
+          ? s.title.trim()
+          : `عدد المقاعد: ${s.winnersCount || 1}`;
+      }
+      const schedSum = document.getElementById('setupSummarySchedule');
+      if (schedSum) {
+        schedSum.textContent = s.tallyDate || getTodayDateString();
+      }
+      const boxesSum = document.getElementById('setupSummaryBoxes');
+      if (boxesSum) {
+        boxesSum.textContent = s.boxMode === 'multiple'
+          ? `${state.boxes.length} صناديق`
+          : 'صندوق واحد';
+      }
+      const candSum = document.getElementById('setupSummaryCandidates');
+      if (candSum) {
+        candSum.textContent = `${state.candidates.length} مرشح`;
+      }
+      const commSum = document.getElementById('setupSummaryCommittee');
+      if (commSum) {
+        commSum.textContent = `${(state.committeeMembers || []).length} أعضاء • ${(state.observers || []).length} حضور`;
+      }
+      const hint = document.getElementById('setupReadinessHint');
+      if (hint) {
+        if (state.candidates.length === 0) {
+          hint.className = 'p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900';
+          hint.textContent = 'أضف مرشحاً واحداً على الأقل قبل بدء الفرز.';
+        } else {
+          hint.className = 'p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-900';
+          hint.textContent = `جاهز لبدء الفرز (${state.candidates.length} مرشح).`;
+        }
+      }
+    }
+
+    function renderSetupStep() {
+      const idx = Math.max(0, SETUP_STEPS.findIndex((s) => s.id === activeSetupStep));
+      const current = SETUP_STEPS[idx];
+      activeSetupStep = current.id;
+
+      SETUP_STEPS.forEach((step) => {
+        const card = document.getElementById(step.cardId);
+        if (card) card.classList.toggle('hidden', step.id !== current.id);
+      });
+
+      document.querySelectorAll('.setup-step-btn').forEach((btn) => {
+        const isActive = btn.getAttribute('data-setup-step') === current.id;
+        const num = btn.querySelector('.setup-step-num');
+        const sub = btn.querySelector('.setup-step-sub');
+        if (isActive) {
+          btn.className = 'setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5 bg-civic-900 text-white border-civic-900 shadow-sm';
+          btn.setAttribute('aria-current', 'step');
+          if (num) num.className = 'setup-step-num w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0 bg-white text-civic-900';
+          if (sub) sub.className = 'setup-step-sub block text-[11px] truncate mt-0.5 text-civic-100';
+        } else {
+          btn.className = 'setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5 bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200';
+          btn.removeAttribute('aria-current');
+          if (num) num.className = 'setup-step-num w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0 bg-civic-100 text-civic-900';
+          if (sub) sub.className = 'setup-step-sub block text-[11px] truncate mt-0.5 text-slate-600';
+        }
+      });
+
+      const progEl = document.getElementById('setupSidebarProgress');
+      if (progEl) progEl.textContent = `${idx + 1} / ${SETUP_STEPS.length}`;
+      const counterEl = document.getElementById('setupStepCounter');
+      if (counterEl) counterEl.textContent = `صفحة ${idx + 1} من ${SETUP_STEPS.length}`;
+
+      const prevBtn = document.getElementById('setupPrevBtn');
+      if (prevBtn) prevBtn.disabled = idx === 0;
+      const nextBtn = document.getElementById('setupNextBtn');
+      if (nextBtn) nextBtn.classList.toggle('hidden', idx === SETUP_STEPS.length - 1);
+      const finishBtn = document.getElementById('setupFinishToTallyBtn');
+      if (finishBtn) finishBtn.classList.toggle('hidden', idx !== SETUP_STEPS.length - 1);
+
+      updateSetupSidebarSummaries();
     }
 
     // =========================================================
@@ -4799,6 +4920,7 @@ self.addEventListener('fetch', (event) => {
       importResultsTallyEndFromSetup,
       moveBox,
       moveCandidate,
+      nextSetupStep,
       openBulkModal,
       openAboutModal,
       openDataActionModal,
@@ -4808,6 +4930,7 @@ self.addEventListener('fetch', (event) => {
       openLicenseModal,
       openPrintPreviewModal,
       openReopenTallyModal,
+      prevSetupStep,
       printOfficialReportNow,
       recordBlankBallot,
       recordInvalidBallot,
@@ -4826,6 +4949,7 @@ self.addEventListener('fetch', (event) => {
       setElectionDurationMode,
       setResultsApprovalNow,
       setResultsTallyEndNow,
+      setSetupStep,
       startTallyStage,
       switchStage,
       toggleCandidateSelection,

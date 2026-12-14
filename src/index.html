@@ -165,9 +165,9 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- العمود الأيمن: الإعدادات والتواريخ والقواعد -->
-        <div class="lg:col-span-6 space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- العمود الأيمن: محتوى صفحة الإعداد الحالية (صفحة واحدة في كل مرة) -->
+        <div class="lg:col-span-9 space-y-5">
 
           <!-- بطاقة 1: البيانات الأساسية وضوابط الورقة والفوز -->
           <div id="votingRulesCard" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
@@ -267,7 +267,7 @@
           </div>
 
           <!-- بطاقة 2: تواريخ ومواعيد الانتخابات والفرز -->
-          <div id="scheduleCard" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div id="scheduleCard" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
             <h3 class="text-base font-black text-civic-900 border-b border-slate-100 pb-3 flex flex-wrap items-center gap-2">
               <span>🗓️</span>
               <span>تواريخ ومواعيد الانتخابات والفرز</span>
@@ -328,7 +328,7 @@
           </div>
 
           <!-- بطاقة 3: صناديق الاقتراع -->
-          <div id="boxesCard" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div id="boxesCard" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
             <h3 class="text-base font-black text-civic-900 border-b border-slate-100 pb-3 flex flex-wrap items-center gap-2">
               <span>🗳️</span>
               <span>صناديق الاقتراع</span>
@@ -374,7 +374,7 @@
         <div class="lg:col-span-6 space-y-6">
 
           <!-- بطاقة 4: قائمة المرشحين -->
-          <div id="candidatesCard" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div id="candidatesCard" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <h3 class="text-base font-black text-civic-900 flex flex-wrap items-center gap-2">
                 <span>👥</span>
@@ -406,7 +406,7 @@
           </div>
 
           <!-- بطاقة 5: لجنة الفرز والحضور أثناء الفرز -->
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
+          <div id="committeeCard" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
             <!-- أعضاء لجنة الفرز -->
             <div class="space-y-3">
               <h3 class="text-base font-black text-civic-900 border-b border-slate-100 pb-2.5 flex items-center gap-2">
@@ -465,6 +465,78 @@
             </div>
           </div>
 
+          <!-- شريط التنقل السفلي بين صفحات الإعداد -->
+          <div id="setupStepFooterNav" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between gap-3">
+            <button type="button" id="setupPrevBtn" onclick="prevSetupStep()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-extrabold transition disabled:opacity-40 disabled:cursor-not-allowed">
+              → السابق
+            </button>
+            <span id="setupStepCounter" class="text-xs sm:text-sm font-extrabold text-slate-600">صفحة 1 من 5</span>
+            <div class="flex items-center gap-2">
+              <button type="button" id="setupNextBtn" onclick="nextSetupStep()" class="px-4 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold transition">
+                التالي ←
+              </button>
+              <button type="button" id="setupFinishToTallyBtn" onclick="startTallyStage()" class="hidden px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-black transition">
+                بدء الفرز المباشر ←
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- العمود الأيسر: قائمة صفحات الإعداد للتنقل السلس -->
+        <div class="lg:col-span-3 order-first lg:order-none">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 lg:sticky lg:top-24">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <p class="text-sm font-black text-civic-900">أقسام الإعداد</p>
+              <span id="setupSidebarProgress" class="px-2 py-0.5 rounded-full bg-civic-50 text-civic-900 border border-civic-200 text-[11px] font-extrabold">1 / 5</span>
+            </div>
+
+            <nav aria-label="التنقل بين صفحات الإعداد" class="space-y-2">
+              <button type="button" data-setup-step="rules" onclick="setSetupStep('rules')" class="setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5">
+                <span class="setup-step-num w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0">1</span>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-xs font-black truncate">بيانات اللجنة والضوابط</span>
+                  <span id="setupSummaryRules" class="setup-step-sub block text-[11px] truncate mt-0.5">القواعد والنصاب والفوز</span>
+                </span>
+              </button>
+
+              <button type="button" data-setup-step="schedule" onclick="setSetupStep('schedule')" class="setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5">
+                <span class="setup-step-num w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0">2</span>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-xs font-black truncate">التواريخ والمواعيد</span>
+                  <span id="setupSummarySchedule" class="setup-step-sub block text-[11px] truncate mt-0.5">تاريخ الانتخاب والفرز</span>
+                </span>
+              </button>
+
+              <button type="button" data-setup-step="boxes" onclick="setSetupStep('boxes')" class="setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5">
+                <span class="setup-step-num w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0">3</span>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-xs font-black truncate">صناديق الاقتراع</span>
+                  <span id="setupSummaryBoxes" class="setup-step-sub block text-[11px] truncate mt-0.5">صندوق واحد</span>
+                </span>
+              </button>
+
+              <button type="button" data-setup-step="candidates" onclick="setSetupStep('candidates')" class="setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5">
+                <span class="setup-step-num w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0">4</span>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-xs font-black truncate">قائمة المرشحين</span>
+                  <span id="setupSummaryCandidates" class="setup-step-sub block text-[11px] truncate mt-0.5">0 مرشح</span>
+                </span>
+              </button>
+
+              <button type="button" data-setup-step="committee" onclick="setSetupStep('committee')" class="setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5">
+                <span class="setup-step-num w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0">5</span>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-xs font-black truncate">لجنة الفرز والحضور</span>
+                  <span id="setupSummaryCommittee" class="setup-step-sub block text-[11px] truncate mt-0.5">الأعضاء والمراقبون</span>
+                </span>
+              </button>
+            </nav>
+
+            <div id="setupReadinessHint" class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900">
+              أضف مرشحاً واحداً على الأقل قبل بدء الفرز.
+            </div>
+          </div>
         </div>
       </div>
     </section>
