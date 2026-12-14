@@ -2446,9 +2446,19 @@
         ? state.candidates.filter((c) => (c.officeId || offices[0].id) === activeOff.id)
         : state.candidates;
       const allowNumberShortcuts = visibleCandidates.length <= 9;
+      const allLists = Array.isArray(state.lists) ? state.lists : [];
+      const activeOffHasQuota = !!(activeOff && normalizeQuotasList(activeOff.quotas).length > 0);
       grid.innerHTML = visibleCandidates.map((c, idx) => {
         const shortcut = (allowNumberShortcuts && idx < 9) ? `<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-black">${idx + 1}</span>` : '<span></span>';
         const invCount = invalidVoteMap[c.id] || 0;
+        const candList = allLists.find((l) => (!l.officeId || !activeOff || l.officeId === activeOff.id) && Array.isArray(l.candidateIds) && l.candidateIds.includes(c.id));
+        const groupLabel = c.group ? c.group : (activeOffHasQuota ? 'عامة' : '');
+        const metaBadges = (candList || groupLabel)
+          ? `<div class="flex flex-wrap items-center gap-1 mt-1">
+              ${candList ? `<span class="px-1.5 py-0.5 rounded bg-civic-50 text-civic-900 border border-civic-200 text-[10px] font-extrabold">${escapeHtml(candList.nameAr)}</span>` : ''}
+              ${groupLabel ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 text-[10px] font-extrabold">${escapeHtml(groupLabel)}</span>` : ''}
+            </div>`
+          : '';
         const votesBadge = !hideCounts
           ? `<div class="flex items-center gap-1.5 flex-wrap justify-end">
               <span class="px-2 py-0.5 rounded-full bg-civic-50 text-civic-900 text-xs font-extrabold">${voteMap[c.id] || 0} صوت</span>
@@ -2462,6 +2472,7 @@
               <div class="min-w-0">
                 <p class="text-sm font-black text-slate-900 leading-snug">${escapeHtml(c.name)}</p>
                 ${c.symbol ? `<span class="text-xs text-slate-500 font-semibold block mt-0.5">${escapeHtml(c.symbol)}</span>` : ''}
+                ${metaBadges}
               </div>
               <span class="cand-check-indicator w-6 h-6 rounded-lg border border-slate-300 bg-white text-xs font-black flex items-center justify-center shrink-0"></span>
             </div>
@@ -3016,6 +3027,7 @@
         observers: state.observers,
         reconciliation: state.reconciliation || {},
         statusOverrides: getStatusOverrideLogRows(),
+        ...(Array.isArray(state.offices) && state.offices.length > 0 ? { multiOffice: computeMultiOfficeResults(state) } : {}),
         pauseLogs: state.pauseLogs || [],
         workflowLogs: state.workflowLogs || []
       };
@@ -3735,6 +3747,16 @@
         }));
     }
 
+    function getCandidateListAndGroupLabels(cand, officeObj) {
+      const lists = Array.isArray(state.lists) ? state.lists : [];
+      const candList = lists.find((l) => (!l.officeId || !officeObj || l.officeId === officeObj.id) && Array.isArray(l.candidateIds) && l.candidateIds.includes(cand.id));
+      const hasQuota = !!(officeObj && normalizeQuotasList(officeObj.quotas).length > 0);
+      return {
+        listLabel: candList ? candList.nameAr : 'فردي (بدون قائمة)',
+        groupLabel: cand.group ? cand.group : (hasQuota ? 'عامة' : '-')
+      };
+    }
+
     async function buildOfficialReportHtml(autoTriggerPrint = false) {
       const data = computeResultsData();
       const s = state.settings;
@@ -3952,6 +3974,35 @@
           </tbody>
         </table>
       ` : '';
+
+      const multiOfficeReportHtml = (Array.isArray(state.offices) && state.offices.length > 0) ? (() => {
+        const multiRes = computeMultiOfficeResults(state);
+        return multiRes.offices.map((off) => {
+          const origOff = (state.offices || []).find((o) => o.id === off.officeId);
+          const methodLbl = VOTE_METHOD_LABELS_AR[off.voteMethod || 'individual'] || '';
+          const acclaimNote = off.acclaimed
+            ? `<p style="margin:6px 0;padding:8px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-weight:800;">🏅 تم الفوز بالتزكية دون اقتراع: ${escapeHtml(off.acclaimedTargetName || '')}</p>`
+            : '';
+          const quotaNotes = (off.quotaState?.warnings || []).map((w) => `<p style="margin:4px 0;color:#92400e;font-weight:700;">⚠️ ${escapeHtml(w)}</p>`).join('');
+          const tieDec = state.tieDecisions?.[off.officeId];
+          let tieNote = '';
+          if (tieDec) {
+            const chosenObj = tieDec.chosenType === 'list'
+              ? off.listResults.find((l) => l.id === tieDec.chosenId)
+              : off.ranked.find((c) => c.id === tieDec.chosenId);
+            const chosenName = chosenObj ? (chosenObj.nameAr || chosenObj.name) : tieDec.chosenId;
+            tieNote = `<p style="margin:6px 0;padding:8px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;font-weight:800;">⚖️ قرار اللجنة لحسم التعادل: اختيار «${escapeHtml(chosenName)}» — السبب: ${escapeHtml(tieDec.reason)}</p>`;
+          }
+          const listTbl = (off.listResults && off.listResults.length > 0)
+            ? `<table><thead><tr><th>القائمة</th><th>الأصوات</th><th>النسبة</th><th>المقاعد</th><th>الحالة</th></tr></thead><tbody>${off.listResults.map((l) => `<tr><td style="text-align:right;font-weight:700;">${escapeHtml(l.nameAr)}</td><td>${l.votes}</td><td>${l.pctValid}%</td><td style="font-weight:900;">${l.seatsWon}</td><td>${l.status === 'winner' ? 'فائز ✓' : (l.status === 'tie_pending' ? 'تعادل — يحتاج قرار اللجنة' : 'لم يحصد مقاعد')}</td></tr>`).join('')}</tbody></table>`
+            : '';
+          const candTbl = `<table><thead><tr><th>المرشح</th><th>القائمة / فردي</th><th>فئة الكوتا</th><th>الأصوات</th><th>النتيجة</th></tr></thead><tbody>${off.ranked.map((c) => {
+            const lbls = getCandidateListAndGroupLabels(c, origOff);
+            return `<tr><td style="text-align:right;font-weight:700;">${escapeHtml(c.name)}</td><td>${escapeHtml(lbls.listLabel)}</td><td>${escapeHtml(lbls.groupLabel)}</td><td>${c.votes}</td><td style="font-weight:800;">${escapeHtml(getStatusPlainLabel(c.finalStatus))}</td></tr>`;
+          }).join('')}</tbody></table>`;
+          return `<h3>🏛️ نتيجة منصب: ${escapeHtml(off.nameAr)} (${off.seats} مقعد — ${escapeHtml(methodLbl)})</h3>${acclaimNote}${quotaNotes}${tieNote}${listTbl}${candTbl}`;
+        }).join('');
+      })() : '';
 
       const pauseLogsHtml = (Array.isArray(state.pauseLogs) && state.pauseLogs.length > 0) ? `
         <h3>سجل إيقاف واستئناف عملية الفرز</h3>
@@ -4554,6 +4605,7 @@
       </table>
 
       ${boxesHtml}
+      ${multiOfficeReportHtml}
       ${reconciliationHtml}
       ${statusOverridesHtml}
       ${pauseLogsHtml}
@@ -4872,6 +4924,40 @@
         rows.push(['م', 'المرشح', 'الحالة السابقة', 'الحالة الجديدة', 'السبب الموثق', 'التوقيت (ISO)']);
         overrideRows.forEach((o, idx) => {
           rows.push([idx + 1, o.candidateName, o.prevStatus, o.newStatus, o.reason, o.ts]);
+        });
+      }
+
+      if (Array.isArray(state.offices) && state.offices.length > 0) {
+        const multiRes = computeMultiOfficeResults(state);
+        rows.push([]);
+        rows.push(['نتائج المناصب والقوائم والكوتا وحسم التعادل']);
+        multiRes.offices.forEach((off) => {
+          const origOff = (state.offices || []).find((o) => o.id === off.officeId);
+          const methodLbl = VOTE_METHOD_LABELS_AR[off.voteMethod || 'individual'] || '';
+          rows.push([]);
+          rows.push(['المنصب', off.nameAr, 'المقاعد', off.seats, 'أسلوب التصويت', methodLbl]);
+          if (off.acclaimed) {
+            rows.push(['التزكية', `تم الفوز بالتزكية دون اقتراع: ${off.acclaimedTargetName || ''}`]);
+          }
+          (off.quotaState?.warnings || []).forEach((w) => rows.push(['تنبيه كوتا', w]));
+          const tieDec = state.tieDecisions?.[off.officeId];
+          if (tieDec) {
+            const chosenObj = tieDec.chosenType === 'list'
+              ? off.listResults.find((l) => l.id === tieDec.chosenId)
+              : off.ranked.find((c) => c.id === tieDec.chosenId);
+            rows.push(['قرار اللجنة لحسم التعادل', chosenObj ? (chosenObj.nameAr || chosenObj.name) : tieDec.chosenId, 'السبب', tieDec.reason || '-', 'التوقيت', tieDec.ts || '-']);
+          }
+          if (off.listResults && off.listResults.length > 0) {
+            rows.push(['القائمة', 'الأصوات', 'النسبة', 'المقاعد المخصصة', 'الحالة']);
+            off.listResults.forEach((l) => {
+              rows.push([l.nameAr, l.votes, `${l.pctValid}%`, l.seatsWon, l.status === 'winner' ? 'فائز' : (l.status === 'tie_pending' ? 'تعادل' : 'لم يحصد مقاعد')]);
+            });
+          }
+          rows.push(['المرشح', 'القائمة / فردي', 'فئة الكوتا', 'الأصوات', 'النتيجة']);
+          off.ranked.forEach((c) => {
+            const lbls = getCandidateListAndGroupLabels(c, origOff);
+            rows.push([c.name, lbls.listLabel, lbls.groupLabel, c.votes, getStatusPlainLabel(c.finalStatus)]);
+          });
         });
       }
 
