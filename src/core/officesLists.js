@@ -77,18 +77,19 @@ export function validateOfficesAndLists({ offices = [], lists = [], candidates =
       errors.push('بيانات إحدى القوائم غير مكتملة.');
       continue;
     }
-    const listOfficeId = lst.officeId || (offices[0]?.id ?? 'office_default');
-    if (offices.length > 0 && !officeIds.has(listOfficeId)) {
+    const isGeneralList = !lst.officeId;
+    const listOfficeId = lst.officeId || '';
+    if (!isGeneralList && offices.length > 0 && !officeIds.has(listOfficeId)) {
       errors.push(`القائمة "${lst.nameAr || lst.id}" مرتبطة بمنصب غير موجود.`);
       continue;
     }
     const cids = Array.isArray(lst.candidateIds) ? lst.candidateIds : [];
     for (const cid of cids) {
       const candOffice = candOfficeMap.get(cid);
-      if (candOffice && candOffice !== listOfficeId) {
+      if (!isGeneralList && candOffice && candOffice !== listOfficeId) {
         errors.push(`لا يمكن إدراج مرشح من منصب آخر داخل القائمة "${lst.nameAr || lst.id}".`);
       }
-      const key = `${listOfficeId}::${cid}`;
+      const key = `${candOffice || listOfficeId || 'general'}::${cid}`;
       if (candListByOffice.has(key)) {
         errors.push(`المرشح (${cid}) مدرج في أكثر من قائمة لنفس المنصب.`);
       } else {
@@ -544,7 +545,7 @@ export function computeMultiOfficeResults(state) {
     const offCandidates = isSingleImplicit
       ? allCandidates
       : allCandidates.filter((c) => (c.officeId || offices[0].id) === off.id);
-    const offLists = allLists.filter((l) => (l.officeId || offices[0].id) === off.id);
+    const offLists = allLists.filter((l) => !l.officeId || l.officeId === off.id);
     const offBallots = getBallotsForOffice(allBallots, off.id, isSingleImplicit);
     const voteMethod = off.voteMethod || 'individual';
     const acclaimEnabled = off.acclaimUnopposed !== undefined ? !!off.acclaimUnopposed : !!s.acclaimUnopposed;

@@ -506,11 +506,13 @@
               <div id="officesListContainer" class="space-y-1.5"></div>
 
               <!-- إضافة قائمة -->
-              <div id="listsConfigPanel" class="hidden pt-3 border-t border-slate-200 space-y-2">
-                <h5 class="text-xs font-black text-civic-900">📜 القوائم الانتخابية</h5>
+              <div id="listsConfigPanel" class="pt-3 border-t border-slate-200 space-y-2">
+                <h5 class="text-xs font-black text-civic-900">📜 القوائم الانتخابية (مستقلة عن الكوتا — يمكن ربطها بمنصب أو تركها عامة)</h5>
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
                   <input type="text" id="listNameInput" aria-label="اسم القائمة" placeholder="اسم القائمة..." class="sm:col-span-5 text-xs font-semibold">
-                  <select id="listOfficeSelect" aria-label="منصب القائمة" class="sm:col-span-4 text-xs font-semibold"></select>
+                  <select id="listOfficeSelect" aria-label="منصب القائمة" class="sm:col-span-4 text-xs font-semibold">
+                    <option value="">قائمة عامة (تشمل كل المناصب)</option>
+                  </select>
                   <button type="button" data-ev="click" data-fn="addListFromForm" class="sm:col-span-3 px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">
                     + إضافة قائمة
                   </button>
@@ -538,19 +540,36 @@
               </div>
             </div>
 
-            <form data-ev="submit" data-fn="handleAddCandidate" data-val="event" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-              <input type="text" id="candidateNameInput" aria-label="اسم المرشح" placeholder="اسم المرشح كاملاً..." class="sm:col-span-4 text-sm font-semibold">
-              <input type="text" id="candidateSymbolInput" aria-label="رمز أو رقم المرشح" placeholder="الرمز / الرقم (اختياري)" class="sm:col-span-2 text-sm font-semibold">
-              <select id="candidateOfficeSelect" aria-label="منصب المرشح" data-ev="change" data-fn="updateCandidateListSelect" class="hidden sm:col-span-2 text-xs font-semibold"></select>
-              <select id="candidateListSelect" aria-label="ترشح المرشح فردي أو ضمن قائمة" class="hidden sm:col-span-2 text-xs font-semibold">
-                <option value="">فردي (بدون قائمة)</option>
-              </select>
-              <select id="candidateGroupSelect" aria-label="فئة الكوتا للمرشح" class="hidden sm:col-span-2 text-xs font-semibold">
-                <option value="">عامة (بدون كوتا محددة)</option>
-              </select>
-              <button type="submit" class="sm:col-span-2 px-3 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">
-                + إضافة
-              </button>
+            <form data-ev="submit" data-fn="handleAddCandidate" data-val="event" class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+              <div class="sm:col-span-4">
+                <label for="candidateNameInput" class="block text-[11px] font-extrabold text-slate-700 mb-1">اسم المرشح</label>
+                <input type="text" id="candidateNameInput" aria-label="اسم المرشح" placeholder="اسم المرشح كاملاً..." class="w-full text-sm font-semibold">
+              </div>
+              <div class="sm:col-span-2">
+                <label for="candidateSymbolInput" class="block text-[11px] font-extrabold text-slate-700 mb-1">الرمز / الرقم</label>
+                <input type="text" id="candidateSymbolInput" aria-label="رمز أو رقم المرشح" placeholder="اختياري" class="w-full text-sm font-semibold">
+              </div>
+              <div id="candidateOfficeWrap" class="hidden sm:col-span-2">
+                <label for="candidateOfficeSelect" class="block text-[11px] font-extrabold text-slate-700 mb-1">المنصب المرشح له</label>
+                <select id="candidateOfficeSelect" aria-label="منصب المرشح" data-ev="change" data-fn="updateCandidateListSelect" class="w-full text-xs font-semibold"></select>
+              </div>
+              <div id="candidateListWrap" class="hidden sm:col-span-2">
+                <label for="candidateListSelect" class="block text-[11px] font-extrabold text-slate-700 mb-1">القائمة / فردي</label>
+                <select id="candidateListSelect" aria-label="ترشح المرشح فردي أو ضمن قائمة" class="w-full text-xs font-semibold">
+                  <option value="">فردي (بدون قائمة)</option>
+                </select>
+              </div>
+              <div id="candidateGroupWrap" class="hidden sm:col-span-2">
+                <label for="candidateGroupSelect" class="block text-[11px] font-extrabold text-slate-700 mb-1">فئة الكوتا</label>
+                <select id="candidateGroupSelect" aria-label="فئة الكوتا للمرشح" class="w-full text-xs font-semibold">
+                  <option value="">عامة (بدون كوتا محددة)</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <button type="submit" class="w-full px-3 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">
+                  + إضافة
+                </button>
+              </div>
             </form>
 
             <div id="candidatesListContainer" class="space-y-2">

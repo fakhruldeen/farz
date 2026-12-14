@@ -980,13 +980,9 @@
     function addListFromForm() {
       if (!guardBeforeTallyLock()) return;
       const nameAr = (document.getElementById('listNameInput')?.value || '').trim();
-      const officeId = document.getElementById('listOfficeSelect')?.value || (state.offices?.[0]?.id || '');
+      const officeId = document.getElementById('listOfficeSelect')?.value || '';
       if (!nameAr) {
         showToast('يرجى إدخال اسم القائمة أولاً.', 'warning');
-        return;
-      }
-      if (!officeId) {
-        showToast('يرجى إضافة منصب بنظام القوائم أولاً.', 'warning');
         return;
       }
       if (!Array.isArray(state.lists)) state.lists = [];
@@ -1016,16 +1012,16 @@
       if (!guardBeforeTallyLock()) return;
       const cand = (state.candidates || []).find((c) => c.id === candId);
       if (!cand) return;
-      const offId = cand.officeId || (state.offices?.[0]?.id || 'office_default');
+      const offId = cand.officeId || (state.offices?.[0]?.id || '');
       for (const l of state.lists || []) {
-        if ((l.officeId || 'office_default') === offId) {
+        if (!l.officeId || l.officeId === offId) {
           l.candidateIds = (l.candidateIds || []).filter((id) => id !== candId);
         }
       }
       if (listId) {
         const target = (state.lists || []).find((l) => l.id === listId);
         if (target) {
-          if ((target.officeId || 'office_default') !== offId) {
+          if (target.officeId && target.officeId !== offId) {
             showToast('لا يمكن إلحاق مرشح بقائمة تابعة لمنصب آخر.', 'warning');
             return;
           }
@@ -1065,40 +1061,43 @@
         }).join('');
       }
 
+      const candOffWrap = document.getElementById('candidateOfficeWrap');
       const candOffSel = document.getElementById('candidateOfficeSelect');
+      if (candOffWrap) candOffWrap.classList.toggle('hidden', offices.length === 0);
       if (candOffSel) {
-        candOffSel.classList.toggle('hidden', offices.length === 0);
         candOffSel.innerHTML = offices.map((o) => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.nameAr)}</option>`).join('');
       }
 
       const quotaTags = Array.from(new Set(
         offices.flatMap((o) => normalizeQuotasList(o.quotas).map((q) => String(q.groupTag || '').trim())).filter(Boolean)
       ));
+      const candGroupWrap = document.getElementById('candidateGroupWrap');
       const candGroupSel = document.getElementById('candidateGroupSelect');
+      if (candGroupWrap) candGroupWrap.classList.toggle('hidden', quotaTags.length === 0);
       if (candGroupSel) {
-        candGroupSel.classList.toggle('hidden', quotaTags.length === 0);
         candGroupSel.innerHTML = [
           '<option value="">عامة (بدون كوتا محددة)</option>',
           ...quotaTags.map((tag) => `<option value="${escapeHtml(tag)}">${escapeHtml(tag)}</option>`)
         ].join('');
       }
 
-      const listOffices = offices.filter((o) => o.voteMethod === 'list_block' || o.voteMethod === 'list_pr');
-      const listsPanel = document.getElementById('listsConfigPanel');
       const listOffSel = document.getElementById('listOfficeSelect');
       const listsCont = document.getElementById('listsListContainer');
-      if (listsPanel) listsPanel.classList.toggle('hidden', listOffices.length === 0);
       if (listOffSel) {
-        listOffSel.innerHTML = listOffices.map((o) => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.nameAr)}</option>`).join('');
+        listOffSel.innerHTML = [
+          '<option value="">قائمة عامة (تشمل كل المناصب)</option>',
+          ...offices.map((o) => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.nameAr)}</option>`)
+        ].join('');
       }
       if (listsCont) {
         listsCont.innerHTML = lists.map((l) => {
-          const off = offices.find((o) => o.id === l.officeId);
+          const off = l.officeId ? offices.find((o) => o.id === l.officeId) : null;
+          const offLabel = off ? off.nameAr : 'قائمة عامة';
           return `
             <div class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-lg bg-white border border-slate-200 text-xs">
               <div>
                 <strong class="text-civic-900">${escapeHtml(l.nameAr)}</strong>
-                <span class="text-slate-600">(${escapeHtml(off?.nameAr || '')} — ${(l.candidateIds || []).length} مرشح)</span>
+                <span class="text-slate-600">(${escapeHtml(offLabel)} — ${(l.candidateIds || []).length} مرشح)</span>
               </div>
               <button type="button" data-ev="click" data-fn="removeList" data-arg="${escapeHtml(l.id)}" class="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold" aria-label="حذف القائمة">✕</button>
             </div>`;
@@ -1109,6 +1108,7 @@
     }
 
     function updateCandidateListSelect() {
+      const candListWrap = document.getElementById('candidateListWrap');
       const candListSel = document.getElementById('candidateListSelect');
       const candOffSel = document.getElementById('candidateOfficeSelect');
       if (!candListSel) return;
@@ -1116,9 +1116,9 @@
       const lists = Array.isArray(state.lists) ? state.lists : [];
       const selectedOffId = (offices.length > 0 && candOffSel && candOffSel.value)
         ? candOffSel.value
-        : (offices[0]?.id || 'office_default');
-      const offLists = lists.filter((l) => (l.officeId || 'office_default') === selectedOffId);
-      candListSel.classList.toggle('hidden', offLists.length === 0);
+        : (offices[0]?.id || '');
+      const offLists = lists.filter((l) => !l.officeId || l.officeId === selectedOffId);
+      if (candListWrap) candListWrap.classList.toggle('hidden', offLists.length === 0);
       candListSel.innerHTML = [
         '<option value="">فردي (بدون قائمة)</option>',
         ...offLists.map((l) => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.nameAr)}</option>`)
@@ -1485,12 +1485,12 @@
       const lists = Array.isArray(state.lists) ? state.lists : [];
       container.innerHTML = state.candidates.map((c, idx) => {
         const off = offices.find((o) => o.id === c.officeId);
-        const offId = c.officeId || (offices[0]?.id || 'office_default');
-        const offLists = lists.filter((l) => (l.officeId || 'office_default') === offId);
+        const offId = c.officeId || (offices[0]?.id || '');
+        const offLists = lists.filter((l) => !l.officeId || l.officeId === offId);
         const currentList = offLists.find((l) => Array.isArray(l.candidateIds) && l.candidateIds.includes(c.id));
         const listPicker = offLists.length > 0
           ? `<select data-ev="change" data-fn="assignCandidateToList" data-arg="${escapeHtml(c.id)}" data-val="value" aria-label="قائمة المرشح ${escapeHtml(c.name)}" class="text-[11px] font-bold rounded-lg border border-slate-300 px-1.5 py-0.5 bg-white">
-              <option value="">بدون قائمة</option>
+              <option value="">فردي (بدون قائمة)</option>
               ${offLists.map((l) => `<option value="${escapeHtml(l.id)}" ${currentList && currentList.id === l.id ? 'selected' : ''}>${escapeHtml(l.nameAr)}</option>`).join('')}
             </select>`
           : '';
@@ -2422,7 +2422,7 @@
       if (listGrid) {
         listGrid.classList.toggle('hidden', !isListMode);
         if (isListMode) {
-          const offLists = (state.lists || []).filter((l) => l.officeId === activeOff.id);
+          const offLists = (state.lists || []).filter((l) => !l.officeId || l.officeId === activeOff.id);
           listGrid.innerHTML = offLists.map((l) => {
             const isSel = selectedListIds.has(l.id);
             return `
