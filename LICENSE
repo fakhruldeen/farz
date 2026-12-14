@@ -1,30 +1,86 @@
-Farz Non-Commercial / Non-Profit License
+================================================================================
+FARZ NON-COMMERCIAL / NON-PROFIT SOFTWARE LICENSE
+رخصة استخدام برمجيات «فرز» للأغراض غير الربحية وغير التجارية
+================================================================================
+
 Copyright (c) 2026 Mohamed Fouad Fakhruldeen (https://fakhr.me)
+جميع الحقوق محفوظة © 2026 محمد فؤاد فخرالدين (https://fakhr.me)
 
-Permission is hereby granted, free of charge, to any individual, non-profit
-organization, educational institution, association, syndicate, or civic election
-committee to use, copy, modify, and distribute this software and its
-documentation ("the Software") solely for **non-profit, non-commercial,
-educational, or civic election-counting purposes**, subject to the following
-conditions:
+--------------------------------------------------------------------------------
+PART 1: ENGLISH TEXT
+--------------------------------------------------------------------------------
 
-1. **Non-Commercial Use Only**:
-   You may NOT use, sell, rent, lease, license, host as a paid service, or
-   otherwise exploit the Software, in whole or in part, for any commercial
-   purpose or financial gain, directly or indirectly, without prior written
-   permission from the copyright holder.
+1. Grant of License (Non-Commercial & Non-Profit Use Only):
+   Subject to the terms and conditions of this License, the copyright holder
+   hereby grants you, free of charge, a non-exclusive, non-transferable,
+   revocable license to use, copy, modify, and distribute this software and its
+   associated documentation ("the Software") solely for **non-profit,
+   non-commercial, educational, personal, or civic election-counting purposes**
+   (including non-profit associations, syndicates, NGOs, and community
+   committees).
 
-2. **Attribution**:
-   The above copyright notice, author attribution (Mohamed Fouad Fakhruldeen —
-   https://fakhr.me), and this permission notice must be retained in all copies
-   or substantial portions of the Software.
+2. Prohibition of Commercial Use:
+   You may NOT, directly or indirectly, use, sell, resell, rent, lease,
+   sublicense, distribute for a fee, bundle with a commercial product, or offer
+   the Software as a paid or ad-supported hosted service (SaaS), nor exploit
+   the Software in any manner for financial gain or commercial advantage,
+   without obtaining prior written permission from the copyright holder.
 
-3. **No Warranty**:
+3. Attribution and Notice Preservation:
+   You must retain the above copyright notice, the author attribution
+   (Mohamed Fouad Fakhruldeen — https://fakhr.me), and the full text of this
+   License in all copies, modified versions, or substantial portions of the
+   Software. Any modified version must clearly indicate that it has been
+   modified from the original Software.
+
+4. Disclaimer of Warranty and Limitation of Liability:
    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-   FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-   AUTHOR OR COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER
-   LIABILITY ARISING FROM AN ACTION OF CONTRACT, TORT, OR OTHERWISE, OUT OF OR
-   IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+   FITNESS FOR A PARTICULAR PURPOSE, ACCURACY, AND NON-INFRINGEMENT. IN NO EVENT
+   SHALL THE AUTHOR OR COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR
+   OTHER LIABILITY—WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE—ARISING
+   FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+   DEALINGS IN THE SOFTWARE.
 
-For commercial licensing inquiries, contact the author via https://fakhr.me.
+5. Commercial Licensing Inquiries:
+   For commercial licensing requests, please contact the copyright holder via:
+   https://fakhr.me
+
+--------------------------------------------------------------------------------
+القسم الثاني: النص العربي القانوني
+--------------------------------------------------------------------------------
+
+١. منح الترخيص (الاستخدام غير الربحي وغير التجاري فقط):
+   مع مراعاة الشروط والأحكام الواردة في هذه الرخصة، يمنح مالك حقوق النشر
+   والملكية الفكرية («المؤلف») للمرخَّص له، مجاناً ودون مقابل، ترخيصاً غير
+   حصري وغير قابل للتحويل لاستخدام هذا البرنامج ووثائقه الملحقة («البرنامج»)،
+   ونسخه، وتعديله، وتوزيعه، وذلك حصراً **للأغراض غير الربحية، وغير التجارية،
+   والتعليمية، والشخصية، أو لأعمال فرز الانتخابات المدنية** (بما في ذلك
+   الجمعيات الأهلية، والنقابات، والمؤسسات غير الهادفة للربح، واللجان
+   المجتمعية).
+
+٢. حظر الاستخدام التجاري:
+   يُحظر حظراً باتاً على المرخَّص له، بشكل مباشر أو غير مباشر، استخدام
+   البرنامج أو بيعه أو إعادة بيعه أو تأجيره أو ترخيصه من الباطن أو توزيعه
+   مقابل عائد مادي، أو دمجه ضمن منتج تجاري، أو تقديمه كخدمة مستضافة مدفوعة
+   أو ممولة بالإعلانات، أو استغلاله بأي صورة كانت لتحقيق ربح مادي أو منفعة
+   تجارية، دون الحصول على إذن كتابي مسبق وصريح من مالك حقوق النشر.
+
+٣. الإسناد وحفظ إشعارات الحقوق:
+   يلتزم المرخَّص له بالإبقاء على إشعار حقوق النشر المذكور أعلاه، ونسبة العمل
+   إلى مؤلفه (محمد فؤاد فخرالدين — https://fakhr.me)، والنص الكامل لهذه
+   الرخصة في جميع النسخ أو الأجزاء الجوهرية من البرنامج. كما يجب أن توضح أي
+   نسخة معدّلة بشكل صريح أنها نسخة معدّلة عن البرنامج الأصلي.
+
+٤. إخلاء المسؤولية وحدود الضمان:
+   يُقدَّم البرنامج «كما هو» (AS IS) دون أي ضمانات من أي نوع، سواء كانت صريحة
+   أو ضمنية، بما في ذلك — على سبيل المثال لا الحصر — الضمانات الضمنية المتعلقة
+   بالصلاحية لغرض معين أو الدقة أو عدم التعدي على حقوق الغير. ولا يتحمل
+   المؤلف أو مالك حقوق النشر في أي حال من الأحوال أي مسؤولية قانونية أو
+   تعويضية عن أي أضرار أو مطالبات أو خسائر — سواء بموجب مسؤولية عقدية أو
+   تقصيرية أو غيرها — تنشأ عن استخدام البرنامج أو عدم القدرة على استخدامه أو
+   تتعلق به.
+
+٥. طلبات التراخيص التجارية:
+   للحصول على ترخيص تجاري أو استثناء مكتوب، يُرجى التواصل مع مالك حقوق
+   النشر عبر الموقع الرسمي: https://fakhr.me
