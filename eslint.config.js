@@ -33,5 +33,15 @@ export default [
       'no-var': 'error',
       'prefer-const': 'error'
     }
+  },
+  {
+    files: ['src/sw.template.js'],
+    languageOptions: {
+      globals: {
+        self: 'readonly',
+        caches: 'readonly',
+        fetch: 'readonly'
+      }
+    }
   }
 ];

@@ -1,11 +1,9 @@
 {
   "name": "farz",
   "version": "1.0.0",
-  "description": "1. index.html : الواجهة والمنطق البرمجي الكامل للتطبيق. 2. manifest.json : ملف تعريف التطبيق التقدمي (PWA Manifest) والأيقونات. 3. sw.js : ملف Service Worker لتخزين الملفات والعمل بدون إنترنت (Offline).",
-  "main": "sw.js",
-  "directories": {
-    "doc": "docs"
-  },
+  "description": "تطبيق فرز الإلكتروني للأصوات الورقية في الانتخابات واللجان — يعمل بدون إنترنت (Offline PWA)",
+  "author": "Mohamed Fouad Fakhruldeen <https://fakhr.me>",
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "dev": "vite",
     "build": "vite build && rm -rf assets && cp -r dist/assets dist/index.html dist/sw.js .",
@@ -19,9 +17,15 @@
     "type": "git",
     "url": "git+https://github.com/fakhruldeen/farz.git"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": [
+    "farz",
+    "election",
+    "ballot-counting",
+    "pwa",
+    "offline",
+    "rtl",
+    "arabic"
+  ],
   "type": "module",
   "bugs": {
     "url": "https://github.com/fakhruldeen/farz/issues"

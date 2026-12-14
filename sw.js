@@ -1,4 +1,4 @@
-const CACHE_NAME = 'farz-pwa-v6-29dbcad06ab3';
+const CACHE_NAME = 'farz-pwa-v6-26e1e03859f3';
 const CORE_ASSETS = [
   "./",
   "./assets/cairo-arabic-400-normal-CAYwymWN.woff",
@@ -37,7 +37,9 @@ const CORE_ASSETS = [
   "./icon-192.png",
   "./icon-512.png",
   "./index.html",
-  "./manifest.json"
+  "./manifest.json",
+  "./robots.txt",
+  "./sitemap.xml"
 ];
 
 self.addEventListener('install', (event) => {
