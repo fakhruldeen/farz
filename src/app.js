@@ -11,16 +11,28 @@
       generateEntityId,
       getOrCreateSigningKeyPair,
       computeJwkThumbprint,
+      clearKeyRotationMarker,
       appendEvent,
       verifyEventChain,
       deriveBallotsFromEvents,
+      deriveStatusOverridesFromEvents,
       buildExportPackage,
       buildDeviceEnrollmentPackage,
+      computeBoxCloseReceipt,
+      MAX_IMPORT_FILE_BYTES,
+      safeJsonParseWithLimits,
       validateImportedPayload,
       mergeDevicePackages,
-      evaluateReconciliation
+      evaluateReconciliation,
+      idbAppendEvent,
+      idbSaveStateSnapshot,
+      idbLoadFullState,
+      idbClearAllState,
+      idbMigrateFromState,
+      setSimulatedIdbFailure
     } from './core/index.js';
 
+    const ENABLE_SAMPLE_DATA = import.meta.env.VITE_ENABLE_SAMPLE_DATA === 'true';
     const STORAGE_KEY = 'farz_election_app_v3';
     const PWA_MODAL_SEEN_KEY = 'farz_pwa_modal_seen_v1';
     const PWA_BANNER_DISMISSED_KEY = 'farz_pwa_banner_dismissed_v1';
@@ -32,6 +44,20 @@
     const selectedCandidateIds = new Set();
     let eventWriteQueue = Promise.resolve();
     let lastRecordedBallotSummary = '';
+    let storageWriteBlocked = false;
+    let signingUnavailable = false;
+    let keyRotationBlocked = false;
+
+    function blockOnStorageError(reason) {
+      storageWriteBlocked = true;
+      const banner = document.getElementById('storageBlockedBanner');
+      const textEl = document.getElementById('storageBlockedBannerText');
+      if (textEl && reason) {
+        textEl.textContent = `${reason} — تم إيقاف تسجيل أي أوراق جديدة حمايةً للأصوات. يُرجى تصدير نسخة احتياطية فوراً.`;
+      }
+      if (banner) banner.classList.remove('hidden');
+      showToast('⛔ توقف التسجيل: تعذر حفظ البيانات في IndexedDB!', 'error');
+    }
 
     function getAppVersion() {
       const meta = document.querySelector('meta[name="farz-app-version"]');
@@ -41,20 +67,28 @@
 
     function enqueueAuditEvent(type, boxId, payload) {
       eventWriteQueue = eventWriteQueue.then(async () => {
+        if (storageWriteBlocked) {
+          throw new Error('التخزين متوقف بسبب خطأ سابق في قاعدة البيانات.');
+        }
         if (!Array.isArray(state.events)) state.events = [];
-        await appendEvent(state.events, {
+        const ev = await appendEvent(state.events, {
           deviceId: DEVICE_ID,
           boxId: boxId ?? null,
           type,
           payload
         });
+        await idbAppendEvent(ev);
         saveState();
         if (state.events.length > 0 && state.events.length % EXPORT_REMINDER_INTERVAL === 0) {
           showToast(`تم تسجيل ${state.events.length} حدثاً — يُنصح بتصدير نسخة احتياطية JSON الآن.`, 'info');
         }
       }).catch((err) => {
         console.error('فشل تسجيل الحدث في سجل التدقيق:', err);
-        showToast('تعذر تحديث سجل التدقيق التشفيري!', 'error');
+        if (type === 'BALLOT_ADD' && payload && payload.ballotId) {
+          state.ballots = (state.ballots || []).filter((b) => b.id !== payload.ballotId);
+          renderTallyStage();
+        }
+        blockOnStorageError(err && err.message ? err.message : 'فشل الكتابة في IndexedDB');
       });
       return eventWriteQueue;
     }
@@ -198,12 +232,18 @@
 
     let saveErrorToastShown = false;
     function saveState() {
+      if (typeof indexedDB !== 'undefined') {
+        idbSaveStateSnapshot(state).catch((e) => {
+          console.error('تعذر حفظ لقطة الحالة في IndexedDB:', e);
+          blockOnStorageError(e && e.message ? e.message : 'فشل الحفظ في IndexedDB');
+        });
+      }
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         saveErrorToastShown = false;
       } catch (e) {
-        console.warn('تعذر حفظ البيانات في المتصفح:', e);
-        if (!saveErrorToastShown) {
+        console.warn('تعذر حفظ البيانات في localStorage:', e);
+        if (typeof indexedDB === 'undefined' && !saveErrorToastShown) {
           saveErrorToastShown = true;
           showToast('تحذير: تعذر حفظ البيانات في المتصفح (قد تكون الذاكرة ممتلئة) — يُرجى تصدير نسخة JSON فوراً!', 'error');
         }
@@ -565,6 +605,8 @@
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
+        await clearKeyRotationMarker();
+        keyRotationBlocked = false;
         showToast('تم تصدير ملف تعريف الجهاز والمفتاح العام بنجاح.', 'success');
       } catch (err) {
         showToast(err && err.message ? err.message : 'فشل تصدير ملف تعريف الجهاز.', 'error');
@@ -716,6 +758,10 @@
     }
 
     async function addSampleCandidates() {
+      if (!ENABLE_SAMPLE_DATA) {
+        showToast('البيانات التجريبية معطّلة في نسخة الإنتاج.', 'warning');
+        return;
+      }
       if (!guardBeforeTallyLock()) return;
       const today = getTodayDateString();
       const nowTime = getNowTimeString();
@@ -880,8 +926,8 @@
           { id: generateId('cm'), name: 'م. عمر فاروق السيد', role: 'عضو لجنة الفرز' }
         ],
         observers: [
-          { id: generateId('obs'), role: 'مراقب / جهة إشرافية', name: 'أ. حسام الدين الشريف', candidateId: '', note: 'ممثل الجهة الإدارية المشرفة' },
-          { id: generateId('obs'), role: 'ممثل مرشح / وكيل', name: 'أ. كريم نبيل', candidateId: candidates[0].id, note: `عن المرشح: #1 ${candidates[0].name} (${candidates[0].symbol})` },
+          { id: generateId('obs'), role: 'مراقب / جهة إشرافية', name: 'مراقب تجريبي 1', candidateId: '', note: 'ممثل الجهة المشرفة' },
+          { id: generateId('obs'), role: 'ممثل مرشح / وكيل', name: 'وكيل تجريبي 1', candidateId: candidates[0].id, note: `عن المرشح: #1 ${candidates[0].name} (${candidates[0].symbol})` },
           { id: generateId('obs'), role: 'مرشح حاضر بنفسه', name: candidates[1].name, candidateId: candidates[1].id, note: candidates[1].symbol }
         ],
         ballots,
@@ -1397,6 +1443,10 @@
     }
 
     function ensureTallyEditable() {
+      if (storageWriteBlocked) {
+        showToast('⛔ تم إيقاف الفرز بسبب فشل الحفظ في قاعدة بيانات المتصفح (IndexedDB).', 'error');
+        return false;
+      }
       if (state.resultApproved) {
         showToast('تم اعتماد النتيجة نهائياً ولا يمكن تعديل الفرز.', 'warning');
         return false;
@@ -2085,10 +2135,61 @@
       return coreComputeResultsData(state);
     }
 
+    let pendingStatusOverride = null;
+
     function setCandidateStatusOverride(candId, statusVal) {
-      state.statusOverrides[candId] = statusVal;
+      if (state.resultApproved) {
+        renderResultsStage();
+        return;
+      }
+      const cand = (state.candidates || []).find((c) => c.id === candId);
+      const prevVal = state.statusOverrides[candId] || 'auto';
+      if (prevVal === statusVal) return;
+
+      pendingStatusOverride = { candId, prevVal, newVal: statusVal };
+      const sumEl = document.getElementById('statusOverrideSummary');
+      const reasonEl = document.getElementById('statusOverrideReasonInput');
+      if (sumEl) {
+        sumEl.textContent = `المرشح: ${cand ? cand.name : candId} — من "${getStatusPlainLabel(prevVal === 'auto' ? 'lost' : prevVal)}" إلى "${statusVal === 'auto' ? 'تلقائي' : getStatusPlainLabel(statusVal)}"`;
+      }
+      if (reasonEl) reasonEl.value = '';
+      const modal = document.getElementById('statusOverrideModal');
+      if (modal) modal.classList.remove('hidden');
+      if (reasonEl) setTimeout(() => reasonEl.focus(), 50);
+    }
+
+    function closeStatusOverrideModal() {
+      pendingStatusOverride = null;
+      const modal = document.getElementById('statusOverrideModal');
+      if (modal) modal.classList.add('hidden');
+      renderResultsStage();
+    }
+
+    async function confirmStatusOverride() {
+      if (!pendingStatusOverride) return;
+      const reasonEl = document.getElementById('statusOverrideReasonInput');
+      const reason = reasonEl ? reasonEl.value.trim() : '';
+      if (!reason) {
+        showToast('يرجى كتابة السبب الرسمي لتعديل حالة المرشح.', 'warning');
+        if (reasonEl) reasonEl.focus();
+        return;
+      }
+      const { candId, prevVal, newVal } = pendingStatusOverride;
+      pendingStatusOverride = null;
+      const modal = document.getElementById('statusOverrideModal');
+      if (modal) modal.classList.add('hidden');
+
+      await enqueueAuditEvent('STATUS_OVERRIDE', null, {
+        candidateId: candId,
+        previousValue: prevVal,
+        newValue: newVal,
+        reason,
+        coordinatorId: DEVICE_ID
+      });
+      state.statusOverrides = deriveStatusOverridesFromEvents(state.events);
       saveState();
       renderResultsStage();
+      showToast('تم توثيق تعديل حالة المرشح في سجل الأحداث.', 'success');
     }
 
     function getStatusBadgeHtml(status) {
@@ -3115,6 +3216,14 @@
         });
       }
 
+      const evCount = Array.isArray(state.events) ? state.events.length : 0;
+      const lastHash = evCount > 0 ? state.events[evCount - 1].hash : '0'.repeat(64);
+      const boxReceipt = await computeBoxCloseReceipt({ chainHead: lastHash, eventCount: evCount });
+      metaItems.push({
+        label: 'إيصال إغلاق السجل',
+        html: `<strong style="font-family:monospace;">${escapeHtml(boxReceipt.checksum)}</strong> (${boxReceipt.eventCount} حدث • <span style="font-family:monospace;">${escapeHtml(boxReceipt.chainHead.slice(0, 16))}…</span>)`
+      });
+
       let metaRowsHtml = '';
       for (let i = 0; i < metaItems.length; i += 2) {
         const left = metaItems[i];
@@ -3984,19 +4093,37 @@
     // =========================================================
     async function ensureSigningKeyAndLogRotation() {
       const keyPair = await getOrCreateSigningKeyPair();
-      if (keyPair && keyPair.rotated) {
-        logWorkflowEvent(
-          'key_rotated',
-          '🔑 إعادة توليد مفتاح التوقيع الرقمي',
-          `تم فقدان المفتاح السابق (${(keyPair.previousThumbprint || '').slice(0, 12)}...) وتوليد مفتاح جديد`
+      if (!keyPair) {
+        signingUnavailable = true;
+        showToast('⛔ تعذر الوصول إلى مفتاح التوقيع الرقمي (IndexedDB / WebCrypto غير متاح) — التصدير معطّل.', 'error');
+        return null;
+      }
+      signingUnavailable = false;
+      const registry = Array.isArray(state.settings?.deviceKeyRegistry) ? state.settings.deviceKeyRegistry : [];
+      const enrolled = registry.find((e) => e.deviceId === DEVICE_ID);
+      const enrolledMismatch = Boolean(enrolled && enrolled.thumbprint !== keyPair.newThumbprint);
+
+      if (keyPair.rotated || enrolledMismatch) {
+        keyRotationBlocked = true;
+        const alreadyLogged = (state.events || []).some((ev) =>
+          ev.type === 'KEY_ROTATED' && ev.payload && ev.payload.newThumbprint === keyPair.newThumbprint
         );
-        saveState();
-        await enqueueAuditEvent('KEY_ROTATED', null, {
-          previousThumbprint: keyPair.previousThumbprint || '',
-          newThumbprint: keyPair.newThumbprint || '',
-          reason: 'indexeddb_key_lost'
-        });
-        showToast('تنبيه: تم فقدان مفتاح التوقيع السابق وإعادة توليد مفتاح جديد؛ يُرجى التحقق عبر المطابقة الورقية.', 'warning');
+        if (!alreadyLogged) {
+          logWorkflowEvent(
+            'key_rotated',
+            '🔑 إعادة توليد مفتاح التوقيع الرقمي',
+            `تم فقدان المفتاح السابق (${(keyPair.previousThumbprint || enrolled?.thumbprint || '').slice(0, 12)}...) وتوليد مفتاح جديد`
+          );
+          saveState();
+          await enqueueAuditEvent('KEY_ROTATED', null, {
+            previousThumbprint: keyPair.previousThumbprint || enrolled?.thumbprint || '',
+            newThumbprint: keyPair.newThumbprint || '',
+            reason: 'indexeddb_key_lost'
+          });
+        }
+        showToast('تنبيه أمني: تغيّر مفتاح التوقيع الرقمي؛ يُحظر التصدير حتى إعادة تسجيل المفتاح الجديد لدى المنسق.', 'warning');
+      } else {
+        keyRotationBlocked = false;
       }
       return keyPair;
     }
@@ -4004,12 +4131,24 @@
     async function exportBackupJson() {
       await eventWriteQueue;
       const keyPair = await ensureSigningKeyAndLogRotation();
+      if (!keyPair || signingUnavailable) {
+        showToast('⛔ لا يمكن التصدير بدون مفتاح توقيع رقمي صالح (IndexedDB / WebCrypto مطلوب).', 'error');
+        return;
+      }
+      if (keyRotationBlocked) {
+        showToast('⛔ تم تدوير مفتاح الجهاز؛ صدّر ملف تعريف الجهاز الجديد وأعد تسجيله لدى المنسق أولاً.', 'error');
+        return;
+      }
       const exportPkg = await buildExportPackage({
         state,
         deviceId: DEVICE_ID,
         appVersion: getAppVersion(),
         keyPair
       });
+      if (!exportPkg.signature || exportPkg.signature.status !== 'signed') {
+        showToast('⛔ تعذر توقيع الحزمة رقمياً؛ تم إلغاء التصدير.', 'error');
+        return;
+      }
       const payload = JSON.stringify(exportPkg, null, 2);
       const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
       const url = URL.createObjectURL(blob);
@@ -4020,11 +4159,7 @@
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      if (exportPkg.signature && exportPkg.signature.status === 'signed') {
-        showToast('تم تصدير حزمة الجهاز موقّعة رقمياً (ECDSA P-256) بنجاح', 'success');
-      } else {
-        showToast('تم تصدير الحزمة (غير موقّعة رقمياً — unsigned)', 'warning');
-      }
+      showToast('تم تصدير حزمة الجهاز موقّعة رقمياً (ECDSA P-256) بنجاح', 'success');
     }
 
     function applyMergeResult(res, fileCount) {
@@ -4080,15 +4215,34 @@
 
       if (mode === 'export') {
         titleEl.textContent = '📤 تصدير بيانات الجهاز (JSON)';
-        descEl.textContent = 'يُصدر هذا الخيار ملف JSON يحتوي على الصناديق والأوراق وسجل الأحداث المتسلسل (SHA-256)، ويُوقَّع رقمياً بمفتاح الجهاز (ECDSA P-256) لنقله عبر USB أو الشبكة المحلية إلى جهاز المنسق أو لحفظه كنسخة احتياطية.';
+        if (signingUnavailable) {
+          descEl.textContent = '⛔ التصدير معطّل: IndexedDB أو WebCrypto غير متاح لتوقيع الحزمة رقمياً. لا يُسمح بتصدير بيانات غير موقّعة بصمت.';
+          primaryBtn.disabled = true;
+          primaryBtn.className = 'px-5 py-2 rounded-xl bg-slate-300 text-slate-600 text-xs sm:text-sm font-extrabold cursor-not-allowed';
+        } else if (keyRotationBlocked) {
+          descEl.textContent = '⛔ التصدير متوقف: تغيّر مفتاح التوقيع الرقمي لهذا الجهاز. الخطوات المطلوبة: (1) انتقل إلى الإعداد ← الصناديق ← تصدير ملف تعريف هذا الجهاز الجديد، (2) سجّله لدى المنسق، ثم أعد التصدير.';
+          primaryBtn.disabled = true;
+          primaryBtn.className = 'px-5 py-2 rounded-xl bg-slate-300 text-slate-600 text-xs sm:text-sm font-extrabold cursor-not-allowed';
+        } else {
+          descEl.textContent = 'يُصدر هذا الخيار ملف JSON يحتوي على الصناديق والأوراق وسجل الأحداث المتسلسل (SHA-256)، ويُوقَّع رقمياً بمفتاح الجهاز (ECDSA P-256) لنقله عبر USB أو الشبكة المحلية إلى جهاز المنسق.';
+          primaryBtn.disabled = false;
+          primaryBtn.className = 'px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-extrabold';
+        }
         if (metaEl) {
           metaEl.classList.remove('hidden');
-          metaEl.textContent = `معرّف الجهاز: ${DEVICE_ID.slice(0, 8)}... | الصناديق: ${(state.boxes || []).length} | الأوراق: ${(state.ballots || []).length} | الأحداث: ${(state.events || []).length}`;
+          const evCount = (state.events || []).length;
+          const lastHash = evCount > 0 ? state.events[evCount - 1].hash : '0'.repeat(64);
+          metaEl.textContent = `معرّف الجهاز: ${DEVICE_ID.slice(0, 8)}... | الصناديق: ${(state.boxes || []).length} | الأوراق: ${(state.ballots || []).length} | الأحداث: ${evCount} | سلسلة: ${lastHash.slice(0, 12)}...`;
+          computeBoxCloseReceipt({ chainHead: lastHash, eventCount: evCount }).then((rec) => {
+            if (currentDataActionMode === 'export' && metaEl) {
+              metaEl.textContent = `معرّف الجهاز: ${DEVICE_ID.slice(0, 8)}... | الصناديق: ${(state.boxes || []).length} | الأوراق: ${(state.ballots || []).length} | الأحداث: ${rec.eventCount} | رمز الإغلاق: ${rec.checksum} (${rec.chainHead.slice(0, 12)}...)`;
+            }
+          });
         }
         if (dropWrap) dropWrap.classList.add('hidden');
         primaryBtn.textContent = '📤 تنزيل ملف التصدير';
-        primaryBtn.className = 'px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-extrabold';
         primaryBtn.onclick = async () => {
+          if (signingUnavailable || keyRotationBlocked) return;
           closeDataActionModal();
           await exportBackupJson();
         };
@@ -4101,6 +4255,7 @@
         if (dropTitle) dropTitle.textContent = 'اسحب ملفات الأجهزة (JSON) وأفلتها هنا، أو اضغط لاختيار عدة ملفات';
         if (dropHint) dropHint.textContent = 'يمكنك اختيار ملف واحد أو عدة ملفات معاً من أجهزة مختلفة';
         primaryBtn.textContent = '🔀 بدء الدمج والتحقق';
+        primaryBtn.disabled = false;
         primaryBtn.className = 'px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold';
         primaryBtn.onclick = async () => {
           if (pendingDataFiles.length === 0) {
@@ -4120,6 +4275,7 @@
         if (dropTitle) dropTitle.textContent = 'اسحب ملف النسخة الاحتياطية (JSON) وأفلته هنا، أو اضغط للاختيار';
         if (dropHint) dropHint.textContent = 'يتم التحقق من صحة جميع الحقول قبل استبدال البيانات';
         primaryBtn.textContent = '📥 استعادة النسخة';
+        primaryBtn.disabled = false;
         primaryBtn.className = 'px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold';
         primaryBtn.onclick = () => {
           if (pendingDataFiles.length === 0) {
@@ -4178,10 +4334,24 @@
         : Array.from(filesOrEvent || []);
       if (files.length === 0) return;
       try {
-        const packages = await Promise.all(files.map(async (f) => {
+        for (const f of files) {
+          if (f.size > MAX_IMPORT_FILE_BYTES) {
+            showToast(`الملف "${f.name}" يتجاوز الحد الأقصى المسموح به (50 ميجابايت).`, 'error');
+            if (isEvent) filesOrEvent.target.value = '';
+            return;
+          }
+        }
+        const packages = [];
+        for (const f of files) {
           const text = await f.text();
-          return JSON.parse(text);
-        }));
+          const parsedRes = safeJsonParseWithLimits(text);
+          if (!parsedRes.ok) {
+            showToast(`${f.name}: ${parsedRes.error}`, 'error');
+            if (isEvent) filesOrEvent.target.value = '';
+            return;
+          }
+          packages.push(parsedRes.value);
+        }
         const registry = Array.isArray(state.settings?.deviceKeyRegistry) ? state.settings.deviceKeyRegistry : [];
         const res = await mergeDevicePackages(packages, { deviceKeyRegistry: registry });
         if (!res.ok && res.needsConfirmation) {
@@ -4226,10 +4396,21 @@
         ? (fileOrEvent.target.files && fileOrEvent.target.files[0])
         : fileOrEvent;
       if (!file) return;
+      if (file.size > MAX_IMPORT_FILE_BYTES) {
+        showToast('حجم الملف يتجاوز الحد الأقصى المسموح به (50 ميجابايت).', 'error');
+        if (isEvent) fileOrEvent.target.value = '';
+        return;
+      }
       const reader = new FileReader();
       reader.onload = async (e) => {
         try {
-          const parsed = JSON.parse(e.target.result);
+          const parsedRes = safeJsonParseWithLimits(e.target.result);
+          if (!parsedRes.ok) {
+            showToast(parsedRes.error || 'ملف JSON غير صالح.', 'error');
+            if (isEvent) fileOrEvent.target.value = '';
+            return;
+          }
+          const parsed = parsedRes.value;
           const validation = validateImportedPayload(parsed);
           if (!validation.valid) {
             showToast(validation.errors[0] || 'ملف JSON غير صالح.', 'error');
@@ -4371,6 +4552,14 @@
       try {
         localStorage.removeItem(STORAGE_KEY);
       } catch (_e) {}
+      if (typeof indexedDB !== 'undefined') {
+        idbClearAllState().catch(() => {});
+        clearKeyRotationMarker().catch(() => {});
+      }
+      storageWriteBlocked = false;
+      keyRotationBlocked = false;
+      const blockedBanner = document.getElementById('storageBlockedBanner');
+      if (blockedBanner) blockedBanner.classList.add('hidden');
       selectedCandidateIds.clear();
       state = createDefaultState();
       updateSoundIcons();
@@ -5288,22 +5477,70 @@ self.addEventListener('fetch', (event) => {
       }, true);
     }
 
+    async function initIndexedDbAndMigration() {
+      if (typeof indexedDB === 'undefined') {
+        signingUnavailable = true;
+        return;
+      }
+      try {
+        const idbState = await idbLoadFullState();
+        if (idbState) {
+          const def = createDefaultState();
+          state = {
+            ...def,
+            ...idbState,
+            settings: { ...def.settings, ...(idbState.settings || {}) },
+            boxes: Array.isArray(idbState.boxes) && idbState.boxes.length ? idbState.boxes : def.boxes,
+            candidates: Array.isArray(idbState.candidates) ? idbState.candidates : [],
+            committeeMembers: Array.isArray(idbState.committeeMembers) ? idbState.committeeMembers : [],
+            observers: Array.isArray(idbState.observers) ? idbState.observers : [],
+            ballots: Array.isArray(idbState.ballots) ? idbState.ballots : [],
+            events: Array.isArray(idbState.events) ? idbState.events : []
+          };
+          state.statusOverrides = deriveStatusOverridesFromEvents(state.events);
+          renderApp();
+        } else {
+          const rawLs = localStorage.getItem(STORAGE_KEY);
+          if (rawLs) {
+            try {
+              localStorage.setItem(`${STORAGE_KEY}_migrated_backup`, rawLs);
+            } catch (_e) {}
+            const mig = await idbMigrateFromState(state);
+            if (mig.migrated && mig.eventCount > 0) {
+              showToast(`تم ترحيل البيانات (${mig.eventCount} حدثاً) إلى IndexedDB بنجاح مع الاحتفاظ بنسخة احتياطية.`, 'info');
+            }
+          }
+        }
+      } catch (err) {
+        console.error('فشل تهيئة أو ترحيل IndexedDB:', err);
+        blockOnStorageError(err && err.message ? err.message : 'تعذر فتح قاعدة بيانات IndexedDB');
+      }
+    }
+
     // التشغيل الأولي عند تحميل الصفحة
     window.addEventListener('DOMContentLoaded', () => {
       setupDelegatedUiEvents();
+      if (!ENABLE_SAMPLE_DATA) {
+        const sampleBtn = document.getElementById('loadSampleDataBtn');
+        if (sampleBtn) sampleBtn.remove();
+      }
       updateSoundIcons();
       updateNetworkStatusBadge();
       setupDynamicPwaManifest();
       updatePwaInstallUiState();
       requestStoragePersistence();
       setupDataDropzone();
-      verifyAuditLogOnStartup().then(() => ensureSigningKeyAndLogRotation());
+      initIndexedDbAndMigration()
+        .then(() => verifyAuditLogOnStartup())
+        .then(() => ensureSigningKeyAndLogRotation());
       renderApp();
       initLegalConsentOnLoad();
       if (stateLoadCorruptError) {
         showToast('تحذير: تعذر قراءة البيانات المحفوظة السابقة (تم حفظ نسخة احتياطية خام منها في المتصفح) — بدأ التطبيق بحالة جديدة.', 'error');
       }
     });
+
+    window.__FARZ_SIMULATE_IDB_FAIL__ = (flag) => setSimulatedIdbFailure(flag);
 
     Object.assign(window, {
       acceptLegalConsent,
@@ -5323,12 +5560,14 @@ self.addEventListener('fetch', (event) => {
       closePrintPreviewModal,
       closeReopenTallyModal,
       closeResetWordConfirmModal,
+      closeStatusOverrideModal,
       closeZipPackageModal,
       confirmApproveResults,
       confirmBoxPhysicalCount,
       confirmPauseTally,
       confirmReopenTally,
       confirmResetAll,
+      confirmStatusOverride,
       copyReportText,
       copySinglePackageFile,
       declineLegalConsent,

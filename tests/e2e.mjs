@@ -252,6 +252,8 @@ async function main() {
         localStorage.setItem('farz_legal_consent_v1', JSON.stringify({ accepted: true, version: '2026-12-14' }));
         const raw = localStorage.getItem('farz_election_app_v3');
         const st = raw ? JSON.parse(raw) : {};
+        st.settings = st.settings || {};
+        st.settings.tallyStartTime = '09:00';
         st.candidates = [
           { id: 'c1', name: 'مرشح 1', symbol: '1' },
           { id: 'c2', name: 'مرشح 2', symbol: '2' }
@@ -304,25 +306,42 @@ async function main() {
     await coordPage.check('#consentPrivacyCookiesCheck');
     await coordPage.click('#acceptLegalConsentBtn');
 
+    await coordPage.evaluate(() => {
+      const raw = localStorage.getItem('farz_election_app_v3');
+      const st = raw ? JSON.parse(raw) : {};
+      st.settings = st.settings || {};
+      st.settings.tallyStartTime = '09:00';
+      localStorage.setItem('farz_election_app_v3', JSON.stringify(st));
+    });
+    await coordPage.reload({ waitUntil: 'networkidle' });
     await coordPage.click('[data-setup-step="boxes"]');
     await coordPage.setInputFiles('#importDeviceEnrollmentInput', enrollPaths);
     await coordPage.waitForFunction(() => document.getElementById('deviceRegistryCountBadge')?.textContent?.trim() === '2 جهاز');
 
-    // Tamper a copy of exportPaths[0] (change one ballot candidate) -> merge must be rejected
-    const tamperedObj = JSON.parse(fs.readFileSync(exportPaths[0], 'utf8'));
-    tamperedObj.events[0].payload.candidateIds = ['c2'];
-    const tamperedPath = path.join(tmpDir, 'dev_box_1_tampered.json');
-    fs.writeFileSync(tamperedPath, JSON.stringify(tamperedObj));
+    // Tamper copies of exportPaths[0] across ballot, statusOverrides, reconciliation, committee, and settings date -> all must be rejected
+    const tamperCases = [
+      ['ballot', (o) => { o.events[0].payload.candidateIds = ['c2']; }],
+      ['statusOverrides', (o) => { o.statusOverrides = { c2: 'winner' }; }],
+      ['reconciliation', (o) => { o.reconciliation = { box_1: { physicalCount: 99 } }; }],
+      ['committee', (o) => { o.committeeMembers = [{ id: 'cm_x', name: 'مخترق', role: 'رئيس' }]; }],
+      ['settingsDate', (o) => { o.settings.electionStartDate = '2099-01-01'; }]
+    ];
+    for (const [label, mutator] of tamperCases) {
+      const tObj = JSON.parse(fs.readFileSync(exportPaths[0], 'utf8'));
+      mutator(tObj);
+      const tPath = path.join(tmpDir, `dev_box_1_tampered_${label}.json`);
+      fs.writeFileSync(tPath, JSON.stringify(tObj));
 
-    await coordPage.click('footer button[data-fn="openDataActionModal"][data-arg="merge"]');
-    await coordPage.waitForSelector('#dataActionModal:not(.hidden)');
-    await coordPage.setInputFiles('#dataDropzoneInput', [tamperedPath, exportPaths[1]]);
-    await coordPage.click('#dataActionPrimaryBtn');
-    await coordPage.waitForSelector('#confirmModal:not(.hidden)');
-    const errTitle = await coordPage.textContent('#confirmModalTitle');
-    assert.ok(errTitle.includes('فشل دمج'), `Tampered file must be rejected, got title: ${errTitle}`);
-    await coordPage.click('#confirmModal button:has-text("إلغاء")');
-    await coordPage.waitForSelector('#confirmModal.hidden', { state: 'hidden' });
+      await coordPage.click('footer button[data-fn="openDataActionModal"][data-arg="merge"]');
+      await coordPage.waitForSelector('#dataActionModal:not(.hidden)');
+      await coordPage.setInputFiles('#dataDropzoneInput', [tPath, exportPaths[1]]);
+      await coordPage.click('#dataActionPrimaryBtn');
+      await coordPage.waitForSelector('#confirmModal:not(.hidden)');
+      const errTitle = await coordPage.textContent('#confirmModalTitle');
+      assert.ok(errTitle.includes('فشل دمج'), `Tampered file (${label}) must be rejected, got title: ${errTitle}`);
+      await coordPage.click('#confirmModal button:has-text("إلغاء")');
+      await coordPage.waitForSelector('#confirmModal.hidden', { state: 'hidden' });
+    }
 
     // Now merge the valid untampered exports
     await coordPage.click('footer button[data-fn="openDataActionModal"][data-arg="merge"]');
@@ -346,41 +365,51 @@ async function main() {
     await coordPage.waitForSelector('#resultApprovalStatusBox:not(.hidden)');
     await coordCtx.close();
 
-    // 3. Verify Sample Data button on Setup page 1 loads 10 boxes, 500+ ballots, and event log
-    const sampleCtx = await browser.newContext();
-    const samplePage = await sampleCtx.newPage();
-    await samplePage.goto(url, { waitUntil: 'networkidle' });
-    await samplePage.check('#consentTermsLicenseCheck');
-    await samplePage.check('#consentPrivacyCookiesCheck');
-    await samplePage.click('#acceptLegalConsentBtn');
-    assert.equal(await samplePage.isVisible('#loadSampleDataBtn'), true, 'Sample data button should be visible on Setup page 1');
-    await samplePage.click('#loadSampleDataBtn');
-    await samplePage.waitForSelector('#stage-results:not(.hidden)');
-    const sampleCheck = await samplePage.evaluate(() => {
-      const saved = JSON.parse(localStorage.getItem('farz_election_app_v3') || '{}');
-      return {
-        candidates: (saved.candidates || []).length,
-        boxes: (saved.boxes || []).length,
-        ballots: (saved.ballots || []).length,
-        events: (saved.events || []).length
-      };
-    });
-    assert.equal(sampleCheck.candidates, 10, 'Sample data should have 10 candidates');
-    assert.equal(sampleCheck.boxes, 10, 'Sample data should have 10 boxes');
-    assert.ok(sampleCheck.ballots >= 500, `Sample data should have >= 500 ballots, got ${sampleCheck.ballots}`);
-    assert.equal(sampleCheck.events, sampleCheck.ballots, 'Sample data event log should match ballot count');
+    // 3. Verify production build has NO sample-data button, XSS candidate name renders as text, multi-box left sidebar, and IDB failure blocks ballots
+    const hardenCtx = await browser.newContext();
+    const hardenPage = await hardenCtx.newPage();
+    await hardenPage.goto(url, { waitUntil: 'networkidle' });
+    await hardenPage.check('#consentTermsLicenseCheck');
+    await hardenPage.check('#consentPrivacyCookiesCheck');
+    await hardenPage.click('#acceptLegalConsentBtn');
+    assert.equal(await hardenPage.locator('#loadSampleDataBtn').count(), 0, 'Production build must not include sample-data button');
 
-    // Switch samplePage (multi-box) to Tally and verify #activeBoxBanner is in the left column
-    await samplePage.setViewportSize({ width: 1280, height: 800 });
-    await samplePage.click('#nav-tally');
-    await samplePage.waitForSelector('#activeBoxBanner:not(.hidden)');
-    const multiBoxPos = await samplePage.evaluate(() => {
+    // XSS candidate name test
+    await hardenPage.click('[data-setup-step="candidates"]');
+    await hardenPage.fill('#candidateNameInput', '<img src=x onerror=window.__xssFired=1>');
+    await hardenPage.click('#stage-setup button[type="submit"]:has-text("+ إضافة")');
+    const xssCheck = await hardenPage.evaluate(() => ({
+      xssFired: !!window.__xssFired,
+      imgCount: document.querySelectorAll('#candidatesListContainer img').length,
+      text: document.getElementById('candidatesListContainer')?.textContent || ''
+    }));
+    assert.equal(xssCheck.xssFired, false, 'XSS payload must never execute');
+    assert.equal(xssCheck.imgCount, 0, 'XSS payload must not render an img element');
+    assert.ok(xssCheck.text.includes('<img src=x onerror=window.__xssFired=1>'), 'Candidate name must render as literal text');
+
+    // Multi-box left sidebar check in Tally
+    await hardenPage.click('[data-setup-step="boxes"]');
+    await hardenPage.click('input[name="boxMode"][value="multiple"]');
+    await hardenPage.click('#boxesCard button:has-text("إنشاء")');
+    await hardenPage.setViewportSize({ width: 1280, height: 800 });
+    await hardenPage.click('#nav-tally');
+    await hardenPage.waitForSelector('#activeBoxBanner:not(.hidden)');
+    const multiBoxPos = await hardenPage.evaluate(() => {
       const mainRect = document.querySelector('#stage-tally .lg\\:col-span-8').getBoundingClientRect();
       const bannerRect = document.getElementById('activeBoxBanner').getBoundingClientRect();
       return { mainRect, bannerRect };
     });
     assert.ok(multiBoxPos.bannerRect.right <= multiBoxPos.mainRect.left, `Active box banner should be in left column (banner.right=${multiBoxPos.bannerRect.right}, main.left=${multiBoxPos.mainRect.left})`);
-    await sampleCtx.close();
+
+    // Simulate IndexedDB write failure and verify ballots are blocked
+    await hardenPage.evaluate(() => window.__FARZ_SIMULATE_IDB_FAIL__(true));
+    await hardenPage.keyboard.press('0');
+    await hardenPage.waitForSelector('#storageBlockedBanner:not(.hidden)');
+    const blockedCount = await hardenPage.textContent('#statTotalBallots');
+    await hardenPage.keyboard.press('0');
+    const afterBlockedCount = await hardenPage.textContent('#statTotalBallots');
+    assert.equal(afterBlockedCount, blockedCount, 'Ballots must be blocked after IndexedDB failure');
+    await hardenCtx.close();
 
     // 4. Verify Decline button on legal consent modal redirects to https://fakhr.me
     const declineCtx = await browser.newContext();

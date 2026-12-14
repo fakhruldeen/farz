@@ -131,6 +131,11 @@
 
   <!-- المحتوى الرئيسي -->
   <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-5 sm:py-6 space-y-6">
+    <!-- تنبيه حرج عند تعطل التخزين المحلي أو IndexedDB -->
+    <div id="storageBlockedBanner" role="alert" class="hidden p-4 rounded-2xl bg-rose-50 border-2 border-rose-500 text-rose-950 space-y-1">
+      <div class="font-black text-sm sm:text-base">⛔ تعذر حفظ البيانات في قاعدة بيانات المتصفح (IndexedDB)</div>
+      <p id="storageBlockedBannerText" class="text-xs sm:text-sm font-bold text-rose-900">تم إيقاف تسجيل أي أوراق جديدة حمايةً للأصوات. يُرجى تصدير نسخة احتياطية فوراً أو استخدام متصفح يدعم IndexedDB.</p>
+    </div>
 
     <!-- =========================================================
          المرحلة 1: إعداد الانتخابات والمرشحين واللجنة والصناديق
@@ -1143,6 +1148,26 @@
       <div class="flex items-center justify-end gap-2 pt-2">
         <button type="button" data-ev="click" data-fn="closeReopenTallyModal" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
         <button type="button" data-ev="click" data-fn="confirmReopenTally" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-extrabold">تأكيد إعادة الفتح</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4c2. نافذة توثيق سبب تعديل حالة مرشح (H1: STATUS_OVERRIDE) -->
+  <div id="statusOverrideModal" role="dialog" aria-modal="true" aria-labelledby="statusOverrideModalTitle" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeStatusOverrideModal">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="statusOverrideModalTitle" class="text-lg font-black text-slate-900">⚖️ توثيق سبب تعديل حالة مرشح</h3>
+        <button type="button" data-ev="click" data-fn="closeStatusOverrideModal" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="space-y-2">
+        <p id="statusOverrideSummary" class="text-xs sm:text-sm font-bold text-civic-900 bg-civic-50 border border-civic-200 rounded-xl p-2.5"></p>
+        <label for="statusOverrideReasonInput" class="block text-xs sm:text-sm font-extrabold text-slate-700">السبب الرسمي للتعديل (إلزامي):</label>
+        <textarea id="statusOverrideReasonInput" rows="3" placeholder="مثال: حسم التعادل بالقرعة القانونية بحضور اللجنة والمراقبين..." class="w-full text-xs sm:text-sm font-semibold"></textarea>
+        <p class="text-[11px] text-slate-500">يُسجّل التعديل كحدث موثق (STATUS_OVERRIDE) في سجل التدقيق ولا يمكن تعديل الحالة بدونه.</p>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" data-ev="click" data-fn="closeStatusOverrideModal" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
+        <button type="button" data-ev="click" data-fn="confirmStatusOverride" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">تأكيد وتوثيق التعديل</button>
       </div>
     </div>
   </div>
