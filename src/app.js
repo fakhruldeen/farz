@@ -4996,6 +4996,10 @@ self.addEventListener('fetch', (event) => {
       if (modal) modal.classList.add('hidden');
     }
 
+    function declineLegalConsent() {
+      window.location.assign('https://fakhr.me');
+    }
+
     function initLegalConsentOnLoad() {
       if (hasAcceptedLegalConsent()) return;
       const modal = document.getElementById('legalConsentModal');
@@ -5073,6 +5077,7 @@ self.addEventListener('fetch', (event) => {
       confirmResetAll,
       copyReportText,
       copySinglePackageFile,
+      declineLegalConsent,
       deleteBallotById,
       dismissPwaBanner,
       downloadFullAppZip,

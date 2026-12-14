@@ -305,6 +305,23 @@ async function main() {
     assert.equal(sampleCheck.events, sampleCheck.ballots, 'Sample data event log should match ballot count');
     await sampleCtx.close();
 
+    // 4. Verify Decline button on legal consent modal redirects to https://fakhr.me
+    const declineCtx = await browser.newContext();
+    const declinePage = await declineCtx.newPage();
+    let redirectedUrl = '';
+    await declinePage.route('https://fakhr.me/**', async (route) => {
+      redirectedUrl = route.request().url();
+      await route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>fakhr.me</body></html>' });
+    });
+    await declinePage.goto(url, { waitUntil: 'networkidle' });
+    await declinePage.waitForSelector('#declineLegalConsentBtn');
+    await Promise.all([
+      declinePage.waitForURL('https://fakhr.me/**'),
+      declinePage.click('#declineLegalConsentBtn')
+    ]);
+    assert.ok(redirectedUrl.startsWith('https://fakhr.me'), `Expected redirect to https://fakhr.me, got ${redirectedUrl}`);
+    await declineCtx.close();
+
     assert.equal(externalRequests.length, 0, `Expected 0 external network requests, got: ${externalRequests.join(', ')}`);
     console.log('ALL E2E & AXE-CORE CHECKS PASSED!');
   } finally {
