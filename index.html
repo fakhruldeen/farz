@@ -54,10 +54,10 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="./icon-192.png">
   <link id="faviconLink" rel="icon" type="image/png" href="./icon-192.png">
 
-  <meta name="farz-app-version" content="a2120ce7c728">
+  <meta name="farz-app-version" content="01d91a59b958">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
-  <script type="module" crossorigin src="./assets/index-BtVO7sFa.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BJpRDRvy.css">
+  <script type="module" crossorigin src="./assets/index-D1IgTXqr.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Dyi7_Fn3.css">
 </head>
 <body class="bg-slate-50 text-slate-900">
 
@@ -394,6 +394,12 @@
                   <span>📥 تسجيل مفاتيح أجهزة</span>
                   <input type="file" id="importDeviceEnrollmentInput" multiple accept=".json,application/json" data-ev="change" data-fn="handleEnrollmentFilesImport" data-val="this" class="hidden">
                 </label>
+                <button type="button" id="exportKeyBackupBtn" data-ev="click" data-fn="openKeyBackupModal" data-arg="export" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold">
+                  🔐 نسخ احتياطي مشفّر للمفتاح
+                </button>
+                <button type="button" id="importKeyBackupBtn" data-ev="click" data-fn="openKeyBackupModal" data-arg="import" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-extrabold">
+                  🗝️ استعادة مفتاح مشفّر
+                </button>
               </div>
               <div id="deviceRegistryListContainer" class="space-y-1.5"></div>
             </div>
@@ -1169,6 +1175,29 @@
       <div class="flex items-center justify-end gap-2 pt-2">
         <button type="button" data-ev="click" data-fn="closeStatusOverrideModal" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
         <button type="button" data-ev="click" data-fn="confirmStatusOverride" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">تأكيد وتوثيق التعديل</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4c3. نافذة النسخ الاحتياطي المشفّر واستعادة مفتاح الجهاز -->
+  <div id="keyBackupModal" role="dialog" aria-modal="true" aria-labelledby="keyBackupModalTitle" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeKeyBackupModal">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="keyBackupModalTitle" class="text-lg font-black text-slate-900">🔐 النسخ الاحتياطي المشفّر للمفتاح</h3>
+        <button type="button" data-ev="click" data-fn="closeKeyBackupModal" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
+      </div>
+      <p id="keyBackupModalDesc" class="text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
+      <div id="keyBackupFileWrap" class="hidden space-y-1.5">
+        <label for="keyBackupFileInput" class="block text-xs font-extrabold text-slate-700">ملف النسخة الاحتياطية المشفّرة للمفتاح (JSON):</label>
+        <input type="file" id="keyBackupFileInput" accept=".json,application/json" class="w-full text-xs font-semibold">
+      </div>
+      <div class="space-y-1.5">
+        <label for="keyBackupPassphraseInput" class="block text-xs font-extrabold text-slate-700">كلمة المرور (8 أحرف على الأقل):</label>
+        <input type="password" id="keyBackupPassphraseInput" autocomplete="new-password" placeholder="أدخل كلمة مرور قوية..." class="w-full text-sm font-semibold">
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" data-ev="click" data-fn="closeKeyBackupModal" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
+        <button type="button" id="keyBackupSubmitBtn" data-ev="click" data-fn="submitKeyBackupAction" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">تنفيذ</button>
       </div>
     </div>
   </div>

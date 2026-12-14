@@ -12,6 +12,8 @@
       getOrCreateSigningKeyPair,
       computeJwkThumbprint,
       clearKeyRotationMarker,
+      exportWrappedSigningKey,
+      importWrappedSigningKey,
       appendEvent,
       verifyEventChain,
       deriveBallotsFromEvents,
@@ -582,6 +584,110 @@
         </div>
       `).join('');
       updateSetupSidebarSummaries();
+    }
+
+    let currentKeyBackupMode = 'export';
+
+    function openKeyBackupModal(mode) {
+      currentKeyBackupMode = mode === 'import' ? 'import' : 'export';
+      const modal = document.getElementById('keyBackupModal');
+      const titleEl = document.getElementById('keyBackupModalTitle');
+      const descEl = document.getElementById('keyBackupModalDesc');
+      const fileWrap = document.getElementById('keyBackupFileWrap');
+      const fileInput = document.getElementById('keyBackupFileInput');
+      const passInput = document.getElementById('keyBackupPassphraseInput');
+      const submitBtn = document.getElementById('keyBackupSubmitBtn');
+      if (!modal || !titleEl || !descEl || !submitBtn) return;
+
+      if (fileInput) fileInput.value = '';
+      if (passInput) passInput.value = '';
+
+      if (currentKeyBackupMode === 'export') {
+        titleEl.textContent = '🔐 تصدير نسخة احتياطية مشفّرة للمفتاح';
+        descEl.textContent = 'يتم تغليف المفتاح الخاص للجهاز بكلمة مرور (PBKDF2 + AES-256-GCM) دون كشفه كنص صريح، لحفظه واستعادته عند مسح بيانات المتصفح.';
+        if (fileWrap) fileWrap.classList.add('hidden');
+        submitBtn.textContent = '🔐 تنزيل النسخة المشفّرة';
+      } else {
+        titleEl.textContent = '🗝️ استعادة مفتاح التوقيع المشفّر';
+        descEl.textContent = 'اختر ملف النسخة المشفّرة للمفتاح وأدخل كلمة المرور لاستعادة مفتاح التوقيع إلى IndexedDB.';
+        if (fileWrap) fileWrap.classList.remove('hidden');
+        submitBtn.textContent = '🗝️ فك التشفير والاستعادة';
+      }
+
+      modal.classList.remove('hidden');
+      if (passInput) setTimeout(() => passInput.focus(), 50);
+    }
+
+    function closeKeyBackupModal() {
+      const modal = document.getElementById('keyBackupModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function submitKeyBackupAction() {
+      const passInput = document.getElementById('keyBackupPassphraseInput');
+      const fileInput = document.getElementById('keyBackupFileInput');
+      const passphrase = passInput ? passInput.value : '';
+      if (!passphrase || passphrase.length < 8) {
+        showToast('كلمة المرور يجب أن تكون 8 أحرف على الأقل.', 'warning');
+        if (passInput) passInput.focus();
+        return;
+      }
+
+      try {
+        if (currentKeyBackupMode === 'export') {
+          const keyPair = await getOrCreateSigningKeyPair();
+          if (!keyPair) {
+            showToast('مفتاح التوقيع غير متاح على هذا المتصفح.', 'error');
+            return;
+          }
+          const wrappedPkg = await exportWrappedSigningKey({
+            privateKey: keyPair.privateKey,
+            publicKeyJwk: keyPair.publicKeyJwk,
+            deviceId: DEVICE_ID,
+            passphrase
+          });
+          const blob = new Blob([JSON.stringify(wrappedPkg, null, 2)], { type: 'application/json;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `farz-key-backup-${DEVICE_ID.slice(0, 8)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          closeKeyBackupModal();
+          showToast('تم تصدير النسخة الاحتياطية المشفّرة للمفتاح بنجاح.', 'success');
+        } else {
+          const file = fileInput && fileInput.files && fileInput.files[0];
+          if (!file) {
+            showToast('يرجى اختيار ملف النسخة المشفّرة للمفتاح.', 'warning');
+            return;
+          }
+          if (file.size > MAX_IMPORT_FILE_BYTES) {
+            showToast('حجم الملف يتجاوز الحد الأقصى المسموح به.', 'error');
+            return;
+          }
+          const parsedRes = safeJsonParseWithLimits(await file.text());
+          if (!parsedRes.ok) {
+            showToast(parsedRes.error || 'ملف JSON غير صالح.', 'error');
+            return;
+          }
+          const restored = await importWrappedSigningKey({
+            backupObj: parsedRes.value,
+            passphrase
+          });
+          keyRotationBlocked = false;
+          signingUnavailable = false;
+          await enqueueAuditEvent('KEY_RESTORED', null, {
+            thumbprint: restored.thumbprint,
+            deviceId: DEVICE_ID
+          });
+          closeKeyBackupModal();
+          showToast('تمت استعادة مفتاح التوقيع المشفّر إلى IndexedDB بنجاح.', 'success');
+        }
+      } catch (err) {
+        showToast(err && err.message ? err.message : 'فشلت عملية النسخ الاحتياطي للمفتاح.', 'error');
+      }
     }
 
     async function exportDeviceEnrollment() {
@@ -5554,6 +5660,7 @@ self.addEventListener('fetch', (event) => {
       closeEditModal,
       closeHelpModal,
       closeInstallPwaModal,
+      closeKeyBackupModal,
       closeLegalDocsModal,
       closeLicenseModal,
       closePauseTallyModal,
@@ -5606,6 +5713,7 @@ self.addEventListener('fetch', (event) => {
       openEditModal,
       openHelpModal,
       openInstallPwaModal,
+      openKeyBackupModal,
       openLegalDocsModal,
       openLicenseModal,
       openPrintPreviewModal,
@@ -5632,6 +5740,7 @@ self.addEventListener('fetch', (event) => {
       setResultsTallyEndNow,
       setSetupStep,
       startTallyStage,
+      submitKeyBackupAction,
       switchLegalDocTab,
       switchStage,
       toggleCandidateSelection,

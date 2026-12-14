@@ -15,7 +15,9 @@ export {
   signPayload,
   verifyPayloadSignature,
   computeJwkThumbprint,
-  clearKeyRotationMarker
+  clearKeyRotationMarker,
+  exportWrappedSigningKey,
+  importWrappedSigningKey
 } from './crypto.js';
 export {
   GENESIS_HASH,

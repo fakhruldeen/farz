@@ -1,16 +1,18 @@
-# ADR 0008: Device Signing Key Backup Decision
+# ADR 0008: Passphrase-Wrapped Device Signing Key Backup
 
 - **Date:** 2026-12-14
-- **Status:** Accepted (Default: No Key Export; Passphrase Backup Under "Needs Decision")
+- **Status:** Accepted
 
 ## Context
-The ECDSA P-256 signing key is generated with `extractable: false` and stored only in `IndexedDB`. If browser site data is cleared, the private key is permanently lost and a new key is generated (`KEY_ROTATED`), which blocks further exports until the coordinator re-enrolls the new public key (M2).
-
-## Options Considered
-1. **Default — No Private Key Export (`extractable: false`):**
-   - Private keys never leave `IndexedDB`. Any key loss triggers `KEY_ROTATED`, blocks export until coordinator re-enrollment, and relies on paper reconciliation.
-2. **Passphrase-Wrapped Key Backup (Requires `extractable: true`):**
-   - Allows exporting an encrypted key backup protected by a committee passphrase. Increases key-exfiltration surface if the passphrase is weak or leaked.
+The ECDSA P-256 signing key is stored in `IndexedDB`. If browser site data is cleared, the private key is lost and a new key is generated (`KEY_ROTATED`), which blocks further exports until the coordinator re-enrolls the new public key (M2). The user requested adding an optional passphrase-wrapped encrypted key backup.
 
 ## Decision
-**Option 1 (No Key Export)** is implemented as the secure default. Private keys remain non-extractable inside `IndexedDB`. Whether to add an optional passphrase-wrapped backup in a future release is recorded under **"Needs decision"** in `docs/PLAN.md`.
+1. **Passphrase-Wrapped Encrypted Backup (`exportWrappedSigningKey` / `importWrappedSigningKey`):**
+   - Uses **PBKDF2 (SHA-256, 250,000 iterations, random 16-byte salt)** + **AES-256-GCM (random 12-byte IV)** via `crypto.subtle.wrapKey('jwk', ...)` to export a wrapped JSON backup protected by a user passphrase (>= 8 characters).
+   - **Never writes plaintext private key material** to `localStorage`, files, or logs.
+2. **IndexedDB Migration Release:**
+   - Deployed together with the current hardening release (`fix/full-hardening`), preserving a `localStorage` backup until confirmed.
+
+## Consequences
+- **Positive:** Committees can recover from accidental IndexedDB site-data clearing without losing device identity, while weak/wrong passphrases are rejected.
+- **Tradeoff:** WebCrypto `wrapKey` requires `extractable: true` on the generated `CryptoKey` handle inside `IndexedDB`; the application never calls `exportKey` on the private key and only wraps it in memory when the user explicitly enters a passphrase.

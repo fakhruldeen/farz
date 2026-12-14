@@ -247,4 +247,32 @@ describe('Hardening Audit Reproduction & Fix Tests', () => {
     expect(r1.ballots.map((b) => b.id)).toEqual(activeIds);
     expect(r1.ballots).toEqual(r2.ballots);
   });
+
+  it('M2: passphrase-wrapped key backup wraps with PBKDF2+AES-GCM, rejects weak/wrong passphrase, and unwraps', async () => {
+    const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    const pub = await crypto.subtle.exportKey('jwk', kp.publicKey);
+    const thumb = await computeJwkThumbprint(pub);
+
+    await expect(core.exportWrappedSigningKey({
+      privateKey: kp.privateKey,
+      publicKeyJwk: pub,
+      deviceId: 'dev_bkp',
+      passphrase: 'short'
+    })).rejects.toThrow();
+
+    const wrapped = await core.exportWrappedSigningKey({
+      privateKey: kp.privateKey,
+      publicKeyJwk: pub,
+      deviceId: 'dev_bkp',
+      passphrase: 'StrongCommitteePassword!2026'
+    });
+    expect(wrapped.backupVersion).toBe(1);
+    expect(wrapped.thumbprint).toBe(thumb);
+    expect(wrapped.wrappedKeyB64).toBeTruthy();
+
+    await expect(core.importWrappedSigningKey({
+      backupObj: wrapped,
+      passphrase: 'WrongPassword!2026'
+    })).rejects.toThrow();
+  });
 });

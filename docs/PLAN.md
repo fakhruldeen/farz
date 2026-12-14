@@ -123,12 +123,10 @@
   - **سجل مفاتيح الأجهزة الموثوقة ورفض غير الموقّع ومطابقة المنسق**: موثقة في [ADR 0005](file:///home/mohamed/Desktop/Work/farz/docs/adr/0005-device-key-registry.md)، [ADR 0006](file:///home/mohamed/Desktop/Work/farz/docs/adr/0006-unsigned-export-policy.md)، و[ADR 0007](file:///home/mohamed/Desktop/Work/farz/docs/adr/0007-coordinator-reconciliation.md).
   - **آلية تسجيل مفاتيح الأجهزة عملياً:** اعتماد نقل ملفات التعريف (`JSON`) عبر USB/شبكة محلية (بدون QR).
   - **سياسة حزم الدمج القديمة:** اعتماد `v3 only` (رفض `schemaVersion: 2` نهائياً بدون تجاوز).
+  - **النسخ الاحتياطي لمفتاح التوقيع ([ADR 0008](file:///home/mohamed/Desktop/Work/farz/docs/adr/0008-key-backup.md)):** اعتماد إضافة تصدير مشفّر بكلمة مرور (`PBKDF2-SHA256` + `AES-256-GCM`).
+  - **نشر ترحيل IndexedDB:** اعتماده ضمن حزمة التحصين الحالية.
 
 ## Next (خارج نطاق هذه المهمة — للمراحل القادمة)
 - التوقيع متعدد الأطراف على المحضر النهائي (بند المراجعة 6).
 - مصدر وقت موثوق (Trusted time source).
 - تدقيق أمني خارجي مستقل (Independent external security audit).
-
-## Needs decision (قرارات مطلوبة)
-1. **النسخ الاحتياطي لمفتاح التوقيع بكلمة مرور (`docs/adr/0008-key-backup.md`):** الوضع الافتراضي الحالي هو عدم السماح بتصدير المفتاح الخاص (`extractable: false`). هل تفضّل الإبقاء على هذا الوضع أم إضافة تصدير مشفّر بكلمة مرور في إصدار قادم؟
-2. **نشر ترحيل IndexedDB:** هل يُنشر ترحيل `localStorage` إلى `IndexedDB` مع حزمة التحصين الحالية أم كإصدار انتقالي منفصل؟

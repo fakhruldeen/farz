@@ -182,7 +182,7 @@ export async function getOrCreateSigningKeyPair(storage = typeof localStorage !=
     const previousThumbprint = storage ? (storage.getItem(PUB_THUMBPRINT_KEY) || '') : '';
     const keyPair = await crypto.subtle.generateKey(
       { name: 'ECDSA', namedCurve: 'P-256' },
-      false, // non-extractable private key
+      true, // wrapped only via PBKDF2+AES-GCM on explicit user passphrase backup; never exported in plaintext
       ['sign', 'verify']
     );
     const publicKeyJwk = await crypto.subtle.exportKey('jwk', keyPair.publicKey);
@@ -226,6 +226,110 @@ export async function clearKeyRotationMarker() {
   } catch (_e) {
     // ignore
   }
+}
+
+async function deriveWrappingKey(passphrase, salt, iterations = 250000, usages = ['wrapKey']) {
+  const baseKey = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(passphrase),
+    'PBKDF2',
+    false,
+    ['deriveKey']
+  );
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
+    baseKey,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    usages
+  );
+}
+
+/**
+ * Wraps the device's ECDSA P-256 private key with a user-supplied passphrase
+ * using PBKDF2-SHA256 (250,000 iterations) + AES-256-GCM.
+ * Never outputs plaintext private key material.
+ */
+export async function exportWrappedSigningKey({ privateKey, publicKeyJwk, deviceId, passphrase }) {
+  if (!privateKey || !publicKeyJwk) {
+    throw new Error('مفتاح التوقيع غير متاح على هذا الجهاز.');
+  }
+  if (typeof passphrase !== 'string' || passphrase.length < 8) {
+    throw new Error('كلمة المرور يجب أن تكون 8 أحرف على الأقل.');
+  }
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const iterations = 250000;
+  const aesKey = await deriveWrappingKey(passphrase, salt, iterations, ['wrapKey']);
+  const wrappedBuf = await crypto.subtle.wrapKey(
+    'jwk',
+    privateKey,
+    aesKey,
+    { name: 'AES-GCM', iv }
+  );
+  const thumbprint = await computeJwkThumbprint(publicKeyJwk);
+  return {
+    backupVersion: 1,
+    algorithm: 'PBKDF2-SHA256-AES256GCM',
+    iterations,
+    deviceId: String(deviceId || ''),
+    thumbprint,
+    publicKeyJwk,
+    saltB64: bytesToBase64(salt),
+    ivB64: bytesToBase64(iv),
+    wrappedKeyB64: bytesToBase64(new Uint8Array(wrappedBuf)),
+    exportedAt: new Date().toISOString()
+  };
+}
+
+/**
+ * Unwraps a passphrase-protected ECDSA P-256 key backup and stores it in IndexedDB.
+ */
+export async function importWrappedSigningKey({
+  backupObj,
+  passphrase,
+  storage = typeof localStorage !== 'undefined' ? localStorage : null
+}) {
+  if (!backupObj || typeof backupObj !== 'object' || backupObj.backupVersion !== 1) {
+    throw new Error('ملف النسخة الاحتياطية للمفتاح غير صالح.');
+  }
+  if (typeof passphrase !== 'string' || passphrase.length < 8) {
+    throw new Error('يرجى إدخال كلمة المرور الصحيحة (8 أحرف على الأقل).');
+  }
+  const expectedThumb = await computeJwkThumbprint(backupObj.publicKeyJwk);
+  if (!expectedThumb || expectedThumb !== backupObj.thumbprint) {
+    throw new Error('بصمة المفتاح العام في النسخة الاحتياطية غير متطابقة.');
+  }
+  const salt = base64ToBytes(backupObj.saltB64);
+  const iv = base64ToBytes(backupObj.ivB64);
+  const wrappedBytes = base64ToBytes(backupObj.wrappedKeyB64);
+  const iterations = Number(backupObj.iterations) || 250000;
+  const aesKey = await deriveWrappingKey(passphrase, salt, iterations, ['unwrapKey']);
+
+  let privateKey;
+  try {
+    privateKey = await crypto.subtle.unwrapKey(
+      'jwk',
+      wrappedBytes,
+      aesKey,
+      { name: 'AES-GCM', iv },
+      { name: 'ECDSA', namedCurve: 'P-256' },
+      true,
+      ['sign']
+    );
+  } catch (_e) {
+    throw new Error('تعذر فك تشفير المفتاح: كلمة المرور غير صحيحة أو الملف تالف.');
+  }
+
+  const db = await openKeyDb();
+  await idbPut(db, SIGNING_KEY_ID, { privateKey, publicKeyJwk: backupObj.publicKeyJwk });
+  await idbPut(db, IDB_ROTATION_KEY, { rotated: false });
+  if (storage) {
+    try {
+      storage.setItem(PUB_THUMBPRINT_KEY, expectedThumb);
+    } catch (_e) {}
+  }
+  return { thumbprint: expectedThumb, publicKeyJwk: backupObj.publicKeyJwk };
 }
 
 /**
