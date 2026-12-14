@@ -54,10 +54,10 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="./icon-192.png">
   <link id="faviconLink" rel="icon" type="image/png" href="./icon-192.png">
 
-  <meta name="farz-app-version" content="ba2760604c72">
+  <meta name="farz-app-version" content="14eb1c26efb0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
-  <script type="module" crossorigin src="./assets/index-CGd699n7.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-Cb56qGqq.css">
+  <script type="module" crossorigin src="./assets/index-C12dX5a0.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CsZL_M26.css">
 </head>
 <body class="bg-slate-50 text-slate-900">
 
@@ -175,7 +175,10 @@
             <h3 class="text-base font-black text-civic-900 border-b border-slate-100 pb-3 flex flex-wrap items-center gap-2">
               <span>📋</span>
               <span>بيانات اللجنة وضوابط التصويت والفوز</span>
-              <span id="votingRulesLockedBadge" class="hidden mr-auto px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-extrabold">🔒 الضوابط مقفلة بعد بدء الفرز</span>
+              <button type="button" id="loadSampleDataBtn" onclick="addSampleCandidates()" class="mr-auto px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                ✨ بيانات تجريبية
+              </button>
+              <span id="votingRulesLockedBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-extrabold">🔒 الضوابط مقفلة بعد بدء الفرز</span>
             </h3>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -381,9 +384,6 @@
               <div class="flex items-center gap-1.5">
                 <button type="button" onclick="openBulkModal()" class="px-2.5 py-1.5 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 border border-civic-200 text-xs font-extrabold">
                   📋 إضافة دفعة
-                </button>
-                <button type="button" onclick="addSampleCandidates()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
-                  ✨ بيانات تجريبية
                 </button>
               </div>
             </div>
@@ -939,6 +939,13 @@
           تم تطوير تطبيق (<a href="https://fakhr.me/farz" target="_blank" rel="noopener noreferrer" class="text-civic-900 font-black underline">فرز</a>) بواسطة
           <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="text-civic-900 font-black underline">محمد فؤاد فخرالدين</a>،
           <button type="button" onclick="openLicenseModal()" class="text-civic-900 font-bold underline hover:text-civic-700 text-right">واتاحته مجانا للمؤسسات الغير هادفة للربح وذلك دون ادنى مسئولية عليه</button>
+          <span class="block mt-1 text-[11px] text-slate-600">
+            <button type="button" onclick="openLegalDocsModal('terms')" class="underline hover:text-civic-900 font-bold">شروط الخدمة</button>
+            <span class="mx-1">•</span>
+            <button type="button" onclick="openLegalDocsModal('privacy')" class="underline hover:text-civic-900 font-bold">الخصوصية (GDPR / CCPA)</button>
+            <span class="mx-1">•</span>
+            <button type="button" onclick="openLegalDocsModal('cookies')" class="underline hover:text-civic-900 font-bold">ملفات الارتباط والتخزين</button>
+          </span>
         </p>
       </div>
 
@@ -1304,7 +1311,7 @@
   </div>
 
   <!-- 4g. نافذة الرخصة (License Modal) -->
-  <div id="licenseModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeLicenseModal()">
+  <div id="licenseModal" class="hidden fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeLicenseModal()">
     <div style="max-width: 48rem;" class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div class="flex items-center gap-2.5">
@@ -1472,6 +1479,143 @@
       <div class="pt-2 border-t border-slate-100 flex justify-end">
         <button type="button" onclick="closeZipPackageModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">
           إغلاق
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة السياسات القانونية: الخصوصية (GDPR / ePrivacy / CCPA) وشروط الخدمة وملفات الارتباط -->
+  <div id="legalDocsModal" role="dialog" aria-modal="true" aria-labelledby="legalDocsModalTitle" class="hidden fixed inset-0 z-[70] bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeLegalDocsModal()">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200 bg-civic-900 text-white shrink-0">
+        <div>
+          <h3 id="legalDocsModalTitle" class="text-base sm:text-lg font-black">السياسات القانونية وحماية البيانات (العربية والإنجليزية)</h3>
+          <p class="text-[11px] text-civic-100 mt-0.5">Privacy Policy (GDPR, ePrivacy, CCPA &amp; More) • Terms of Service • Cookies &amp; Local Storage</p>
+        </div>
+        <button type="button" onclick="closeLegalDocsModal()" class="p-1.5 rounded-lg text-white hover:bg-civic-800" aria-label="إغلاق">✕</button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 px-5 py-3 bg-slate-50 border-b border-slate-200 shrink-0">
+        <button type="button" id="legalTabPrivacy" onclick="switchLegalDocTab('privacy')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition">
+          الخصوصية (GDPR / CCPA)
+        </button>
+        <button type="button" id="legalTabTerms" onclick="switchLegalDocTab('terms')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition">
+          شروط الخدمة (Terms)
+        </button>
+        <button type="button" id="legalTabCookies" onclick="switchLegalDocTab('cookies')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition">
+          ملفات الارتباط والتخزين (ePrivacy)
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <!-- تبويب الخصوصية -->
+        <div id="legalPanelPrivacy" class="space-y-4">
+          <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
+            <h4 class="font-black text-emerald-950">١. المبدأ الأساسي للخصوصية (تشغيل محلي بالكامل بدون خوادم)</h4>
+            <p>يعمل تطبيق <strong>فرز (Farz)</strong> محلياً بالكامل داخل متصفح جهازك دون اتصال بالإنترنت ودون أي خوادم أو تتبع أو تحليلات. لا يجمع المؤلف أو الناشر أي بيانات شخصية أو انتخابية، وتبقى كافة الأسماء والأصوات ومفاتيح التوقيع على جهازك فقط.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <h4 class="font-black text-civic-900">٢. اللائحة الأوروبية (GDPR / UK GDPR) وePrivacy وCCPA وغيرها</h4>
+            <ul class="list-disc pr-5 space-y-1">
+              <li><strong>GDPR / UK GDPR:</strong> اللجنة المُشغّلة للجهاز هي المتحكم الوحيد في البيانات المحلية؛ لا يتلقى الناشر أي بيانات ولا يوجد نقل دولي أو تنميط. ويمكن ممارسة حقوق الوصول والتصحيح والمحو والنقل مباشرة عبر التصدير (JSON) أو التصفير.</li>
+              <li><strong>ePrivacy Directive:</strong> لا توجد ملفات تعريف ارتباط إعلانية أو تتبعية؛ يُستخدم التخزين المحلي الضروري تقنياً فقط.</li>
+              <li><strong>CCPA / CPRA والتشريعات المماثلة (مثل قانون 151/2020 المصري وLGPD وPIPEDA):</strong> لا يتم جمع أو بيع أو مشاركة أي معلومات شخصية.</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2" dir="ltr">
+            <h4 class="font-black text-civic-900">English Legal Summary — Privacy Policy (GDPR, ePrivacy, CCPA &amp; More)</h4>
+            <p>Farz operates 100% client-side and offline with zero backend servers, telemetry, or tracking. The Author/Publisher collects, stores, sells, or shares zero personal data. Under GDPR/UK GDPR, the operating committee is the sole local Data Controller; data subjects may exercise access, rectification, erasure, and portability directly via local JSON export or reset controls. Under ePrivacy and CCPA/CPRA, zero advertising/tracking cookies are used and zero personal information is sold or shared.</p>
+          </div>
+        </div>
+
+        <!-- تبويب شروط الخدمة -->
+        <div id="legalPanelTerms" class="hidden space-y-4">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <h4 class="font-black text-civic-900">شروط الاستخدام والخدمة (النص العربي)</h4>
+            <ul class="list-disc pr-5 space-y-1">
+              <li><strong>الاستخدام غير الربحي فقط:</strong> يخضع التطبيق لرخصة الاستخدام غير التجاري وغير الربحي، ويُحظر أي استخدام تجاري أو مقابل أجر دون إذن كتابي مسبق.</li>
+              <li><strong>مرجعية الأوراق الفعلية:</strong> التطبيق أداة تقنية مساعدة؛ وتظل بطاقات الاقتراع الورقية الفعلية هي المرجع القانوني والوحيد المعتمد، وتتحمل اللجنة مسؤولية المطابقة والاعتماد والنسخ الاحتياطي.</li>
+              <li><strong>إخلاء المسؤولية:</strong> يُقدَّم التطبيق «كما هو» (AS IS) دون أي ضمانات، ولا يتحمل المؤلف أي مسؤولية عن أضرار أو نزاعات انتخابية أو فقدان بيانات محلية.</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2" dir="ltr">
+            <h4 class="font-black text-civic-900">English Legal Summary — Terms of Service</h4>
+            <p>By using Farz, you agree to the Non-Commercial / Non-Profit Software License, Privacy Policy, and Cookie Policy. Physical paper ballots remain the sole authoritative legal source of truth, and the operating committee is solely responsible for verification, reconciliation, and backups. THE SOFTWARE IS PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND, AND THE AUTHOR SHALL NOT BE LIABLE FOR ANY DAMAGES OR ELECTION DISPUTES.</p>
+          </div>
+        </div>
+
+        <!-- تبويب ملفات الارتباط والتخزين -->
+        <div id="legalPanelCookies" class="hidden space-y-4">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <h4 class="font-black text-civic-900">سياسة ملفات تعريف الارتباط والتخزين المحلي (ePrivacy)</h4>
+            <p>لا يضع تطبيق فرز أي ملفات تعريف ارتباط (Cookies) إعلانية أو تحليلية. يقتصر التخزين المحلي الضروري تقنياً على:</p>
+            <ul class="list-disc pr-5 space-y-1">
+              <li><code>localStorage</code>: حفظ بيانات الانتخابات (<code>farz_election_app_v3</code>)، ومعرّف الجهاز العشوائي (<code>farz_device_id_v1</code>)، وسجل قبول الشروط (<code>farz_legal_consent_v1</code>).</li>
+              <li><code>IndexedDB</code>: حفظ مفتاح التوقيع الرقمي غير القابل للاستخراج (ECDSA P-256).</li>
+              <li><code>Service Worker Cache</code>: تخزين ملفات التطبيق والخطوط للعمل دون إنترنت.</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2" dir="ltr">
+            <h4 class="font-black text-civic-900">English Legal Summary — Cookie &amp; Local Storage Policy</h4>
+            <p>Farz sets zero HTTP, analytics, or advertising cookies. Only strictly necessary local browser storage is used to run offline: <code>localStorage</code> (election state, random device UUID, consent flag), <code>IndexedDB</code> (non-extractable ECDSA P-256 signing key), and Service Worker cache for offline assets.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end shrink-0">
+        <button type="button" onclick="closeLegalDocsModal()" class="px-4 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">
+          إغلاق / Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة القبول القانوني عند بدء التشغيل (أول زيارة) -->
+  <div id="legalConsentModal" role="dialog" aria-modal="true" aria-labelledby="legalConsentTitle" class="hidden fixed inset-0 z-[60] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-civic-900 text-white shrink-0">
+        <h2 id="legalConsentTitle" class="text-base sm:text-lg font-black">مرحباً بك في «فرز» — الإقرار القانوني وحماية البيانات</h2>
+        <p class="text-[11px] text-civic-100 mt-0.5">Welcome to Farz — Terms of Service, Non-Commercial License, GDPR / ePrivacy / CCPA &amp; Privacy Notice</p>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <div class="p-3.5 rounded-xl bg-civic-50 border border-civic-200 text-civic-900 space-y-1.5">
+          <p class="font-extrabold">يعمل «فرز» محلياً بالكامل بدون إنترنت أو خوادم، وهو مجاني للاستخدام غير الربحي وغير التجاري فقط دون أدنى مسؤولية.</p>
+          <p class="text-[11px] text-slate-700" dir="ltr">Farz runs 100% offline in your browser with zero servers or tracking cookies, free strictly for non-profit / non-commercial use, provided "AS IS".</p>
+        </div>
+
+        <div class="space-y-3">
+          <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+            <input type="checkbox" id="consentTermsLicenseCheck" onchange="updateLegalConsentButtonState()" class="mt-0.5 shrink-0">
+            <span class="space-y-1">
+              <span class="block font-extrabold text-slate-900">أوافق على شروط الخدمة ورخصة الاستخدام غير التجاري وغير الربحي (بالعربية والإنجليزية).</span>
+              <span class="block text-[11px] text-slate-600" dir="ltr">I accept the Terms of Service and Non-Commercial License (Arabic &amp; English).</span>
+              <span class="flex flex-wrap gap-2 pt-1">
+                <button type="button" onclick="openLicenseModal()" class="text-[11px] font-black text-civic-900 underline hover:text-civic-700">عرض الرخصة (العربية والإنجليزية)</button>
+                <span class="text-slate-400">•</span>
+                <button type="button" onclick="openLegalDocsModal('terms')" class="text-[11px] font-black text-civic-900 underline hover:text-civic-700">عرض شروط الخدمة</button>
+              </span>
+            </span>
+          </label>
+
+          <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+            <input type="checkbox" id="consentPrivacyCookiesCheck" onchange="updateLegalConsentButtonState()" class="mt-0.5 shrink-0">
+            <span class="space-y-1">
+              <span class="block font-extrabold text-slate-900">أقرّ بالاطلاع والموافقة على سياسة الخصوصية (GDPR وePrivacy وCCPA وغيرها) وسياسة التخزين المحلي.</span>
+              <span class="block text-[11px] text-slate-600" dir="ltr">I acknowledge and accept the Privacy Policy (GDPR, ePrivacy, CCPA &amp; More) and Cookie / Local Storage Policy.</span>
+              <span class="flex flex-wrap gap-2 pt-1">
+                <button type="button" onclick="openLegalDocsModal('privacy')" class="text-[11px] font-black text-civic-900 underline hover:text-civic-700">سياسة الخصوصية (GDPR / CCPA)</button>
+                <span class="text-slate-400">•</span>
+                <button type="button" onclick="openLegalDocsModal('cookies')" class="text-[11px] font-black text-civic-900 underline hover:text-civic-700">سياسة ملفات الارتباط والتخزين</button>
+              </span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2 shrink-0">
+        <button type="button" id="acceptLegalConsentBtn" onclick="acceptLegalConsent()" disabled class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-black shadow-sm transition disabled:opacity-45 disabled:cursor-not-allowed">
+          موافق ومتابعة / Accept &amp; Continue
         </button>
       </div>
     </div>

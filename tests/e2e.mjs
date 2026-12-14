@@ -88,6 +88,22 @@ async function main() {
       }
     });
 
+    // Verify startup legal consent modal appears on first load, run axe-core on it, open policy modal, and accept
+    await page.waitForSelector('#legalConsentModal:not(.hidden)');
+    assert.equal(await page.isDisabled('#acceptLegalConsentBtn'), true, 'Consent button must be disabled until both checkboxes are checked');
+    await runAxe(page, 'legalConsent');
+
+    await page.click('#legalConsentModal button:has-text("سياسة الخصوصية")');
+    await page.waitForSelector('#legalDocsModal:not(.hidden)');
+    await page.click('#legalDocsModal button[aria-label="إغلاق"]');
+    await page.waitForSelector('#legalDocsModal.hidden', { state: 'hidden' });
+
+    await page.check('#consentTermsLicenseCheck');
+    await page.check('#consentPrivacyCookiesCheck');
+    assert.equal(await page.isDisabled('#acceptLegalConsentBtn'), false, 'Consent button must be enabled after both checkboxes are checked');
+    await page.click('#acceptLegalConsentBtn');
+    await page.waitForSelector('#legalConsentModal.hidden', { state: 'hidden' });
+
     await runAxe(page, 'setup');
 
     // Verify no visible control links to "#"
@@ -217,6 +233,7 @@ async function main() {
 
       // Configure identical election rules & candidates, different boxId
       await p.evaluate((bId) => {
+        localStorage.setItem('farz_legal_consent_v1', JSON.stringify({ accepted: true, version: '2026-12-14' }));
         const raw = localStorage.getItem('farz_election_app_v3');
         const st = raw ? JSON.parse(raw) : {};
         st.candidates = [
@@ -251,6 +268,9 @@ async function main() {
     const coordCtx = await browser.newContext();
     const coordPage = await coordCtx.newPage();
     await coordPage.goto(url, { waitUntil: 'networkidle' });
+    await coordPage.check('#consentTermsLicenseCheck');
+    await coordPage.check('#consentPrivacyCookiesCheck');
+    await coordPage.click('#acceptLegalConsentBtn');
     await coordPage.click('footer button[onclick="openDataActionModal(\'merge\')"]');
     await coordPage.waitForSelector('#dataActionModal:not(.hidden)');
     await coordPage.setInputFiles('#dataDropzoneInput', exportPaths);
@@ -259,6 +279,31 @@ async function main() {
     const mergeBadge = await coordPage.textContent('#mergeSourcesBadge');
     assert.equal(mergeBadge.trim(), '2 جهاز', 'Coordinator should merge 2 device exports');
     await coordCtx.close();
+
+    // 3. Verify Sample Data button on Setup page 1 loads 10 boxes, 500+ ballots, and event log
+    const sampleCtx = await browser.newContext();
+    const samplePage = await sampleCtx.newPage();
+    await samplePage.goto(url, { waitUntil: 'networkidle' });
+    await samplePage.check('#consentTermsLicenseCheck');
+    await samplePage.check('#consentPrivacyCookiesCheck');
+    await samplePage.click('#acceptLegalConsentBtn');
+    assert.equal(await samplePage.isVisible('#loadSampleDataBtn'), true, 'Sample data button should be visible on Setup page 1');
+    await samplePage.click('#loadSampleDataBtn');
+    await samplePage.waitForSelector('#stage-results:not(.hidden)');
+    const sampleCheck = await samplePage.evaluate(() => {
+      const saved = JSON.parse(localStorage.getItem('farz_election_app_v3') || '{}');
+      return {
+        candidates: (saved.candidates || []).length,
+        boxes: (saved.boxes || []).length,
+        ballots: (saved.ballots || []).length,
+        events: (saved.events || []).length
+      };
+    });
+    assert.equal(sampleCheck.candidates, 10, 'Sample data should have 10 candidates');
+    assert.equal(sampleCheck.boxes, 10, 'Sample data should have 10 boxes');
+    assert.ok(sampleCheck.ballots >= 500, `Sample data should have >= 500 ballots, got ${sampleCheck.ballots}`);
+    assert.equal(sampleCheck.events, sampleCheck.ballots, 'Sample data event log should match ballot count');
+    await sampleCtx.close();
 
     assert.equal(externalRequests.length, 0, `Expected 0 external network requests, got: ${externalRequests.join(', ')}`);
     console.log('ALL E2E & AXE-CORE CHECKS PASSED!');
