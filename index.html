@@ -54,10 +54,10 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="./icon-192.png">
   <link id="faviconLink" rel="icon" type="image/png" href="./icon-192.png">
 
-  <meta name="farz-app-version" content="2e90c5fd0b5a">
+  <meta name="farz-app-version" content="a595d7fbd351">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
-  <script type="module" crossorigin src="./assets/index-D2tZjPpI.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-D_zqvO3s.css">
+  <script type="module" crossorigin src="./assets/index-BH5SLawG.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CZ8loEPz.css">
 </head>
 <body class="bg-slate-50 text-slate-900">
 
@@ -541,55 +541,29 @@
     <!-- =========================================================
          المرحلة 2: شاشة الفرز المباشر (ورقة بورقة)
          ========================================================= -->
-    <section id="stage-tally" class="hidden space-y-5">
+    <section id="stage-tally" class="hidden space-y-4">
       <!-- شريط الإحصائيات اللحظية -->
       <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-3.5 shadow-sm">
           <span class="text-xs font-bold text-slate-500 block">إجمالي الأوراق المفروزة</span>
-          <span id="statTotalBallots" class="text-2xl sm:text-3xl font-black text-civic-900 mt-1 block">0</span>
+          <span id="statTotalBallots" class="text-xl sm:text-2xl font-black text-civic-900 mt-0.5 block">0</span>
         </div>
-        <div class="bg-emerald-50 rounded-2xl border border-emerald-200 p-4 shadow-sm">
+        <div class="bg-emerald-50 rounded-2xl border border-emerald-200 p-3 sm:p-3.5 shadow-sm">
           <span class="text-xs font-bold text-emerald-700 block">الأصوات الصحيحة</span>
-          <span id="statValidBallots" class="text-2xl sm:text-3xl font-black text-emerald-800 mt-1 block">0</span>
+          <span id="statValidBallots" class="text-xl sm:text-2xl font-black text-emerald-800 mt-0.5 block">0</span>
         </div>
-        <div class="bg-amber-50 rounded-2xl border border-amber-200 p-4 shadow-sm">
+        <div class="bg-amber-50 rounded-2xl border border-amber-200 p-3 sm:p-3.5 shadow-sm">
           <span class="text-xs font-bold text-amber-700 block">أوراق فارغة (بيضاء)</span>
-          <span id="statBlankBallots" class="text-2xl sm:text-3xl font-black text-amber-800 mt-1 block">0</span>
+          <span id="statBlankBallots" class="text-xl sm:text-2xl font-black text-amber-800 mt-0.5 block">0</span>
         </div>
-        <div class="bg-rose-50 rounded-2xl border border-rose-200 p-4 shadow-sm">
+        <div class="bg-rose-50 rounded-2xl border border-rose-200 p-3 sm:p-3.5 shadow-sm">
           <span class="text-xs font-bold text-rose-700 block">أصوات باطلة</span>
-          <span id="statInvalidBallots" class="text-2xl sm:text-3xl font-black text-rose-800 mt-1 block">0</span>
-        </div>
-      </div>
-
-      <!-- شريط الصندوق النشط (في حالة تعدد الصناديق) -->
-      <div id="activeBoxBanner" class="hidden bg-civic-900 text-white rounded-2xl p-4 shadow-sm space-y-2.5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5">
-            <span class="text-xl">🗳️</span>
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="text-xs text-slate-300 font-bold">الصندوق النشط حالياً:</span>
-                <span id="activeBoxTitle" class="text-base font-black text-emerald-400">صندوق 1</span>
-              </div>
-              <p id="activeBoxProgressText" class="text-xs text-slate-300 mt-0.5">تم فرز 0 ورقة</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-2">
-            <select id="activeBoxSelector" aria-label="اختيار الصندوق النشط" onchange="selectActiveBox(this.value)" class="bg-civic-800 text-white border-civic-600 text-xs font-bold rounded-xl py-2 px-3">
-            </select>
-            <button type="button" id="nextBoxBtn" onclick="goToNextBox()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold">
-              الصندوق التالي ←
-            </button>
-          </div>
-        </div>
-        <div id="activeBoxProgressBarWrap" class="w-full bg-civic-800 rounded-full h-2.5 overflow-hidden">
-          <div id="activeBoxProgressBar" class="bg-emerald-400 h-2.5 rounded-full transition" style="width: 0%"></div>
+          <span id="statInvalidBallots" class="text-xl sm:text-2xl font-black text-rose-800 mt-0.5 block">0</span>
         </div>
       </div>
 
       <!-- منطقة الإدخال السريع للورقة الحالية -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div>
@@ -691,8 +665,30 @@
           </div>
         </div>
 
-        <!-- العمود الجانبي: أعلى المرشحين + سجل الأوراق المفروزة -->
+        <!-- العمود الجانبي (على اليسار): الصندوق النشط + أعلى المرشحين + سجل الأوراق المفروزة -->
         <div class="lg:col-span-4 space-y-4">
+          <!-- بطاقة الصندوق النشط (تظهر في حالة تعدد الصناديق فقط) -->
+          <div id="activeBoxBanner" class="hidden bg-civic-900 text-white rounded-2xl p-4 shadow-sm space-y-3">
+            <div class="flex items-start gap-2.5">
+              <span class="text-xl shrink-0">🗳️</span>
+              <div class="min-w-0 flex-1">
+                <span class="text-xs text-slate-200 font-bold block">الصندوق النشط حالياً:</span>
+                <span id="activeBoxTitle" class="text-sm sm:text-base font-black text-emerald-300 block truncate mt-0.5">صندوق 1</span>
+                <p id="activeBoxProgressText" class="text-xs text-slate-200 mt-0.5">تم فرز 0 ورقة</p>
+              </div>
+            </div>
+            <div id="activeBoxProgressBarWrap" class="w-full bg-civic-800 rounded-full h-2 overflow-hidden">
+              <div id="activeBoxProgressBar" class="bg-emerald-400 h-2 rounded-full transition" style="width: 0%"></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="activeBoxSelector" aria-label="اختيار الصندوق النشط" onchange="selectActiveBox(this.value)" class="flex-1 min-w-0 bg-civic-800 text-white border-civic-600 text-xs font-bold rounded-xl py-2 px-2.5">
+              </select>
+              <button type="button" id="nextBoxBtn" onclick="goToNextBox()" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold shrink-0">
+                التالي ←
+              </button>
+            </div>
+          </div>
+
           <!-- أعلى المرشحين بالأصوات (يخفى تلقائياً عند تفعيل إخفاء النتائج أثناء الفرز) -->
           <div id="tallyTopCandidatesCard" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
             <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">

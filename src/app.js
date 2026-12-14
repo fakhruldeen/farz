@@ -3803,8 +3803,10 @@
         });
       }
 
-      rows.push([]);
-      rows.push(['تم تطوير تطبيق (فرز) (https://fakhr.me/farz) بواسطة محمد فؤاد فخرالدين (https://fakhr.me), واتاحته مجانا للمؤسسات الغير هادفة للربح وذلك دون ادنى مسئولية عليه']);
+      const maxCols = rows.reduce((m, r) => Math.max(m, r.length), 0);
+      const attributionRow = Array(maxCols).fill('');
+      attributionRow.push('تم تطوير تطبيق (فرز) (https://fakhr.me/farz) بواسطة محمد فؤاد فخرالدين (https://fakhr.me), واتاحته مجانا للمؤسسات الغير هادفة للربح وذلك دون ادنى مسئولية عليه');
+      rows.unshift(attributionRow, []);
 
       const csvContent = '\uFEFF' + rows.map((r) =>
         r.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')

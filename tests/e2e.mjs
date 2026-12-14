@@ -140,6 +140,17 @@ async function main() {
     // Go to tally
     await page.click('button:has-text("الانتقال إلى شاشة الفرز المباشر")');
     await page.waitForSelector('#stage-tally:not(.hidden)');
+    assert.equal(await page.isVisible('#activeBoxBanner'), false, 'Active box banner must be hidden in single-box mode');
+    const tallyFold = await page.evaluate(() => {
+      const grid = document.getElementById('tallyCandidatesGrid');
+      const submitBtn = document.getElementById('submitValidBtn');
+      return {
+        gridTop: grid.getBoundingClientRect().top,
+        submitBottom: submitBtn.getBoundingClientRect().bottom,
+        vh: window.innerHeight
+      };
+    });
+    assert.ok(tallyFold.gridTop < tallyFold.vh && tallyFold.submitBottom <= tallyFold.vh, `Candidate grid and submit button should be above the fold (gridTop=${tallyFold.gridTop}, submitBottom=${tallyFold.submitBottom}, vh=${tallyFold.vh})`);
     await runAxe(page, 'tally');
 
     // Record ballots via keyboard: 1 + Enter, 2 + Enter, 0 (blank), X (invalid)
@@ -306,6 +317,17 @@ async function main() {
     assert.equal(sampleCheck.boxes, 10, 'Sample data should have 10 boxes');
     assert.ok(sampleCheck.ballots >= 500, `Sample data should have >= 500 ballots, got ${sampleCheck.ballots}`);
     assert.equal(sampleCheck.events, sampleCheck.ballots, 'Sample data event log should match ballot count');
+
+    // Switch samplePage (multi-box) to Tally and verify #activeBoxBanner is in the left column
+    await samplePage.setViewportSize({ width: 1280, height: 800 });
+    await samplePage.click('#nav-tally');
+    await samplePage.waitForSelector('#activeBoxBanner:not(.hidden)');
+    const multiBoxPos = await samplePage.evaluate(() => {
+      const mainRect = document.querySelector('#stage-tally .lg\\:col-span-8').getBoundingClientRect();
+      const bannerRect = document.getElementById('activeBoxBanner').getBoundingClientRect();
+      return { mainRect, bannerRect };
+    });
+    assert.ok(multiBoxPos.bannerRect.right <= multiBoxPos.mainRect.left, `Active box banner should be in left column (banner.right=${multiBoxPos.bannerRect.right}, main.left=${multiBoxPos.mainRect.left})`);
     await sampleCtx.close();
 
     // 4. Verify Decline button on legal consent modal redirects to https://fakhr.me
