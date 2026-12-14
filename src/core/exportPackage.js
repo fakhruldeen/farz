@@ -1,0 +1,109 @@
+import { canonicalJson, sha256Hex, signPayload } from './crypto.js';
+import { GENESIS_HASH } from './eventLog.js';
+
+export const EXPORT_SCHEMA_VERSION = 2;
+
+/**
+ * Computes a deterministic SHA-256 fingerprint of the frozen election rules and candidates.
+ * Must match across all devices participating in the same election.
+ * @param {object} settings
+ * @param {Array} candidates
+ * @returns {Promise<string>}
+ */
+export async function computeSettingsFingerprint(settings, candidates) {
+  const s = settings || {};
+  const normalizedRules = {
+    title: String(s.title || '').trim(),
+    winnersCount: Math.max(1, parseInt(s.winnersCount, 10) || 1),
+    ballotChoicesMode: s.ballotChoicesMode === 'exact' ? 'exact' : 'range',
+    minChoices: Math.max(0, parseInt(s.minChoices, 10) || 0),
+    maxChoices: Math.max(0, parseInt(s.maxChoices, 10) || 0),
+    exactChoices: Math.max(1, parseInt(s.exactChoices, 10) || 1),
+    quorumEnabled: !!s.quorumEnabled,
+    quorumMinAttendees: parseInt(s.quorumMinAttendees, 10) || 0,
+    minVotesType: s.minVotesType || 'none',
+    minVotesValue: parseFloat(s.minVotesValue) || 0
+  };
+  const normalizedCandidates = (candidates || []).map((c) => ({
+    id: c.id,
+    name: c.name,
+    symbol: c.symbol || ''
+  }));
+  return sha256Hex(canonicalJson({ rules: normalizedRules, candidates: normalizedCandidates }));
+}
+
+/**
+ * Builds the canonical signed payload string for a box/device export package.
+ * @param {object} pkg
+ * @returns {string}
+ */
+export function buildExportSignaturePayload(pkg) {
+  return canonicalJson({
+    schemaVersion: pkg.schemaVersion,
+    appVersion: pkg.appVersion,
+    deviceId: pkg.deviceId,
+    exportedAt: pkg.exportedAt,
+    boxIds: pkg.boxIds,
+    settingsFingerprint: pkg.settingsFingerprint,
+    events: pkg.events,
+    chainHead: pkg.chainHead
+  });
+}
+
+/**
+ * Builds a signed (or explicitly unsigned) export package for a device's counted boxes.
+ * @param {{ state: object, deviceId: string, appVersion: string, keyPair?: { privateKey: CryptoKey, publicKeyJwk: JsonWebKey } | null }} opts
+ * @returns {Promise<object>}
+ */
+export async function buildExportPackage({ state, deviceId, appVersion, keyPair = null }) {
+  const events = Array.isArray(state.events) ? state.events : [];
+  const chainHead = events.length > 0 ? events[events.length - 1].hash : GENESIS_HASH;
+  const boxIds = Array.from(new Set([
+    ...(state.boxes || []).map((b) => b.id),
+    ...(state.ballots || []).map((b) => b.boxId).filter(Boolean)
+  ]));
+  const settingsFingerprint = await computeSettingsFingerprint(state.settings, state.candidates);
+  const exportedAt = new Date().toISOString();
+
+  const pkg = {
+    schemaVersion: EXPORT_SCHEMA_VERSION,
+    appVersion: appVersion || 'dev',
+    deviceId,
+    exportedAt,
+    boxIds,
+    settingsFingerprint,
+    settings: state.settings,
+    boxes: state.boxes || [],
+    candidates: state.candidates || [],
+    committeeMembers: state.committeeMembers || [],
+    observers: state.observers || [],
+    ballots: state.ballots || [],
+    statusOverrides: state.statusOverrides || {},
+    pauseLogs: state.pauseLogs || [],
+    workflowLogs: state.workflowLogs || [],
+    reconciliation: state.reconciliation || {},
+    events,
+    chainHead,
+    signature: { status: 'unsigned', reason: 'لم تتوفر مفاتيح التوقيع الرقمي' }
+  };
+
+  if (keyPair && keyPair.privateKey && keyPair.publicKeyJwk) {
+    try {
+      const payloadStr = buildExportSignaturePayload(pkg);
+      const value = await signPayload(payloadStr, keyPair.privateKey);
+      pkg.signature = {
+        status: 'signed',
+        algorithm: 'ECDSA-P256-SHA256',
+        publicKeyJwk: keyPair.publicKeyJwk,
+        value
+      };
+    } catch (err) {
+      pkg.signature = {
+        status: 'unsigned',
+        reason: err && err.message ? err.message : 'تعذر توقيع الحزمة'
+      };
+    }
+  }
+
+  return pkg;
+}

@@ -1,0 +1,209 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+
+const DIST_DIR = path.resolve('dist');
+const AXE_SOURCE = fs.readFileSync(path.resolve('node_modules/axe-core/axe.min.js'), 'utf8');
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.svg': 'image/svg+xml'
+};
+
+function startStaticServer() {
+  const server = http.createServer((req, res) => {
+    const reqPath = (req.url || '/').split('?')[0];
+    let filePath = path.join(DIST_DIR, reqPath === '/' ? 'index.html' : reqPath);
+    if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+      filePath = path.join(DIST_DIR, 'index.html');
+    }
+    const ext = path.extname(filePath);
+    res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+    fs.createReadStream(filePath).pipe(res);
+  });
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      resolve({ server, url: `http://127.0.0.1:${addr.port}/` });
+    });
+  });
+}
+
+async function runAxe(page, stageName) {
+  await page.evaluate(AXE_SOURCE);
+  const results = await page.evaluate(() => window.axe.run());
+  const critical = results.violations.filter((v) => v.impact === 'critical');
+  console.log(`[axe-core:${stageName}] total=${results.violations.length}, critical=${critical.length}`);
+  for (const v of results.violations) {
+    console.log(`  - [${v.impact}] ${v.id}: ${v.help} (${v.nodes.length} nodes)`);
+  }
+  assert.equal(critical.length, 0, `Expected 0 critical axe-core violations on ${stageName}`);
+}
+
+async function main() {
+  const { server, url } = await startStaticServer();
+  const browser = await chromium.launch({
+    executablePath: '/usr/bin/google-chrome',
+    headless: true,
+    args: ['--no-sandbox']
+  });
+
+  const externalRequests = [];
+
+  try {
+    // 1. Main E2E flow: setup -> tally -> keyboard -> reconciliation -> approve -> report + axe-core + offline
+    const context = await browser.newContext({ acceptDownloads: true });
+    const page = await context.newPage();
+
+    page.on('request', (req) => {
+      const reqUrl = req.url();
+      if (!reqUrl.startsWith(url) && !reqUrl.startsWith('data:') && !reqUrl.startsWith('blob:')) {
+        externalRequests.push(reqUrl);
+      }
+    });
+
+    await page.goto(url, { waitUntil: 'networkidle' });
+
+    // Wait for service worker registration
+    await page.evaluate(async () => {
+      if ('serviceWorker' in navigator) {
+        await navigator.serviceWorker.ready;
+      }
+    });
+
+    await runAxe(page, 'setup');
+
+    // Add 2 candidates
+    await page.fill('#candidateNameInput', 'أحمد علي');
+    await page.click('#stage-setup button[type="submit"]:has-text("+ إضافة")');
+    await page.fill('#candidateNameInput', 'سارة حسن');
+    await page.click('#stage-setup button[type="submit"]:has-text("+ إضافة")');
+
+    // Go to tally
+    await page.click('button:has-text("الانتقال إلى شاشة الفرز المباشر")');
+    await page.waitForSelector('#stage-tally:not(.hidden)');
+    await runAxe(page, 'tally');
+
+    // Record ballots via keyboard: 1 + Enter, 2 + Enter, 0 (blank), X (invalid)
+    await page.keyboard.press('1');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('2');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('0');
+    await page.keyboard.press('x');
+
+    // Verify repeat keydown is ignored
+    await page.evaluate(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: '0', code: 'Digit0', repeat: true, bubbles: true }));
+    });
+
+    const totalText = await page.textContent('#statTotalBallots');
+    assert.equal(totalText.trim(), '4', 'Expected 4 ballots after keyboard entry + ignored repeat');
+
+    // Ctrl+Enter must open confirmation modal instead of jumping directly
+    await page.keyboard.press('Control+Enter');
+    const confirmVisible = await page.isVisible('#confirmModal');
+    assert.equal(confirmVisible, true, 'Ctrl+Enter should open confirmation modal');
+    await page.click('#confirmModalActionBtn');
+    await page.waitForSelector('#stage-results:not(.hidden)');
+    await runAxe(page, 'results');
+
+    // Finish tally process
+    await page.click('#finishTallyProcessBtn');
+    await page.waitForSelector('#postFinishActionsBox:not(.hidden)');
+
+    // Try approving without physical count -> should be blocked (confirmModal stays hidden)
+    await page.click('#approveResultsBtn');
+    assert.equal(await page.isVisible('#confirmModal'), false, 'Approval must be blocked before physical reconciliation');
+
+    // Enter physical count = 4 and approve
+    await page.fill('#recPhysical_box_1', '4');
+    await page.dispatchEvent('#recPhysical_box_1', 'change');
+    await page.click('#approveResultsBtn');
+    assert.equal(await page.isVisible('#confirmModal'), true, 'Approval confirm modal should open after reconciliation');
+    await page.click('#confirmModalActionBtn');
+    await page.waitForSelector('#resultApprovalStatusBox:not(.hidden)');
+
+    // Open official report preview and verify SHA-256 hash is rendered
+    await page.click('#openPrintPreviewBtn');
+    await page.waitForSelector('#printPreviewModal:not(.hidden)');
+    const reportText = await page.frameLocator('#printPreviewFrame').locator('body').innerText();
+    assert.ok(reportText.includes('SHA-256'), 'Official report should display SHA-256 hash');
+    await page.click('#printPreviewModal button[aria-label="إغلاق"]');
+
+    // Test offline mode after first load
+    await context.setOffline(true);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    const offlineTitle = await page.textContent('#headerElectionTitle');
+    assert.ok(offlineTitle.trim().length > 0, 'App should load offline from Service Worker cache');
+    await context.close();
+
+    // 2. Multi-device export -> Coordinator merge E2E
+    const tmpDir = fs.mkdtempSync('/tmp/farz-e2e-');
+    const exportPaths = [];
+
+    for (const [idx, boxId] of [['0', 'box_1'], ['1', 'box_2']]) {
+      const ctx = await browser.newContext({ acceptDownloads: true });
+      const p = await ctx.newPage();
+      await p.goto(url, { waitUntil: 'networkidle' });
+
+      // Configure identical election rules & candidates, different boxId
+      await p.evaluate((bId) => {
+        const raw = localStorage.getItem('farz_election_app_v3');
+        const st = raw ? JSON.parse(raw) : {};
+        st.candidates = [
+          { id: 'c1', name: 'مرشح 1', symbol: '1' },
+          { id: 'c2', name: 'مرشح 2', symbol: '2' }
+        ];
+        st.boxes = [{ id: bId, name: `صندوق ${bId}`, capacity: 0 }];
+        st.activeBoxId = bId;
+        localStorage.setItem('farz_election_app_v3', JSON.stringify(st));
+      }, boxId);
+      await p.reload({ waitUntil: 'networkidle' });
+
+      await p.click('#nav-tally');
+      await p.keyboard.press(idx === '0' ? '1' : '2');
+      await p.keyboard.press('Enter');
+      await p.keyboard.press(idx === '0' ? '1' : '2');
+      await p.keyboard.press('Enter');
+
+      const [download] = await Promise.all([
+        p.waitForEvent('download'),
+        p.click('footer button[onclick="exportBackupJson()"]')
+      ]);
+      const outPath = path.join(tmpDir, `dev_${boxId}.json`);
+      await download.saveAs(outPath);
+      exportPaths.push(outPath);
+      await ctx.close();
+    }
+
+    // Coordinator context merges both exported files
+    const coordCtx = await browser.newContext();
+    const coordPage = await coordCtx.newPage();
+    await coordPage.goto(url, { waitUntil: 'networkidle' });
+    await coordPage.setInputFiles('#mergeDevicesInput', exportPaths);
+    await coordPage.waitForSelector('#mergeSourcesCard:not(.hidden)');
+    const mergeBadge = await coordPage.textContent('#mergeSourcesBadge');
+    assert.equal(mergeBadge.trim(), '2 جهاز', 'Coordinator should merge 2 device exports');
+    await coordCtx.close();
+
+    assert.equal(externalRequests.length, 0, `Expected 0 external network requests, got: ${externalRequests.join(', ')}`);
+    console.log('ALL E2E & AXE-CORE CHECKS PASSED!');
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
