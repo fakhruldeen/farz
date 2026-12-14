@@ -41,8 +41,9 @@ async function runAxe(page, stageName) {
   await page.evaluate(AXE_SOURCE);
   const results = await page.evaluate(() => window.axe.run());
   const critical = results.violations.filter((v) => v.impact === 'critical');
+  const serious = results.violations.filter((v) => v.impact === 'serious');
   const contrast = results.violations.filter((v) => v.id === 'color-contrast');
-  console.log(`[axe-core:${stageName}] total=${results.violations.length}, critical=${critical.length}, color-contrast-nodes=${contrast.reduce((s, v) => s + v.nodes.length, 0)}`);
+  console.log(`[axe-core:${stageName}] total=${results.violations.length}, critical=${critical.length}, serious=${serious.length}, color-contrast-nodes=${contrast.reduce((s, v) => s + v.nodes.length, 0)}`);
   for (const v of results.violations) {
     console.log(`  - [${v.impact}] ${v.id}: ${v.help} (${v.nodes.length} nodes)`);
     for (const n of v.nodes) {
@@ -54,6 +55,7 @@ async function runAxe(page, stageName) {
     }
   }
   assert.equal(critical.length, 0, `Expected 0 critical axe-core violations on ${stageName}`);
+  assert.equal(serious.length, 0, `Expected 0 serious axe-core violations on ${stageName}`);
   assert.equal(contrast.length, 0, `Expected 0 color-contrast axe-core violations on ${stageName}`);
 }
 
@@ -238,14 +240,14 @@ async function main() {
 
     // 2. Multi-device export -> Coordinator merge E2E
     const tmpDir = fs.mkdtempSync('/tmp/farz-e2e-');
-    const exportPaths = [];
+    const enrollPaths = [];
+    const deviceSessions = [];
 
+    // Step 2a: Enroll two devices by exporting their public key enrollment files
     for (const [idx, boxId] of [['0', 'box_1'], ['1', 'box_2']]) {
       const ctx = await browser.newContext({ acceptDownloads: true });
       const p = await ctx.newPage();
       await p.goto(url, { waitUntil: 'networkidle' });
-
-      // Configure identical election rules & candidates, different boxId
       await p.evaluate((bId) => {
         localStorage.setItem('farz_legal_consent_v1', JSON.stringify({ accepted: true, version: '2026-12-14' }));
         const raw = localStorage.getItem('farz_election_app_v3');
@@ -259,6 +261,22 @@ async function main() {
         localStorage.setItem('farz_election_app_v3', JSON.stringify(st));
       }, boxId);
       await p.reload({ waitUntil: 'networkidle' });
+      await p.click('[data-setup-step="boxes"]');
+      const [enrollDl] = await Promise.all([
+        p.waitForEvent('download'),
+        p.click('#exportDeviceEnrollmentBtn')
+      ]);
+      const enrollPath = path.join(tmpDir, `enroll_${boxId}.json`);
+      await enrollDl.saveAs(enrollPath);
+      enrollPaths.push(enrollPath);
+      deviceSessions.push({ idx, boxId, ctx, p });
+    }
+
+    // Step 2b: Import both enrollment files on each device (so settingsFingerprint includes the same registry), tally, and export
+    const exportPaths = [];
+    for (const { idx, boxId, ctx, p } of deviceSessions) {
+      await p.setInputFiles('#importDeviceEnrollmentInput', enrollPaths);
+      await p.waitForFunction(() => document.getElementById('deviceRegistryCountBadge')?.textContent?.trim() === '2 جهاز');
 
       await p.click('#nav-tally');
       await p.keyboard.press(idx === '0' ? '1' : '2');
@@ -278,20 +296,54 @@ async function main() {
       await ctx.close();
     }
 
-    // Coordinator context merges both exported files via merge modal dropzone
+    // Step 2c: Coordinator enrolls both devices, rejects a tampered copy, then merges valid files, enters paper counts, and approves
     const coordCtx = await browser.newContext();
     const coordPage = await coordCtx.newPage();
     await coordPage.goto(url, { waitUntil: 'networkidle' });
     await coordPage.check('#consentTermsLicenseCheck');
     await coordPage.check('#consentPrivacyCookiesCheck');
     await coordPage.click('#acceptLegalConsentBtn');
+
+    await coordPage.click('[data-setup-step="boxes"]');
+    await coordPage.setInputFiles('#importDeviceEnrollmentInput', enrollPaths);
+    await coordPage.waitForFunction(() => document.getElementById('deviceRegistryCountBadge')?.textContent?.trim() === '2 جهاز');
+
+    // Tamper a copy of exportPaths[0] (change one ballot candidate) -> merge must be rejected
+    const tamperedObj = JSON.parse(fs.readFileSync(exportPaths[0], 'utf8'));
+    tamperedObj.events[0].payload.candidateIds = ['c2'];
+    const tamperedPath = path.join(tmpDir, 'dev_box_1_tampered.json');
+    fs.writeFileSync(tamperedPath, JSON.stringify(tamperedObj));
+
+    await coordPage.click('footer button[onclick="openDataActionModal(\'merge\')"]');
+    await coordPage.waitForSelector('#dataActionModal:not(.hidden)');
+    await coordPage.setInputFiles('#dataDropzoneInput', [tamperedPath, exportPaths[1]]);
+    await coordPage.click('#dataActionPrimaryBtn');
+    await coordPage.waitForSelector('#confirmModal:not(.hidden)');
+    const errTitle = await coordPage.textContent('#confirmModalTitle');
+    assert.ok(errTitle.includes('فشل دمج'), `Tampered file must be rejected, got title: ${errTitle}`);
+    await coordPage.click('#confirmModal button:has-text("إلغاء")');
+    await coordPage.waitForSelector('#confirmModal.hidden', { state: 'hidden' });
+
+    // Now merge the valid untampered exports
     await coordPage.click('footer button[onclick="openDataActionModal(\'merge\')"]');
     await coordPage.waitForSelector('#dataActionModal:not(.hidden)');
     await coordPage.setInputFiles('#dataDropzoneInput', exportPaths);
     await coordPage.click('#dataActionPrimaryBtn');
     await coordPage.waitForSelector('#mergeSourcesCard:not(.hidden)');
     const mergeBadge = await coordPage.textContent('#mergeSourcesBadge');
-    assert.equal(mergeBadge.trim(), '2 جهاز', 'Coordinator should merge 2 device exports');
+    assert.equal(mergeBadge.trim(), '2 جهاز', 'Coordinator should merge 2 enrolled device exports');
+
+    // Coordinator must enter physical paper counts for both boxes before approval
+    await coordPage.click('#approveResultsBtn');
+    assert.equal(await coordPage.isVisible('#confirmModal'), false, 'Merged approval must be blocked before coordinator physical counts');
+    await coordPage.fill('#recPhysical_box_1', '2');
+    await coordPage.dispatchEvent('#recPhysical_box_1', 'change');
+    await coordPage.fill('#recPhysical_box_2', '2');
+    await coordPage.dispatchEvent('#recPhysical_box_2', 'change');
+    await coordPage.click('#approveResultsBtn');
+    await coordPage.waitForSelector('#confirmModal:not(.hidden)');
+    await coordPage.click('#confirmModalActionBtn');
+    await coordPage.waitForSelector('#resultApprovalStatusBox:not(.hidden)');
     await coordCtx.close();
 
     // 3. Verify Sample Data button on Setup page 1 loads 10 boxes, 500+ ballots, and event log

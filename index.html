@@ -54,10 +54,10 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="./icon-192.png">
   <link id="faviconLink" rel="icon" type="image/png" href="./icon-192.png">
 
-  <meta name="farz-app-version" content="c4162e33403a">
+  <meta name="farz-app-version" content="431c8bb083ae">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
-  <script type="module" crossorigin src="./assets/index-CS9xX5yq.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-DOYFmWDo.css">
+  <script type="module" crossorigin src="./assets/index-DjjQEWsj.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-O8OnBdRN.css">
 </head>
 <body class="bg-slate-50 text-slate-900">
 
@@ -370,6 +370,27 @@
               </div>
 
               <div id="boxesListContainer" class="space-y-2"></div>
+            </div>
+
+            <!-- سجل مفاتيح الأجهزة الموثوقة (للدمج متعدد الأجهزة) -->
+            <div class="pt-3 border-t border-slate-100 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 class="text-xs sm:text-sm font-black text-civic-900">🔐 سجل مفاتيح الأجهزة الموثوقة (للدمج)</h4>
+                  <p class="text-[11px] text-slate-600">صدّر ملف تعريف كل جهاز فرز واستورده هنا على جهاز المنسق قبل بدء الفرز.</p>
+                </div>
+                <span id="deviceRegistryCountBadge" class="px-2 py-0.5 rounded-full bg-civic-50 text-civic-900 border border-civic-200 text-[11px] font-extrabold">0 جهاز</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="exportDeviceEnrollmentBtn" onclick="exportDeviceEnrollment()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-extrabold">
+                  📤 تصدير ملف تعريف هذا الجهاز
+                </button>
+                <label class="px-3 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5">
+                  <span>📥 تسجيل مفاتيح أجهزة</span>
+                  <input type="file" id="importDeviceEnrollmentInput" multiple accept=".json,application/json" onchange="handleEnrollmentFilesImport(this)" class="hidden">
+                </label>
+              </div>
+              <div id="deviceRegistryListContainer" class="space-y-1.5"></div>
             </div>
           </div>
 

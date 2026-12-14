@@ -10,10 +10,12 @@
       getOrCreateDeviceId,
       generateEntityId,
       getOrCreateSigningKeyPair,
+      computeJwkThumbprint,
       appendEvent,
       verifyEventChain,
       deriveBallotsFromEvents,
       buildExportPackage,
+      buildDeviceEnrollmentPackage,
       validateImportedPayload,
       mergeDevicePackages,
       evaluateReconciliation
@@ -104,6 +106,7 @@
           tallyEndDate: today,
           tallyEndTime: '',
           boxMode: 'single',
+          deviceKeyRegistry: [],
           committeeDecisionType: 'اعتماد النتيجة وإعلانها',
           committeeDecision: '',
           resultsTallyEndMode: 'now',
@@ -523,6 +526,119 @@
         </div>
       `).join('');
       updateSetupSidebarSummaries();
+    }
+
+    async function exportDeviceEnrollment() {
+      try {
+        const keyInfo = await getOrCreateSigningKeyPair();
+        if (!keyInfo || !keyInfo.publicKeyJwk) {
+          showToast('تعذر توليد أو الوصول إلى مفتاح التوقيع الرقمي على هذا المتصفح.', 'error');
+          return;
+        }
+        const pkg = await buildDeviceEnrollmentPackage({
+          deviceId: DEVICE_ID,
+          label: state.settings.title || 'جهاز فرز',
+          publicKeyJwk: keyInfo.publicKeyJwk
+        });
+        const blob = new Blob([JSON.stringify(pkg, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `farz-device-key-${DEVICE_ID.slice(0, 8)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('تم تصدير ملف تعريف الجهاز والمفتاح العام بنجاح.', 'success');
+      } catch (err) {
+        showToast(err && err.message ? err.message : 'فشل تصدير ملف تعريف الجهاز.', 'error');
+      }
+    }
+
+    async function handleEnrollmentFilesImport(inputEl) {
+      if (!guardBeforeTallyLock()) {
+        if (inputEl) inputEl.value = '';
+        return;
+      }
+      const files = Array.from((inputEl && inputEl.files) || []);
+      if (files.length === 0) return;
+
+      if (!Array.isArray(state.settings.deviceKeyRegistry)) {
+        state.settings.deviceKeyRegistry = [];
+      }
+
+      let addedCount = 0;
+      for (const file of files) {
+        try {
+          const parsed = JSON.parse(await file.text());
+          if (!parsed || typeof parsed !== 'object' || typeof parsed.deviceId !== 'string' || !parsed.publicKeyJwk || typeof parsed.publicKeyJwk !== 'object') {
+            showToast(`الملف "${file.name}" ليس ملف تعريف جهاز صالحاً.`, 'error');
+            continue;
+          }
+          const devId = parsed.deviceId.trim();
+          const thumbprint = await computeJwkThumbprint(parsed.publicKeyJwk);
+          if (!thumbprint) {
+            showToast(`تعذر حساب بصمة المفتاح في "${file.name}".`, 'error');
+            continue;
+          }
+          if (parsed.thumbprint && parsed.thumbprint !== thumbprint) {
+            showToast(`بصمة المفتاح في "${file.name}" غير متطابقة.`, 'error');
+            continue;
+          }
+          const idx = state.settings.deviceKeyRegistry.findIndex((e) => e.deviceId === devId);
+          const entry = {
+            deviceId: devId,
+            label: typeof parsed.label === 'string' ? parsed.label.trim() : '',
+            thumbprint,
+            publicKeyJwk: parsed.publicKeyJwk,
+            enrolledAt: new Date().toISOString()
+          };
+          if (idx >= 0) {
+            state.settings.deviceKeyRegistry[idx] = entry;
+          } else {
+            state.settings.deviceKeyRegistry.push(entry);
+          }
+          addedCount++;
+        } catch (_e) {
+          showToast(`تعذر قراءة ملف تعريف الجهاز "${file.name}".`, 'error');
+        }
+      }
+
+      if (inputEl) inputEl.value = '';
+      if (addedCount > 0) {
+        saveState();
+        renderDeviceRegistryList();
+        showToast(`تم تسجيل ${addedCount} جهاز في سجل المفاتيح الموثوقة.`, 'success');
+      }
+    }
+
+    function removeEnrolledDevice(deviceId) {
+      if (!guardBeforeTallyLock()) return;
+      if (!Array.isArray(state.settings.deviceKeyRegistry)) return;
+      state.settings.deviceKeyRegistry = state.settings.deviceKeyRegistry.filter((e) => e.deviceId !== deviceId);
+      saveState();
+      renderDeviceRegistryList();
+    }
+
+    function renderDeviceRegistryList() {
+      const container = document.getElementById('deviceRegistryListContainer');
+      const badge = document.getElementById('deviceRegistryCountBadge');
+      const list = Array.isArray(state.settings?.deviceKeyRegistry) ? state.settings.deviceKeyRegistry : [];
+      if (badge) badge.textContent = `${list.length} جهاز`;
+      if (!container) return;
+      if (list.length === 0) {
+        container.innerHTML = `<p class="text-[11px] text-slate-500">لم يُسجّل أي جهاز موثوق بعد (اختياري للفرز على جهاز واحد، وإلزامي للدمج).</p>`;
+        return;
+      }
+      container.innerHTML = list.map((e) => `
+        <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+          <div class="min-w-0">
+            <span class="font-extrabold text-slate-900">${escapeHtml(e.deviceId.slice(0, 12))}</span>
+            <span class="text-[11px] text-slate-600 mr-1.5 font-mono" dir="ltr">${escapeHtml(e.thumbprint.slice(0, 14))}…</span>
+          </div>
+          <button type="button" onclick="removeEnrolledDevice('${escapeHtml(e.deviceId)}')" class="p-1 rounded-lg hover:bg-rose-100 text-rose-700 font-bold text-xs" aria-label="إزالة الجهاز الموثوق">✕</button>
+        </div>
+      `).join('');
     }
 
     // إدارة المرشحين
@@ -1134,6 +1250,7 @@
       applyTallyEndAutoUi(s.tallyEndAuto !== false);
 
       renderBoxesList();
+      renderDeviceRegistryList();
       renderCandidatesList();
       renderCommitteeList();
       renderObserversList();
@@ -2642,8 +2759,22 @@
         badge.textContent = 'تتطلب المطابقة قبل الاعتماد';
       }
 
+      const sourceByBox = new Map();
+      if (Array.isArray(state.mergedFromSources)) {
+        for (const src of state.mergedFromSources) {
+          for (const bid of src.boxIds || []) {
+            sourceByBox.set(bid, src.deviceId);
+          }
+        }
+      }
+      const deviceReported = (state.deviceReportedReconciliation && typeof state.deviceReportedReconciliation === 'object')
+        ? state.deviceReportedReconciliation
+        : {};
+
       container.innerHTML = rec.boxes.map((b) => {
         const safeId = escapeHtml(b.boxId);
+        const countedByDevice = sourceByBox.get(b.boxId);
+        const rep = deviceReported[b.boxId];
         let statusChip = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">بانتظار الإدخال</span>';
         if (b.status === 'matched') {
           statusChip = '<span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800">مطابق ✓</span>';
@@ -2654,10 +2785,16 @@
         }
 
         const showOverride = b.status === 'mismatch_blocked' || b.status === 'mismatch_overridden';
+        const showDeviceDisagreeNote = rep && typeof rep.physicalCount === 'number' && b.physicalCount !== null && rep.physicalCount !== b.physicalCount;
+        const showDeviceInfoNote = rep && typeof rep.physicalCount === 'number' && b.physicalCount === null;
         return `
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="text-xs sm:text-sm font-extrabold text-slate-900">${escapeHtml(b.boxName)} <span class="text-xs font-semibold text-slate-600">(المسجل: ${b.recordedCount} ورقة)</span></div>
+              <div class="text-xs sm:text-sm font-extrabold text-slate-900">
+                ${escapeHtml(b.boxName)}
+                <span class="text-xs font-semibold text-slate-600">(المسجل: ${b.recordedCount} ورقة)</span>
+                ${countedByDevice ? `<span class="mr-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-civic-100 text-civic-900">جهاز: ${escapeHtml(countedByDevice.slice(0, 8))}</span>` : ''}
+              </div>
               ${statusChip}
             </div>
             <div class="flex flex-wrap items-center gap-2">
@@ -2665,6 +2802,8 @@
               <input type="number" id="recPhysical_${safeId}" min="0" value="${b.physicalCount !== null ? b.physicalCount : b.recordedCount}" onchange="updateBoxPhysicalCount('${safeId}', this.value)" placeholder="أدخل العدد الورقي..." class="w-36 text-xs font-bold" ${state.resultApproved ? 'disabled' : ''}>
               ${b.physicalCount === null && !state.resultApproved ? `<button type="button" onclick="updateBoxPhysicalCount('${safeId}', document.getElementById('recPhysical_${safeId}').value)" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">✓ تأكيد</button>` : ''}
             </div>
+            ${showDeviceInfoNote ? `<p class="text-[11px] font-semibold text-slate-600">ℹ️ العدد المُبلّغ من الجهاز المُصدِّر (معلوماتي فقط): ${rep.physicalCount} — يلزم إدخال وتأكيد المنسق.</p>` : ''}
+            ${showDeviceDisagreeNote ? `<p class="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1">⚠️ ملاحظة: الجهاز المُصدِّر (${escapeHtml(rep.deviceId.slice(0, 8))}) سجّل عدداً ورقياً (${rep.physicalCount}) يختلف عن إدخال المنسق (${b.physicalCount}).</p>` : ''}
             ${showOverride ? `
               <div class="flex flex-wrap items-center gap-2 pt-1">
                 <input type="text" id="recOverrideReason_${safeId}" aria-label="سبب تجاوز فرق الصندوق" value="${escapeHtml(b.overrideReason)}" placeholder="اكتب سبب الفرق لتبرير التجاوز..." class="flex-1 min-w-0 text-xs font-semibold" ${state.resultApproved ? 'disabled' : ''}>
@@ -4027,13 +4166,17 @@
           const text = await f.text();
           return JSON.parse(text);
         }));
-        const res = await mergeDevicePackages(packages);
+        const registry = Array.isArray(state.settings?.deviceKeyRegistry) ? state.settings.deviceKeyRegistry : [];
+        const res = await mergeDevicePackages(packages, { deviceKeyRegistry: registry });
         if (!res.ok && res.needsConfirmation) {
           openConfirmModal(
             'تحذير: استبدال تصدير أقدم لنفس الجهاز',
             res.errors.join('\n'),
             async () => {
-              const confirmedRes = await mergeDevicePackages(packages, { allowSameDeviceReplace: true });
+              const confirmedRes = await mergeDevicePackages(packages, {
+                allowSameDeviceReplace: true,
+                deviceKeyRegistry: registry
+              });
               if (!confirmedRes.ok) {
                 showToast(confirmedRes.errors[0] || 'فشل دمج الملفات.', 'error');
                 return;
@@ -5088,6 +5231,7 @@ self.addEventListener('fetch', (event) => {
       downloadSinglePackageFile,
       executeResetAll,
       exportBackupJson,
+      exportDeviceEnrollment,
       exportCsv,
       finishTallyAndShowResults,
       finishTallyProcess,
@@ -5097,6 +5241,7 @@ self.addEventListener('fetch', (event) => {
       handleAddCommitteeMember,
       handleAddObserver,
       handleCoordinatorMergeFiles,
+      handleEnrollmentFilesImport,
       handleObserverCandidateSelectChange,
       handleObserverRoleChange,
       handlePauseResumeClick,
@@ -5125,6 +5270,7 @@ self.addEventListener('fetch', (event) => {
       removeBox,
       removeCandidate,
       removeCommitteeMember,
+      removeEnrolledDevice,
       removeObserver,
       resumeTally,
       saveBulkCandidates,
