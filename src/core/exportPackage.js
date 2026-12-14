@@ -15,15 +15,27 @@ export async function computeSettingsFingerprint(settings, candidates, opts = {}
   const s = settings || {};
   const normalizedRules = {
     title: String(s.title || '').trim(),
+    eligibleVoters: Math.max(0, parseInt(s.eligibleVoters, 10) || 0),
     winnersCount: Math.max(1, parseInt(s.winnersCount, 10) || 1),
     ballotChoicesMode: s.ballotChoicesMode === 'exact' ? 'exact' : 'range',
     minChoices: Math.max(0, parseInt(s.minChoices, 10) || 0),
     maxChoices: Math.max(0, parseInt(s.maxChoices, 10) || 0),
     exactChoices: Math.max(1, parseInt(s.exactChoices, 10) || 1),
+    hideResultsDuringTally: !!s.hideResultsDuringTally,
     quorumEnabled: !!s.quorumEnabled,
     quorumMinAttendees: parseInt(s.quorumMinAttendees, 10) || 0,
     minVotesType: s.minVotesType || 'none',
-    minVotesValue: parseFloat(s.minVotesValue) || 0
+    minVotesValue: parseFloat(s.minVotesValue) || 0,
+    electionDurationMode: s.electionDurationMode || 'single',
+    electionStartDate: String(s.electionStartDate || ''),
+    electionEndDate: String(s.electionEndDate || ''),
+    tallyDate: String(s.tallyDate || ''),
+    tallyStartTime: String(s.tallyStartTime || ''),
+    tallyEndAuto: s.tallyEndAuto !== false,
+    tallyEndDate: String(s.tallyEndDate || ''),
+    tallyEndTime: String(s.tallyEndTime || ''),
+    boxMode: s.boxMode || 'single',
+    committeeDecisionType: String(s.committeeDecisionType || '')
   };
   const normalizedCandidates = (candidates || []).map((c) => ({
     id: c.id,
@@ -68,21 +80,32 @@ export async function buildDeviceEnrollmentPackage({ deviceId, label = '', publi
 }
 
 /**
- * Builds the canonical signed payload string for a box/device export package.
+ * Builds the canonical signed payload string for the COMPLETE package
+ * (excluding only the `signature` field).
  * @param {object} pkg
  * @returns {string}
  */
 export function buildExportSignaturePayload(pkg) {
-  return canonicalJson({
-    schemaVersion: pkg.schemaVersion,
-    appVersion: pkg.appVersion,
-    deviceId: pkg.deviceId,
-    exportedAt: pkg.exportedAt,
-    boxIds: pkg.boxIds,
-    settingsFingerprint: pkg.settingsFingerprint,
-    events: pkg.events,
-    chainHead: pkg.chainHead
-  });
+  if (!pkg || typeof pkg !== 'object') return '{}';
+  const { signature: _sig, ...rest } = pkg;
+  return canonicalJson(rest);
+}
+
+/**
+ * Computes the box-close receipt (chainHead, eventCount, and 8-char checksum)
+ * printed on paper minutes and verified by the coordinator during merge.
+ * @param {{ chainHead: string, eventCount: number }} opts
+ * @returns {Promise<{ chainHead: string, eventCount: number, checksum: string }>}
+ */
+export async function computeBoxCloseReceipt({ chainHead, eventCount }) {
+  const head = String(chainHead || GENESIS_HASH);
+  const count = Number.isInteger(eventCount) && eventCount >= 0 ? eventCount : 0;
+  const digest = await sha256Hex(`${head}:${count}`);
+  return {
+    chainHead: head,
+    eventCount: count,
+    checksum: digest.slice(0, 8).toUpperCase()
+  };
 }
 
 /**

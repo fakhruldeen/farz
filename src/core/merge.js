@@ -1,6 +1,6 @@
-import { verifyPayloadSignature, computeJwkThumbprint } from './crypto.js';
-import { verifyEventChain, deriveBallotsFromEvents } from './eventLog.js';
-import { EXPORT_SCHEMA_VERSION, computeSettingsFingerprint, buildExportSignaturePayload } from './exportPackage.js';
+import { verifyPayloadSignature, computeJwkThumbprint, canonicalJson } from './crypto.js';
+import { verifyEventChain, deriveBallotsFromEvents, deriveStatusOverridesFromEvents } from './eventLog.js';
+import { EXPORT_SCHEMA_VERSION, computeSettingsFingerprint, buildExportSignaturePayload, computeBoxCloseReceipt } from './exportPackage.js';
 import { validateImportedPayload } from './validation.js';
 import { computeResultsData } from './counting.js';
 
@@ -66,7 +66,8 @@ export async function mergeDevicePackages(packages, options = {}) {
     if (baselineAppVersion === null) {
       baselineAppVersion = pkg.appVersion || 'unknown';
     } else if ((pkg.appVersion || 'unknown') !== baselineAppVersion) {
-      warnings.push(`${fileLabel}: إصدار التطبيق (${pkg.appVersion || 'unknown'}) يختلف عن الملف الأول (${baselineAppVersion}).`);
+      errors.push(`${fileLabel}: إصدار التطبيق (${pkg.appVersion || 'unknown'}) يختلف عن الملف الأول (${baselineAppVersion}) — يجب توحيد إصدار التطبيق عبر جميع الأجهزة.`);
+      continue;
     }
 
     const pkgBoxIdSet = new Set(pkg.boxIds);
@@ -127,7 +128,43 @@ export async function mergeDevicePackages(packages, options = {}) {
       continue;
     }
 
-    verifiedPackages.push({ pkg, fileLabel, unsignedOverrideReason });
+    // H1: Derive statusOverrides from events only and reject loose/mismatched statusOverrides
+    const derivedOverrides = deriveStatusOverridesFromEvents(pkg.events);
+    const rawOverrides = (pkg.statusOverrides && typeof pkg.statusOverrides === 'object' && !Array.isArray(pkg.statusOverrides))
+      ? Object.fromEntries(Object.entries(pkg.statusOverrides).filter(([, v]) => v && v !== 'auto'))
+      : {};
+    if (canonicalJson(rawOverrides) !== canonicalJson(derivedOverrides)) {
+      errors.push(`${fileLabel}: تعديلات حالات المرشحين (statusOverrides) لا تطابق أحداث STATUS_OVERRIDE في السجل.`);
+      continue;
+    }
+
+    // H3: Verify coordinator-entered box close receipts (chainHead, eventCount, checksum) if supplied
+    const expectedReceipts = options.expectedBoxReceipts && typeof options.expectedBoxReceipts === 'object'
+      ? options.expectedBoxReceipts
+      : null;
+    if (expectedReceipts) {
+      const receipt = await computeBoxCloseReceipt({ chainHead: pkg.chainHead, eventCount: (pkg.events || []).length });
+      let receiptFailed = false;
+      for (const boxId of pkg.boxIds) {
+        const exp = expectedReceipts[boxId];
+        if (!exp || typeof exp !== 'object') continue;
+        const headMismatch = exp.chainHead && String(exp.chainHead).trim().toLowerCase() !== receipt.chainHead.toLowerCase();
+        const countMismatch = exp.eventCount !== undefined && exp.eventCount !== null && Number(exp.eventCount) !== receipt.eventCount;
+        const checksumMismatch = exp.checksum && String(exp.checksum).trim().toUpperCase() !== receipt.checksum;
+        if (headMismatch || countMismatch || checksumMismatch) {
+          const ovReason = typeof exp.overrideReason === 'string' ? exp.overrideReason.trim() : '';
+          if (!ovReason) {
+            errors.push(`${fileLabel} (صندوق ${boxId}): عدم تطابق إيصال إغلاق الصندوق (chainHead / عدد الأحداث / رمز التحقق) مع الملف المُصدّر.`);
+            receiptFailed = true;
+            break;
+          }
+          warnings.push(`${fileLabel} (صندوق ${boxId}): تم تجاوز فرق إيصال إغلاق الصندوق بمبرر مسجل (${ovReason}).`);
+        }
+      }
+      if (receiptFailed) continue;
+    }
+
+    verifiedPackages.push({ pkg, fileLabel, unsignedOverrideReason, derivedOverrides });
   }
 
   if (errors.length > 0) {
@@ -189,7 +226,7 @@ export async function mergeDevicePackages(packages, options = {}) {
   const seenCommitteeIds = new Set();
   const seenObserverIds = new Set();
 
-  for (const { pkg, fileLabel, unsignedOverrideReason } of byDevice.values()) {
+  for (const { pkg, fileLabel, unsignedOverrideReason, derivedOverrides } of byDevice.values()) {
     const pkgBoxMap = new Map((pkg.boxes || []).map((b) => [b.id, b]));
     let boxConflict = false;
     for (const boxId of pkg.boxIds) {
@@ -245,9 +282,7 @@ export async function mergeDevicePackages(packages, options = {}) {
         }
       }
     }
-    if (pkg.statusOverrides && typeof pkg.statusOverrides === 'object') {
-      Object.assign(mergedStatusOverrides, pkg.statusOverrides);
-    }
+    Object.assign(mergedStatusOverrides, derivedOverrides || {});
 
     const keyRotated = (pkg.events || []).some((ev) => ev.type === 'KEY_ROTATED');
     if (keyRotated) {

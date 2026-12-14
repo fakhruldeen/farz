@@ -118,3 +118,24 @@ export function deriveBallotsFromEvents(events) {
   }
   return { ballots, voidedIds, totalAdded, totalVoided };
 }
+
+/**
+ * Derives effective candidate status overrides from STATUS_OVERRIDE events.
+ * @param {Array} events
+ * @returns {Record<string, string>}
+ */
+export function deriveStatusOverridesFromEvents(events) {
+  const overrides = {};
+  for (const ev of events || []) {
+    if (!ev || ev.type !== 'STATUS_OVERRIDE' || !ev.payload) continue;
+    const cid = ev.payload.candidateId;
+    const val = ev.payload.newValue;
+    if (!cid || typeof cid !== 'string') continue;
+    if (!val || val === 'auto') {
+      delete overrides[cid];
+    } else {
+      overrides[cid] = val;
+    }
+  }
+  return overrides;
+}

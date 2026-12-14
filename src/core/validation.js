@@ -3,6 +3,10 @@
  * Treats every imported file as untrusted input.
  */
 
+export const MAX_IMPORT_FILE_BYTES = 50 * 1024 * 1024;
+export const MAX_JSON_DEPTH = 32;
+export const MAX_IMPORT_ARRAY_LENGTH = 200000;
+
 const SAFE_ID_RE = /^[a-zA-Z0-9_-]{1,128}$/;
 const HEX64_RE = /^[0-9a-f]{64}$/;
 const VALID_BALLOT_TYPES = new Set(['valid', 'blank', 'invalid']);
@@ -19,8 +23,86 @@ const VALID_EVENT_TYPES = new Set([
   'RECONCILIATION_OVERRIDE',
   'KEY_ROTATED',
   'UNSIGNED_EXPORT_OVERRIDE',
-  'SCHEMA_V2_OVERRIDE'
+  'SCHEMA_V2_OVERRIDE',
+  'STATUS_OVERRIDE',
+  'CHAIN_HEAD_OVERRIDE'
 ]);
+
+/**
+ * Parses JSON text after enforcing maximum byte size, nesting depth, and array length limits.
+ * @param {string} rawText
+ * @param {{ maxBytes?: number, maxDepth?: number, maxArrayLength?: number }} [opts]
+ * @returns {{ ok: boolean, value?: unknown, error?: string }}
+ */
+export function safeJsonParseWithLimits(rawText, opts = {}) {
+  const maxBytes = opts.maxBytes ?? MAX_IMPORT_FILE_BYTES;
+  const maxDepth = opts.maxDepth ?? MAX_JSON_DEPTH;
+  const maxArrayLength = opts.maxArrayLength ?? MAX_IMPORT_ARRAY_LENGTH;
+
+  if (typeof rawText !== 'string') {
+    return { ok: false, error: 'محتوى الملف غير صالح.' };
+  }
+  const byteLen = new TextEncoder().encode(rawText).length;
+  if (byteLen > maxBytes) {
+    const mb = (maxBytes / (1024 * 1024)).toFixed(1).replace(/\.0$/, '');
+    return { ok: false, error: `حجم الملف يتجاوز الحد الأقصى المسموح به (${mb} ميجابايت).` };
+  }
+
+  // Linear bracket depth scan before JSON.parse to prevent stack exhaustion
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < rawText.length; i++) {
+    const ch = rawText[i];
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === '{' || ch === '[') {
+      depth++;
+      if (depth > maxDepth) {
+        return { ok: false, error: `عمق بنية JSON يتجاوز الحد الأقصى المسموح به (${maxDepth}).` };
+      }
+    } else if (ch === '}' || ch === ']') {
+      depth = Math.max(0, depth - 1);
+    }
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch (_e) {
+    return { ok: false, error: 'تعذر تحليل ملف JSON؛ تأكد من سلامة تنسيق الملف.' };
+  }
+
+  const stack = [parsed];
+  while (stack.length > 0) {
+    const cur = stack.pop();
+    if (Array.isArray(cur)) {
+      if (cur.length > maxArrayLength) {
+        return { ok: false, error: `طول المصفوفة داخل الملف يتجاوز الحد الأقصى المسموح به (${maxArrayLength}).` };
+      }
+      for (let i = 0; i < cur.length; i++) {
+        if (cur[i] && typeof cur[i] === 'object') stack.push(cur[i]);
+      }
+    } else if (cur && typeof cur === 'object') {
+      const vals = Object.values(cur);
+      for (let i = 0; i < vals.length; i++) {
+        if (vals[i] && typeof vals[i] === 'object') stack.push(vals[i]);
+      }
+    }
+  }
+
+  return { ok: true, value: parsed };
+}
 
 export function isValidSafeId(id) {
   return typeof id === 'string' && SAFE_ID_RE.test(id);

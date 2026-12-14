@@ -14,26 +14,43 @@ export {
   getOrCreateSigningKeyPair,
   signPayload,
   verifyPayloadSignature,
-  computeJwkThumbprint
+  computeJwkThumbprint,
+  clearKeyRotationMarker
 } from './crypto.js';
 export {
   GENESIS_HASH,
   computeEventHash,
   appendEvent,
   verifyEventChain,
-  deriveBallotsFromEvents
+  deriveBallotsFromEvents,
+  deriveStatusOverridesFromEvents
 } from './eventLog.js';
 export {
   EXPORT_SCHEMA_VERSION,
   computeSettingsFingerprint,
   buildExportSignaturePayload,
   buildExportPackage,
-  buildDeviceEnrollmentPackage
+  buildDeviceEnrollmentPackage,
+  computeBoxCloseReceipt
 } from './exportPackage.js';
 export {
+  MAX_IMPORT_FILE_BYTES,
+  MAX_JSON_DEPTH,
+  MAX_IMPORT_ARRAY_LENGTH,
   isValidSafeId,
   validateSettings,
-  validateImportedPayload
+  validateImportedPayload,
+  safeJsonParseWithLimits
 } from './validation.js';
 export { mergeDevicePackages } from './merge.js';
 export { evaluateReconciliation } from './reconciliation.js';
+export {
+  FARZ_DB_NAME,
+  FARZ_DB_VERSION,
+  idbAppendEvent,
+  idbSaveStateSnapshot,
+  idbLoadFullState,
+  idbClearAllState,
+  idbMigrateFromState,
+  setSimulatedIdbFailure
+} from './storageDb.js';
