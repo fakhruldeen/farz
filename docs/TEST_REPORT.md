@@ -1,41 +1,49 @@
-# تقرير الاختبارات — تطبيق فرز (Test Report)
+# تقرير الاختبارات والأداء — تطبيق فرز (Test Report)
 
 تاريخ التشغيل: 2026-12-14  
-الفرع: `fix/security-trust-anchor`
+الفرع: `fix/full-hardening` (مبني على `51058cb`)
 
 ## 1. الاختبارات المنفذة والنتائج
 
-### أ. التدقيق الساكن والبناء والتحقق من الأصول الجذرية (Lint, Build & Reproducibility)
+### أ. التدقيق الأمني للاعتماديات، التدقيق الساكن، والبناء
+- `npm audit --audit-level=moderate`: **`found 0 vulnerabilities`**.
 - `npm run lint` (`eslint src tests`): **نجاح (0 أخطاء، 0 تحذيرات)**.
-- `npm run build` (`vite build` + تحديث الأصول الجذرية): **نجاح** — تم بناء `dist/` ونسخ الأصول إلى الجذر مع حزمة Tailwind CSS وخطوط `Cairo` محلياً وتوليد قائمة precache في `sw.js`.
+- `npm run build` (`vite build` + تحديث الأصول الجذرية): **نجاح**.
 - **التحقق من تطابق `farz-app-version`:**
-  - `index.html` (في الجذر): `928e91ec2db0`
-  - `dist/index.html` (من البناء النظيف لنفس الكود): `928e91ec2db0`
-  - **النتيجة:** متطابقان تماماً (`928e91ec2db0 === 928e91ec2db0`).
+  - `index.html` (في الجذر): `a2120ce7c728`
+  - `dist/index.html` (من البناء النظيف لنفس الكود): `a2120ce7c728`
+  - **النتيجة:** متطابقان تماماً (`a2120ce7c728 === a2120ce7c728`).
 
-### ب. اختبارات الوحدة والاختبارات الذهبية والأمنية (Vitest — `npm test` مع `pretest: vite build`)
-- **37/37 اختباراً ناجحاً** عبر 5 ملفات (من `dist/` نظيف):
-  - `tests/buildMeta.test.js` (1 اختبار): التحقق من وجود `<meta name="farz-app-version">` وتطابقه مع تجزئة `CACHE_NAME` في `dist/sw.js`.
-  - `tests/core.test.js` (10 اختبارات): `evaluateBallotValidity`، `computeResultsData` (التعادل، النصاب، كل أنواع الحد الأدنى للأصوات، الاختبار الذهبي)، و`escapeHtml`.
-  - `tests/eventLog.test.js` (7 اختبارات): اختبار Known-Answer (KAT) لتجزئة `sha256Hex('abc')`، توليد `deviceId`، سلسلة الأحداث الملحقة فقط، كشف التلاعب ببايت واحد، وتوقيع ECDSA P-256.
-  - `tests/mergeAndReconcile.test.js` (10 اختبارات): دمج جهازين مسجلين، رفض تعارض `boxId`، استبدال التصدير الأقدم لنفس `deviceId` بعد التأكيد، رصد `KEY_ROTATED`، رفض اختلاف `settingsFingerprint`، رفض التوقيع الفاسد، رفض المخطط غير الصالح، ومطابقة العدد الورقي.
-  - `tests/securityAudit.test.js` (9 اختبارات): رفض الحزم غير الموقّعة (A1)، قبولها فقط بتجاوز صريح، رفض المفاتيح غير المسجلة أو المخالفة للـ `deviceId` (A2)، قبول المفاتيح المسجلة، `EXPORT_SCHEMA_VERSION === 3` وتغير `settingsFingerprint` بتغير السجل، رفض أحداث الصناديق خارج `boxIds` (A3)، تجاهل مطابقة الجهاز المصدّر لصالح مطابقة المنسق (A4)، ورفض `schemaVersion: 2` نهائياً (`v3 only`).
+### ب. اختبارات الوحدة والاختبارات الأمنية والخصائص (Vitest — 46/46)
+- **46/46 اختباراً ناجحاً** عبر 6 ملفات:
+  - `tests/buildMeta.test.js` (1 اختبار): تطابق `farz-app-version` مع `CACHE_NAME` في `dist/sw.js`.
+  - `tests/core.test.js` (10 اختبارات): قواعد صحة الورقة، نتائج الفرز، التعادل، النصاب، والاختبار الذهبي.
+  - `tests/eventLog.test.js` (7 اختبارات): KAT لـ SHA-256، سلسلة الأحداث الملحقة، كشف التلاعب ببايت واحد، وتوقيع ECDSA P-256.
+  - `tests/mergeAndReconcile.test.js` (10 اختبارات): دمج جهازين مسجلين، تضارب `boxId`، استبدال أقدم لنفس الجهاز، `KEY_ROTATED`، اختلاف `settingsFingerprint`، التوقيع الفاسد، والمطابقة الورقية.
+  - `tests/securityAudit.test.js` (9 اختبارات): رفض غير الموقّع (A1)، سجل المفاتيح الموثوقة (A2)، ملكية الصناديق (A3)، تجاهل مطابقة الجهاز (A4)، ورفض `schemaVersion: 2` نهائياً (`v3 only`).
+  - `tests/hardeningAudit.test.js` (9 اختبارات): `STATUS_OVERRIDE` (H1)، التوقيع الكامل للحزمة (H2)، إيصال إغلاق الصندوق (H3)، اكتمال `settingsFingerprint` (M3)، حدود الحجم والعمق (M4)، رفض اختلاف `appVersion`، تحييد XSS، واختبار الخصائص لإعادة تشغيل تسلسل أحداث عشوائي.
 
-### ج. اختبارات الطرف إلى الطرف وإمكانية الوصول (Playwright + axe-core — `npm run test:e2e`)
+### ج. اختبارات الطرف إلى الطرف وإمكانية الوصول (Playwright + axe-core)
 - **نجاح كامل (`ALL E2E & AXE-CORE CHECKS PASSED!`)**:
-  - نافذة القبول القانوني عند أول زيارة، فتح نافذة السياسات، والتحقق من توجيه زر الرفض إلى `https://fakhr.me`.
-  - المسار الكامل (Setup ← Tally ← Keyboard ← Reconciliation ← Approve ← Report) مع التحقق من وجود بطاقات الفرز وأزرار الاعتماد في نطاق الشاشة الأول (`above the fold`)، وظهور الصندوق النشط في العمود الأيسر عند تعدد الصناديق.
-  - وضع Offline بعد الزيارة الأولى (`context.setOffline(true)`) مع **0 طلبات شبكية خارجية**.
-  - تسجيل جهازين (تصدير واستيراد ملفات تعريف المفاتيح)، الفرز والتصدير، رفض نسخة متلاعب بها من ملف التصدير، دمج الملفين السليمين على جهاز المنسق، حظر الاعتماد حتى إدخال المنسق للعدد الورقي للصندوقين، ثم الاعتماد النهائي.
-  - التحقق من زر البيانات التجريبية (10 مرشحين، 10 صناديق، 560 ورقة، و560 حدثاً).
+  - نافذة القبول القانوني وزر الرفض (`https://fakhr.me`).
+  - المسار الكامل (Setup ← Tally ← Keyboard ← Reconciliation ← Approve ← Report) + وضع Offline (`0` طلبات خارجية).
+  - تسجيل جهازين ← تصدير ← رفض 5 نسخ متلاعب بها (`ballot`, `statusOverrides`, `reconciliation`, `committee`, `settingsDate`) ← الدمج على المنسق ← إدخال المطابقة الورقية على المنسق والاعتماد.
+  - التحقق من عدم وجود زر البيانات التجريبية في نسخة الإنتاج، وتحييد XSS (`<img src=x onerror=...>` كـ نص)، وحظر تسجيل الأوراق عند محاكاة فشل IndexedDB (`__FARZ_SIMULATE_IDB_FAIL__`).
+- **`axe-core`:** `0` انتهاكات حرجة (`critical`)، `0` انتهاكات خطيرة (`serious`)، و`0` انتهاكات تباين لوني في جميع المراحل (`legalConsent`, `setup`, `tally`, `results`).
 
-#### نتائج `axe-core`
-- `legalConsent`: `total=0, critical=0, serious=0, color-contrast-nodes=0`
-- `setup`: `total=0, critical=0, serious=0, color-contrast-nodes=0`
-- `tally`: `total=0, critical=0, serious=0, color-contrast-nodes=0`
-- `results`: `total=0, critical=0, serious=0, color-contrast-nodes=0`
+## 2. اختبارات الحجم والأداء (Scale Benchmarks)
 
-## 2. ما لم يُختبر في بيئة الاختبار الآلي (Not tested in CI)
-- **الأجهزة الفعلية المنفصلة ونقل الملفات الحقيقي** عبر USB أو شبكة Wi-Fi محلية.
-- **الطباعة الفعلية على طابعة ورقية A4** (تم التحقق من بناء HTML للمحضر ومعاينته برمجياً فقط).
-- **تثبيت التطبيق كـ PWA على هواتف iOS و Android**.
+### أ. معالجة التشفير والدمج والتصدير (Node / WebCrypto)
+| عدد الأوراق | زمن التوليد والتجزئة (`SHA-256`) | حجم ملف JSON المُصدّر | زمن الدمج والتحقق الكامل (`verifyEventChain` + `ECDSA`) | النتيجة |
+|---:|---:|---:|---:|---|
+| **10,000** | 224 ms | 3.81 MB | 264 ms | `ok=true` |
+| **50,000** | 1,000 ms | 19.19 MB | 1,152 ms | `ok=true` |
+| **100,000** | 1,973 ms | 38.40 MB | 2,350 ms | `ok=true` |
+
+### ب. تخزين IndexedDB الفعلي في المتصفح (Chromium Playwright)
+- **50,000 حدث** كُتبت في `farz_app_db_v1`، وأُعيد تحميل الصفحة، وتأكدت قراءة **50,000 حدث** دون تجاوز حدود المتصفح في **781 ms**.
+
+## 3. ما لم يُختبر في بيئة الاختبار الآلي (Not tested in CI)
+- الأجهزة الفعلية المنفصلة ونقل الملفات الحقيقي عبر USB أو شبكة Wi-Fi محلية.
+- الطباعة الفعلية على طابعة ورقية A4.
+- تثبيت التطبيق كـ PWA على هواتف iOS و Android.
