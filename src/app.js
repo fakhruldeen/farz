@@ -4875,7 +4875,18 @@
 
     function openResetWordConfirmModal() {
       const input = document.getElementById('resetConfirmWordInput');
-      if (input) input.value = '';
+      if (input) {
+        input.value = '';
+        if (!input.dataset.enterBound) {
+          input.dataset.enterBound = '1';
+          input.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              executeResetAll();
+            }
+          });
+        }
+      }
       validateResetConfirmWord();
       const modal = document.getElementById('resetWordConfirmModal');
       if (modal) modal.classList.remove('hidden');
