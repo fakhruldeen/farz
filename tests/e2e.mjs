@@ -293,6 +293,8 @@ async function main() {
         p.click('#dataActionPrimaryBtn')
       ]);
       const outPath = path.join(tmpDir, `dev_${boxId}.json`);
+      const suggested = download.suggestedFilename();
+      assert.ok(suggested.includes('full_export') && /\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}/.test(suggested), `Export filename should include election title, timestamp, and full_export, got: ${suggested}`);
       await download.saveAs(outPath);
       exportPaths.push(outPath);
       await ctx.close();

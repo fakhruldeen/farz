@@ -67,6 +67,20 @@
       return v && v !== '__FARZ_APP_VERSION__' ? v : 'dev';
     }
 
+    function buildExportFilename(typeSlug, ext, suffix = '') {
+      const rawTitle = (state.settings?.title || 'الانتخابات').trim() || 'الانتخابات';
+      const safeTitle = rawTitle
+        .replace(/[\\/:*?"<>|]+/g, '-')
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '') || 'الانتخابات';
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const ts = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
+      const tail = suffix ? `_${suffix}` : '';
+      return `${safeTitle}_${ts}_${typeSlug}${tail}.${ext}`;
+    }
+
     function enqueueAuditEvent(type, boxId, payload) {
       eventWriteQueue = eventWriteQueue.then(async () => {
         if (storageWriteBlocked) {
@@ -650,7 +664,7 @@
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `farz-key-backup-${DEVICE_ID.slice(0, 8)}.json`;
+          a.download = buildExportFilename('key_backup', 'json', DEVICE_ID.slice(0, 8));
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
@@ -706,7 +720,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `farz-device-key-${DEVICE_ID.slice(0, 8)}.json`;
+        a.download = buildExportFilename('device_enrollment', 'json', DEVICE_ID.slice(0, 8));
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -3958,7 +3972,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'محضر-فرز-الانتخابات.html';
+      a.download = buildExportFilename('official_minutes_html', 'html');
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -4186,7 +4200,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `نتيجة-فرز-${(s.title || 'الانتخابات').replace(/\s+/g, '-')}.csv`;
+      a.download = buildExportFilename('results_csv', 'csv');
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -4260,7 +4274,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `farz-export-${DEVICE_ID.slice(0, 8)}-${getTodayDateString()}.json`;
+      a.download = buildExportFilename('full_export', 'json', DEVICE_ID.slice(0, 8));
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
