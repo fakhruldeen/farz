@@ -33,14 +33,19 @@ PART 1: ENGLISH TEXT
    Software. Any modified version must clearly indicate that it has been
    modified from the original Software.
 
-4. Disclaimer of Warranty and Limitation of Liability:
-   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-   FITNESS FOR A PARTICULAR PURPOSE, ACCURACY, AND NON-INFRINGEMENT. IN NO EVENT
-   SHALL THE AUTHOR OR COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR
-   OTHER LIABILITY—WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE—ARISING
-   FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-   DEALINGS IN THE SOFTWARE.
+4. Disclaimer of Warranty, Sole User Risk, and Absolute Exclusion of Liability:
+   THE SOFTWARE AND ITS SOURCE CODE ARE PROVIDED "AS IS", "WITH ALL FAULTS",
+   WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+   TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE,
+   MATHEMATICAL ACCURACY, RELIABILITY, AND NON-INFRINGEMENT. USE OF THE SOFTWARE
+   IS STRICTLY AT THE USER'S SOLE RISK. THE USER AND OPERATING COMMITTEE ARE
+   SOLELY RESPONSIBLE FOR INDEPENDENTLY VERIFYING ALL COUNTS, CALCULATIONS,
+   AND RESULTS AGAINST PHYSICAL PAPER BALLOTS. IN NO EVENT AND AT NO TIME SHALL
+   THE AUTHOR, COPYRIGHT HOLDER, OR THE SOFTWARE CODE ITSELF BE LIABLE FOR ANY
+   CLAIM, ELECTION DISPUTE, RECOUNT, DATA LOSS, OR DAMAGES—WHETHER IN CONTRACT,
+   TORT, NEGLIGENCE, STRICT LIABILITY, OR OTHERWISE—ARISING FROM OR IN
+   CONNECTION WITH THE SOFTWARE OR ITS USE, AND THE USER AGREES TO HOLD THE
+   AUTHOR HARMLESS FROM ANY SUCH CLAIMS.
 
 5. Commercial Licensing Inquiries:
    For commercial licensing requests, please contact the copyright holder via:
@@ -72,14 +77,17 @@ PART 1: ENGLISH TEXT
    الرخصة في جميع النسخ أو الأجزاء الجوهرية من البرنامج. كما يجب أن توضح أي
    نسخة معدّلة بشكل صريح أنها نسخة معدّلة عن البرنامج الأصلي.
 
-٤. إخلاء المسؤولية وحدود الضمان:
-   يُقدَّم البرنامج «كما هو» (AS IS) دون أي ضمانات من أي نوع، سواء كانت صريحة
-   أو ضمنية، بما في ذلك — على سبيل المثال لا الحصر — الضمانات الضمنية المتعلقة
-   بالصلاحية لغرض معين أو الدقة أو عدم التعدي على حقوق الغير. ولا يتحمل
-   المؤلف أو مالك حقوق النشر في أي حال من الأحوال أي مسؤولية قانونية أو
-   تعويضية عن أي أضرار أو مطالبات أو خسائر — سواء بموجب مسؤولية عقدية أو
-   تقصيرية أو غيرها — تنشأ عن استخدام البرنامج أو عدم القدرة على استخدامه أو
-   تتعلق به.
+٤. إخلاء المسؤولية المطلق ومسؤولية المستخدم الكاملة:
+   يُقدَّم البرنامج وكوده البرمجي «كما هو» (AS IS) دون أي ضمانات من أي نوع،
+   سواء كانت صريحة أو ضمنية، بما في ذلك — على سبيل المثال لا الحصر — الضمانات
+   المتعلقة بالصلاحية لغرض معين أو الدقة الحسابية أو عدم التعدي على حقوق الغير.
+   ويتم استخدام البرنامج على مسؤولية المستخدم وحده دون غيره، ويلتزم المستخدم
+   واللجنة المُشغّلة بالتحقق المستقل واليدوي من صحة جميع النتائج والأرقام
+   ومطابقتها مع الأوراق الفعلية بأنفسهم قبل الاعتماد. ولا يتحمل المؤلف أو
+   مالك حقوق النشر أو الكود البرمجي نفسه في أي وقت وتحت أي ظرف أي مسؤولية
+   قانونية أو مدنية أو جنائية أو تعويضية عن أي أضرار أو نزاعات انتخابية أو
+   مطالبات أو خسائر تنشأ عن استخدام البرنامج أو الاعتماد على مخرجاته، ويُبرئ
+   المستخدم ذمة المؤلف من أي مطالبات من هذا القبيل.
 
 ٥. طلبات التراخيص التجارية:
    للحصول على ترخيص تجاري أو استثناء مكتوب، يُرجى التواصل مع مالك حقوق
