@@ -99,5 +99,23 @@
 
 ## 8. حالة التنفيذ بعد المرحلة B (Post-Phase B Status)
 
-- تم تنفيذ جميع الخطوات **B0–B14** على الفرع `fix/phase0-audit-and-merge`.
-- جميع اختبارات `eslint` و `vite build` و `vitest` (24/24) و `Playwright E2E + axe-core` (0 انتهاكات حرجة) ناجحة. التفاصيل في [TEST_REPORT.md](file:///home/mohamed/Desktop/Work/farz/docs/TEST_REPORT.md) والقرارات المعمارية في `docs/adr/`.
+- تم تنفيذ جميع الخطوات **B0–B14** على الفرع `fix/phase0-audit-and-merge` (ودمجت في `origin/main` عند `03c4527`).
+- جميع اختبارات `eslint` و `vite build` و `vitest` و `Playwright E2E + axe-core` ناجحة. التفاصيل في [TEST_REPORT.md](file:///home/mohamed/Desktop/Work/farz/docs/TEST_REPORT.md) والقرارات المعمارية في `docs/adr/`.
+
+---
+
+## 9. التحقق من الفجوات مع النسخة الحية (G1–G5 Gap Closure Plan)
+
+| الفجوة | الحالة عند الفحص | التغيير المطلوب | اختبار القبول | خطة التراجع |
+|---|---|---|---|---|
+| **G1** دمج الأجهزة | منفذة ومطابقة للحي (`🔀 دمج ملفات الأجهزة`) | لا تغيير وظيفي | `mergeAndReconcile.test.js` + `e2e.mjs` | `git revert` |
+| **G2** مطابقة الصناديق | منفذة ومطابقة للحي (`بانتظار المطابقة` / `معتمد ✓`) | لا تغيير وظيفي | `mergeAndReconcile.test.js` + `e2e.mjs` | `git revert` |
+| **G3** بصمة SHA-256 | منفذة ومطابقة للحي (لا يوجد MD5) | إضافة اختبار Known-Answer (KAT) لـ `sha256Hex` | `eventLog.test.js` (KAT) | `git revert` |
+| **G4** معرّف البناء `farz-app-version` | منفذ ومطابق للحي (`ee882a4b17ca`) | إضافة اختبار يطابق `<meta name="farz-app-version">` مع تجزئة `sw.js` | `buildMeta.test.js` | `git revert` |
+| **G5** العناصر النائبة (`href="#"` و`(لاحقاً)`) | **مؤكد في الحي والمستودع** | إخفاء روابط ZIP حتى توليد `blob:`/`data:`، واستبدال «(لاحقاً)» | `e2e.mjs` (فحص عدم وجود أي عنصر مرئي بـ `href="#"`) | `git revert` |
+
+### مراجعة ذاتية للخطة (Step 3 Review)
+- لا توجد أي اعتمادية شبكية مضافة.
+- لا يوجد استبدال صامت للحالة عند الاستيراد/الدمج.
+- كل بند مرتبط باختبار قبول آلي في Vitest أو Playwright.
+- **يحتاج قرار (Needs decision)**: لا توجد بنود معلقة حالياً (حُسمت F14 ودمج نفس الجهاز في القسم 6).
