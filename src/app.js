@@ -4007,6 +4007,16 @@
       if (modal) modal.classList.add('hidden');
     }
 
+    function openLicenseModal() {
+      const modal = document.getElementById('licenseModal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeLicenseModal() {
+      const modal = document.getElementById('licenseModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
     // =========================================================
     // اختصارات لوحة المفاتيح
     // =========================================================
@@ -4014,7 +4024,7 @@
       const modalIds = [
         'bulkModal', 'editCandidateModal', 'printPreviewModal', 'dataActionModal',
         'confirmModal', 'pauseTallyModal', 'reopenTallyModal', 'resetWordConfirmModal',
-        'helpGuideModal', 'aboutFarzModal', 'installPwaModal', 'zipPackageModal'
+        'helpGuideModal', 'aboutFarzModal', 'licenseModal', 'installPwaModal', 'zipPackageModal'
       ];
       for (const id of modalIds) {
         const el = document.getElementById(id);
@@ -4060,6 +4070,7 @@
         closeResetWordConfirmModal();
         closeHelpModal();
         closeAboutModal();
+        closeLicenseModal();
         closeInstallPwaModal();
         closeZipPackageModal();
         return;
@@ -4751,6 +4762,7 @@ self.addEventListener('fetch', (event) => {
       closeEditModal,
       closeHelpModal,
       closeInstallPwaModal,
+      closeLicenseModal,
       closePauseTallyModal,
       closePrintPreviewModal,
       closeReopenTallyModal,
@@ -4793,6 +4805,7 @@ self.addEventListener('fetch', (event) => {
       openEditModal,
       openHelpModal,
       openInstallPwaModal,
+      openLicenseModal,
       openPrintPreviewModal,
       openReopenTallyModal,
       printOfficialReportNow,
