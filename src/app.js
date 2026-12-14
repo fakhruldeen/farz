@@ -312,7 +312,10 @@
     // =========================================================
     const VOTING_RULE_SETTING_KEYS = new Set([
       'winnersCount', 'ballotChoicesMode', 'minChoices', 'maxChoices', 'exactChoices',
-      'quorumEnabled', 'quorumMinAttendees', 'minVotesType', 'minVotesValue'
+      'quorumEnabled', 'quorumMinAttendees', 'minVotesType', 'minVotesValue',
+      'electionDurationMode', 'electionStartDate', 'electionEndDate',
+      'tallyDate', 'tallyStartTime', 'tallyEndAuto', 'tallyEndDate', 'tallyEndTime',
+      'boxMode'
     ]);
 
     function isTallyInProgressOrDone() {
@@ -394,6 +397,11 @@
     }
 
     function setElectionDurationMode(mode) {
+      if (!guardBeforeTallyLock()) {
+        renderSetupStage();
+        applyFinalApprovalLock();
+        return;
+      }
       state.settings.electionDurationMode = mode;
       saveState();
       applyElectionDurationModeUi(mode);
@@ -405,12 +413,22 @@
     }
 
     function toggleTallyEndAuto(isAuto) {
+      if (!guardBeforeTallyLock()) {
+        renderSetupStage();
+        applyFinalApprovalLock();
+        return;
+      }
       state.settings.tallyEndAuto = isAuto;
       saveState();
       applyTallyEndAutoUi(isAuto);
     }
 
     function setBoxMode(mode) {
+      if (!guardBeforeTallyLock()) {
+        renderSetupStage();
+        applyFinalApprovalLock();
+        return;
+      }
       state.settings.boxMode = mode;
       if (mode === 'multiple' && state.boxes.length === 0) {
         state.boxes = [{ id: generateId('box'), name: 'صندوق 1', capacity: 0 }];
@@ -421,6 +439,7 @@
     }
 
     function addBox() {
+      if (!guardBeforeTallyLock()) return;
       const nameInput = document.getElementById('newBoxNameInput');
       const capInput = document.getElementById('newBoxCapacityInput');
       const name = nameInput.value.trim() || `صندوق ${state.boxes.length + 1}`;
@@ -436,6 +455,7 @@
     }
 
     function generateQuickBoxes() {
+      if (!guardBeforeTallyLock()) return;
       const count = Math.min(50, Math.max(1, parseInt(document.getElementById('quickBoxCountInput').value, 10) || 2));
       const cap = Math.max(0, parseInt(document.getElementById('quickBoxCapInput').value, 10) || 0);
       state.boxes = [];
@@ -449,6 +469,7 @@
     }
 
     function removeBox(boxId) {
+      if (!guardBeforeTallyLock()) return;
       if (state.boxes.length <= 1) {
         showToast('يجب وجود صندوق واحد على الأقل.', 'warning');
         return;
@@ -462,6 +483,7 @@
     }
 
     function moveBox(index, dir) {
+      if (!guardBeforeTallyLock()) return;
       const target = index + dir;
       if (target < 0 || target >= state.boxes.length) return;
       const temp = state.boxes[index];
@@ -2063,6 +2085,38 @@
       }
       const candBadge = document.getElementById('candidatesLockedBadge');
       if (candBadge) candBadge.classList.toggle('hidden', !tallyLocked);
+
+      // قفل تواريخ ومواعيد الانتخابات والفرز بمجرد البدء في عملية الفرز
+      const scheduleCard = document.getElementById('scheduleCard');
+      if (scheduleCard) {
+        const isLocked = locked || tallyLocked;
+        scheduleCard.querySelectorAll('input, select, textarea').forEach((el) => {
+          el.disabled = isLocked;
+          el.style.opacity = isLocked ? '0.6' : '';
+          el.style.cursor = isLocked ? 'not-allowed' : '';
+        });
+      }
+      const scheduleBadge = document.getElementById('scheduleLockedBadge');
+      if (scheduleBadge) scheduleBadge.classList.toggle('hidden', !tallyLocked);
+
+      // قفل صناديق الاقتراع بالكامل بمجرد البدء في عملية الفرز
+      const boxesCard = document.getElementById('boxesCard');
+      if (boxesCard) {
+        const isLocked = locked || tallyLocked;
+        boxesCard.querySelectorAll('input, select, textarea').forEach((el) => {
+          el.disabled = isLocked;
+          el.style.opacity = isLocked ? '0.6' : '';
+          el.style.cursor = isLocked ? 'not-allowed' : '';
+        });
+        boxesCard.querySelectorAll('button').forEach((btn) => {
+          btn.disabled = isLocked;
+          btn.style.opacity = isLocked ? '0.45' : '';
+          btn.style.pointerEvents = isLocked ? 'none' : '';
+          btn.style.cursor = isLocked ? 'not-allowed' : '';
+        });
+      }
+      const boxesBadge = document.getElementById('boxesLockedBadge');
+      if (boxesBadge) boxesBadge.classList.toggle('hidden', !tallyLocked);
     }
 
     function computePerBoxCandidateVotes() {

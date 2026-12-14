@@ -230,10 +230,11 @@
           </div>
 
           <!-- بطاقة 2: تواريخ ومواعيد الانتخابات والفرز -->
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-            <h3 class="text-base font-black text-civic-900 border-b border-slate-100 pb-3 flex items-center gap-2">
+          <div id="scheduleCard" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <h3 class="text-base font-black text-civic-900 border-b border-slate-100 pb-3 flex flex-wrap items-center gap-2">
               <span>🗓️</span>
               <span>تواريخ ومواعيد الانتخابات والفرز</span>
+              <span id="scheduleLockedBadge" class="hidden mr-auto px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-extrabold">🔒 مقفل بعد بدء الفرز</span>
             </h3>
 
             <div class="space-y-3">
@@ -290,10 +291,11 @@
           </div>
 
           <!-- بطاقة 3: صناديق الاقتراع -->
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-            <h3 class="text-base font-black text-civic-900 border-b border-slate-100 pb-3 flex items-center gap-2">
+          <div id="boxesCard" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <h3 class="text-base font-black text-civic-900 border-b border-slate-100 pb-3 flex flex-wrap items-center gap-2">
               <span>🗳️</span>
               <span>صناديق الاقتراع</span>
+              <span id="boxesLockedBadge" class="hidden mr-auto px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-extrabold">🔒 مقفل بعد بدء الفرز</span>
             </h3>
 
             <div class="flex flex-wrap items-center gap-4">

@@ -130,7 +130,12 @@ async function main() {
     const setupCandText = await page.textContent('#candidatesListContainer');
     assert.ok(setupCandText.includes('أحمد علي') && setupCandText.includes('سارة حسن'), 'Candidates must remain visible in Setup during tally');
     assert.equal(await page.isVisible('#votingRulesLockedBadge'), true, 'Locked badge should be visible in Setup');
+    assert.equal(await page.isVisible('#scheduleLockedBadge'), true, 'Schedule locked badge should be visible in Setup');
+    assert.equal(await page.isVisible('#boxesLockedBadge'), true, 'Boxes locked badge should be visible in Setup');
     assert.equal(await page.isDisabled('#winnersCountInput'), true, 'Voting rules should be disabled in Setup');
+    assert.equal(await page.isDisabled('#electionStartDateInput'), true, 'Election dates should be disabled in Setup');
+    assert.equal(await page.isDisabled('#tallyDateInput'), true, 'Tally date should be disabled in Setup');
+    assert.equal(await page.isDisabled('input[name="boxMode"][value="multiple"]'), true, 'Box mode should be disabled in Setup');
     await page.click('#nav-tally');
     await page.waitForSelector('#stage-tally:not(.hidden)');
 
