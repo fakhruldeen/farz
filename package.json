@@ -1,0 +1,40 @@
+{
+  "name": "farz",
+  "version": "1.0.0",
+  "description": "1. index.html : الواجهة والمنطق البرمجي الكامل للتطبيق. 2. manifest.json : ملف تعريف التطبيق التقدمي (PWA Manifest) والأيقونات. 3. sw.js : ملف Service Worker لتخزين الملفات والعمل بدون إنترنت (Offline).",
+  "main": "sw.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:e2e": "node tests/e2e.mjs",
+    "lint": "eslint src tests"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fakhruldeen/farz.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/fakhruldeen/farz/issues"
+  },
+  "homepage": "https://github.com/fakhruldeen/farz#readme",
+  "devDependencies": {
+    "@fontsource/cairo": "^5.3.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "axe-core": "^4.14.1",
+    "eslint": "^10.17.0",
+    "playwright-core": "^1.66.0",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
+  }
+}
