@@ -120,3 +120,14 @@
 - كل بند مرتبط باختبار قبول آلي في Vitest أو Playwright.
 - **قرارات معتمدة (Resolved Decisions — إضافية)**:
   - **فقدان مفتاح التوقيع في IndexedDB ([ADR 0004](file:///home/mohamed/Desktop/Work/farz/docs/adr/0004-signing-key-loss.md))**: تم اعتماد وتنفيذ **الخيار 1** (إعادة توليد مفتاح جديد مع تسجيل حدث `KEY_ROTATED` وتنبيه ظاهر عند التصدير والدمج).
+  - **سجل مفاتيح الأجهزة الموثوقة ورفض غير الموقّع ومطابقة المنسق**: موثقة في [ADR 0005](file:///home/mohamed/Desktop/Work/farz/docs/adr/0005-device-key-registry.md)، [ADR 0006](file:///home/mohamed/Desktop/Work/farz/docs/adr/0006-unsigned-export-policy.md)، و[ADR 0007](file:///home/mohamed/Desktop/Work/farz/docs/adr/0007-coordinator-reconciliation.md).
+
+## Next (خارج نطاق هذه المهمة — للمراحل القادمة)
+- طباعة رأس سلسلة الأحداث (`chainHead`) على الورق عند إغلاق كل صندوق (بند المراجعة 5).
+- التوقيع متعدد الأطراف على المحضر النهائي (بند المراجعة 6).
+- مصدر وقت موثوق (Trusted time source).
+- تدقيق أمني خارجي مستقل (Independent external security audit).
+
+## Needs decision (قرارات مطلوبة من المستخدم)
+1. **آلية تسجيل مفاتيح الأجهزة عملياً:** هل تفضّل الاستمرار بنقل ملفات التعريف (`JSON`) عبر USB/شبكة محلية، أم إضافة مسح رمز الاستجابة السريعة (`QR`) لتسريع تسجيل الأجهزة قبل الفرز؟
+2. **تجاوز الحزم القديمة (`schemaVersion: 2`):** هل يُبقى على خيار التجاوز الصريح المسبب لملفات `v2` أم يُمنع نهائياً بعد ترقية كافة الأجهزة إلى `v3`؟
