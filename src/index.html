@@ -109,17 +109,15 @@
           <button type="button" onclick="downloadFullAppZip()" class="lg:hidden px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold">
             📦 تحميل ZIP
           </button>
-          <button type="button" onclick="exportBackupJson()" class="lg:hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+          <button type="button" onclick="openDataActionModal('export')" class="lg:hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
             📤 تصدير JSON
           </button>
-          <label class="lg:hidden px-3 py-2 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 border border-civic-200 text-xs font-extrabold cursor-pointer">
+          <button type="button" onclick="openDataActionModal('merge')" class="lg:hidden px-3 py-2 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 border border-civic-200 text-xs font-extrabold">
             🔀 دمج ملفات
-            <input type="file" accept=".json,application/json" multiple onchange="handleCoordinatorMergeFiles(event)" class="hidden">
-          </label>
-          <label class="lg:hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+          </button>
+          <button type="button" onclick="openDataActionModal('restore')" class="lg:hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
             📥 استعادة نسخة
-            <input type="file" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden">
-          </label>
+          </button>
           <button type="button" onclick="confirmResetAll()" class="lg:hidden px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold">
             🗑️ تصفير
           </button>
@@ -838,19 +836,17 @@
 
       <!-- يسار الفوتر: أزرار التصدير والاستيراد والتصفير -->
       <div class="flex flex-wrap items-center justify-center gap-2 shrink-0">
-        <button type="button" onclick="exportBackupJson()" title="تصدير كافة البيانات إلى ملف JSON" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-extrabold transition">
+        <button type="button" onclick="openDataActionModal('export')" title="تصدير كافة البيانات إلى ملف JSON" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-extrabold transition">
           📤 تصدير
         </button>
 
-        <label title="دمج ملفات الصناديق من عدة أجهزة (جهاز المنسق)" class="px-3 py-2 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 border border-civic-200 text-xs font-extrabold transition cursor-pointer">
+        <button type="button" onclick="openDataActionModal('merge')" title="دمج ملفات الصناديق من عدة أجهزة (جهاز المنسق)" class="px-3 py-2 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 border border-civic-200 text-xs font-extrabold transition">
           🔀 دمج ملفات الأجهزة
-          <input type="file" id="mergeDevicesInput" accept=".json,application/json" multiple onchange="handleCoordinatorMergeFiles(event)" class="hidden">
-        </label>
+        </button>
 
-        <label title="استعادة نسخة احتياطية كاملة (تستبدل البيانات الحالية بعد التأكيد)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-extrabold transition cursor-pointer">
+        <button type="button" onclick="openDataActionModal('restore')" title="استعادة نسخة احتياطية كاملة (تستبدل البيانات الحالية بعد التأكيد)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-extrabold transition">
           📥 استعادة نسخة
-          <input type="file" id="importJsonInput" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden">
-        </label>
+        </button>
 
         <button type="button" onclick="confirmResetAll()" title="تصفير البيانات وبدء انتخابات جديدة" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold transition">
           🗑️ تصفير
@@ -932,6 +928,33 @@
       </div>
       <div id="printPreviewBody" class="flex-1 overflow-hidden border border-slate-300 rounded-xl bg-slate-200">
         <iframe id="printPreviewFrame" class="w-full h-full border-0" title="معاينة محضر الفرز الرسمي"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. نافذة عمليات البيانات (تصدير / دمج / استعادة) -->
+  <div id="dataActionModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeDataActionModal()">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="dataActionModalTitle" class="text-lg font-black text-slate-900">إدارة البيانات</h3>
+        <button type="button" onclick="closeDataActionModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
+      </div>
+      <p id="dataActionModalDesc" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
+      <div id="dataActionMetaInfo" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 font-semibold"></div>
+
+      <div id="dataDropzoneWrap" class="hidden space-y-2">
+        <label id="dataDropzone" for="dataDropzoneInput" class="block p-6 rounded-2xl border-2 border-dashed border-civic-200 bg-civic-50 hover:bg-civic-100 text-center cursor-pointer transition space-y-1.5">
+          <div class="text-2xl">📂</div>
+          <div id="dataDropzoneTitle" class="text-xs sm:text-sm font-black text-civic-900">اسحب الملفات وأفلتها هنا، أو اضغط لاختيار ملف JSON</div>
+          <div id="dataDropzoneHint" class="text-[11px] text-slate-600">يدعم ملفات JSON المُصدّرة من تطبيق فرز فقط</div>
+          <input type="file" id="dataDropzoneInput" accept=".json,application/json" class="sr-only" aria-label="اختيار ملف JSON">
+        </label>
+        <div id="dataSelectedFilesInfo" class="hidden text-xs font-bold text-civic-900 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5"></div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeDataActionModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
+        <button type="button" id="dataActionPrimaryBtn" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">تنفيذ</button>
       </div>
     </div>
   </div>

@@ -201,9 +201,11 @@ async function main() {
       await p.keyboard.press(idx === '0' ? '1' : '2');
       await p.keyboard.press('Enter');
 
+      await p.click('footer button[onclick="openDataActionModal(\'export\')"]');
+      await p.waitForSelector('#dataActionModal:not(.hidden)');
       const [download] = await Promise.all([
         p.waitForEvent('download'),
-        p.click('footer button[onclick="exportBackupJson()"]')
+        p.click('#dataActionPrimaryBtn')
       ]);
       const outPath = path.join(tmpDir, `dev_${boxId}.json`);
       await download.saveAs(outPath);
@@ -211,11 +213,14 @@ async function main() {
       await ctx.close();
     }
 
-    // Coordinator context merges both exported files
+    // Coordinator context merges both exported files via merge modal dropzone
     const coordCtx = await browser.newContext();
     const coordPage = await coordCtx.newPage();
     await coordPage.goto(url, { waitUntil: 'networkidle' });
-    await coordPage.setInputFiles('#mergeDevicesInput', exportPaths);
+    await coordPage.click('footer button[onclick="openDataActionModal(\'merge\')"]');
+    await coordPage.waitForSelector('#dataActionModal:not(.hidden)');
+    await coordPage.setInputFiles('#dataDropzoneInput', exportPaths);
+    await coordPage.click('#dataActionPrimaryBtn');
     await coordPage.waitForSelector('#mergeSourcesCard:not(.hidden)');
     const mergeBadge = await coordPage.textContent('#mergeSourcesBadge');
     assert.equal(mergeBadge.trim(), '2 جهاز', 'Coordinator should merge 2 device exports');

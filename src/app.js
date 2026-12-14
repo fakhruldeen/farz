@@ -3626,8 +3626,136 @@
       }
     }
 
-    async function handleCoordinatorMergeFiles(event) {
-      const files = Array.from((event.target && event.target.files) || []);
+    let pendingDataFiles = [];
+    let currentDataActionMode = '';
+
+    function updateSelectedFilesDisplay() {
+      const infoEl = document.getElementById('dataSelectedFilesInfo');
+      if (!infoEl) return;
+      if (pendingDataFiles.length === 0) {
+        infoEl.classList.add('hidden');
+        infoEl.textContent = '';
+      } else {
+        infoEl.classList.remove('hidden');
+        infoEl.textContent = `الملفات المختارة (${pendingDataFiles.length}): ${pendingDataFiles.map((f) => f.name).join('، ')}`;
+      }
+    }
+
+    function openDataActionModal(mode) {
+      currentDataActionMode = mode;
+      pendingDataFiles = [];
+      const modal = document.getElementById('dataActionModal');
+      const titleEl = document.getElementById('dataActionModalTitle');
+      const descEl = document.getElementById('dataActionModalDesc');
+      const metaEl = document.getElementById('dataActionMetaInfo');
+      const dropWrap = document.getElementById('dataDropzoneWrap');
+      const dropInput = document.getElementById('dataDropzoneInput');
+      const dropTitle = document.getElementById('dataDropzoneTitle');
+      const dropHint = document.getElementById('dataDropzoneHint');
+      const primaryBtn = document.getElementById('dataActionPrimaryBtn');
+      if (!modal || !titleEl || !descEl || !primaryBtn) return;
+
+      if (dropInput) dropInput.value = '';
+      updateSelectedFilesDisplay();
+
+      if (mode === 'export') {
+        titleEl.textContent = '📤 تصدير بيانات الجهاز (JSON)';
+        descEl.textContent = 'يُصدر هذا الخيار ملف JSON يحتوي على الصناديق والأوراق وسجل الأحداث المتسلسل (SHA-256)، ويُوقَّع رقمياً بمفتاح الجهاز (ECDSA P-256) لنقله عبر USB أو الشبكة المحلية إلى جهاز المنسق أو لحفظه كنسخة احتياطية.';
+        if (metaEl) {
+          metaEl.classList.remove('hidden');
+          metaEl.textContent = `معرّف الجهاز: ${DEVICE_ID.slice(0, 8)}... | الصناديق: ${(state.boxes || []).length} | الأوراق: ${(state.ballots || []).length} | الأحداث: ${(state.events || []).length}`;
+        }
+        if (dropWrap) dropWrap.classList.add('hidden');
+        primaryBtn.textContent = '📤 تنزيل ملف التصدير';
+        primaryBtn.className = 'px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-extrabold';
+        primaryBtn.onclick = async () => {
+          closeDataActionModal();
+          await exportBackupJson();
+        };
+      } else if (mode === 'merge') {
+        titleEl.textContent = '🔀 دمج ملفات الأجهزة (جهاز المنسق)';
+        descEl.textContent = 'ارفع ملفات التصدير (JSON) القادمة من عدة أجهزة عدّ؛ يتحقق التطبيق من تطابق الإعدادات وسلامة التوقيعات الرقمية وسلاسل الأحداث، ويرفض أي تعارض في أرقام الصناديق قبل حساب النتيجة المجمّعة.';
+        if (metaEl) metaEl.classList.add('hidden');
+        if (dropWrap) dropWrap.classList.remove('hidden');
+        if (dropInput) dropInput.multiple = true;
+        if (dropTitle) dropTitle.textContent = 'اسحب ملفات الأجهزة (JSON) وأفلتها هنا، أو اضغط لاختيار عدة ملفات';
+        if (dropHint) dropHint.textContent = 'يمكنك اختيار ملف واحد أو عدة ملفات معاً من أجهزة مختلفة';
+        primaryBtn.textContent = '🔀 بدء الدمج والتحقق';
+        primaryBtn.className = 'px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold';
+        primaryBtn.onclick = async () => {
+          if (pendingDataFiles.length === 0) {
+            showToast('يرجى اختيار أو إفلات ملف JSON واحد على الأقل للدمج.', 'warning');
+            return;
+          }
+          const filesToMerge = [...pendingDataFiles];
+          closeDataActionModal();
+          await handleCoordinatorMergeFiles(filesToMerge);
+        };
+      } else if (mode === 'restore') {
+        titleEl.textContent = '📥 استعادة نسخة احتياطية (إعادة ضبط)';
+        descEl.textContent = 'يستعيد هذا الخيار نسخة احتياطية كاملة (JSON) من هذا الإصدار أو من الإصدار السابق (v3). تنبيه: ستُستبدل البيانات الحالية على هذا الجهاز بعد خطوة التأكيد.';
+        if (metaEl) metaEl.classList.add('hidden');
+        if (dropWrap) dropWrap.classList.remove('hidden');
+        if (dropInput) dropInput.multiple = false;
+        if (dropTitle) dropTitle.textContent = 'اسحب ملف النسخة الاحتياطية (JSON) وأفلته هنا، أو اضغط للاختيار';
+        if (dropHint) dropHint.textContent = 'يتم التحقق من صحة جميع الحقول قبل استبدال البيانات';
+        primaryBtn.textContent = '📥 استعادة النسخة';
+        primaryBtn.className = 'px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold';
+        primaryBtn.onclick = () => {
+          if (pendingDataFiles.length === 0) {
+            showToast('يرجى اختيار أو إفلات ملف النسخة الاحتياطية (JSON).', 'warning');
+            return;
+          }
+          const fileToRestore = pendingDataFiles[0];
+          closeDataActionModal();
+          importBackupJson(fileToRestore);
+        };
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeDataActionModal() {
+      const modal = document.getElementById('dataActionModal');
+      if (modal) modal.classList.add('hidden');
+      pendingDataFiles = [];
+      currentDataActionMode = '';
+    }
+
+    function setupDataDropzone() {
+      const dropzone = document.getElementById('dataDropzone');
+      const dropInput = document.getElementById('dataDropzoneInput');
+      if (!dropzone || !dropInput) return;
+
+      dropInput.addEventListener('change', (e) => {
+        pendingDataFiles = Array.from((e.target && e.target.files) || []);
+        updateSelectedFilesDisplay();
+      });
+
+      dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('border-civic-600', 'bg-civic-100');
+      });
+
+      dropzone.addEventListener('dragleave', () => {
+        dropzone.classList.remove('border-civic-600', 'bg-civic-100');
+      });
+
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('border-civic-600', 'bg-civic-100');
+        const dropped = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+        if (dropped.length === 0) return;
+        pendingDataFiles = currentDataActionMode === 'restore' ? [dropped[0]] : dropped;
+        updateSelectedFilesDisplay();
+      });
+    }
+
+    async function handleCoordinatorMergeFiles(filesOrEvent) {
+      const isEvent = filesOrEvent && filesOrEvent.target;
+      const files = isEvent
+        ? Array.from(filesOrEvent.target.files || [])
+        : Array.from(filesOrEvent || []);
       if (files.length === 0) return;
       try {
         const packages = await Promise.all(files.map(async (f) => {
@@ -3648,7 +3776,7 @@
               applyMergeResult(confirmedRes, files.length);
             }
           );
-          event.target.value = '';
+          if (isEvent) filesOrEvent.target.value = '';
           return;
         }
         if (!res.ok) {
@@ -3658,18 +3786,21 @@
             res.errors.join('\n'),
             () => {}
           );
-          event.target.value = '';
+          if (isEvent) filesOrEvent.target.value = '';
           return;
         }
         applyMergeResult(res, files.length);
       } catch (_err) {
         showToast('تعذر قراءة أحد ملفات JSON المختارة للدمج.', 'error');
       }
-      event.target.value = '';
+      if (isEvent) filesOrEvent.target.value = '';
     }
 
-    function importBackupJson(event) {
-      const file = event.target.files && event.target.files[0];
+    function importBackupJson(fileOrEvent) {
+      const isEvent = fileOrEvent && fileOrEvent.target;
+      const file = isEvent
+        ? (fileOrEvent.target.files && fileOrEvent.target.files[0])
+        : fileOrEvent;
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (e) => {
@@ -3678,7 +3809,7 @@
           const validation = validateImportedPayload(parsed);
           if (!validation.valid) {
             showToast(validation.errors[0] || 'ملف JSON غير صالح.', 'error');
-            event.target.value = '';
+            if (isEvent) fileOrEvent.target.value = '';
             return;
           }
           const source = (validation.format === 'legacy' && parsed.data && typeof parsed.data === 'object')
@@ -3728,7 +3859,7 @@
         } catch (_err) {
           showToast('تعذر قراءة الملف؛ تأكد أنه ملف JSON صحيح تم تصديره من تطبيق فرز.', 'error');
         }
-        event.target.value = '';
+        if (isEvent) fileOrEvent.target.value = '';
       };
       reader.readAsText(file);
     }
@@ -3826,8 +3957,8 @@
     // =========================================================
     function getOpenModalEl() {
       const modalIds = [
-        'bulkModal', 'editCandidateModal', 'printPreviewModal', 'confirmModal',
-        'pauseTallyModal', 'reopenTallyModal', 'resetWordConfirmModal',
+        'bulkModal', 'editCandidateModal', 'printPreviewModal', 'dataActionModal',
+        'confirmModal', 'pauseTallyModal', 'reopenTallyModal', 'resetWordConfirmModal',
         'helpGuideModal', 'installPwaModal', 'zipPackageModal'
       ];
       for (const id of modalIds) {
@@ -3867,6 +3998,7 @@
         closeBulkModal();
         closeEditModal();
         closePrintPreviewModal();
+        closeDataActionModal();
         closeConfirmModal();
         closePauseTallyModal();
         closeReopenTallyModal();
@@ -4547,6 +4679,7 @@ self.addEventListener('fetch', (event) => {
       setupDynamicPwaManifest();
       updatePwaInstallUiState();
       requestStoragePersistence();
+      setupDataDropzone();
       verifyAuditLogOnStartup().then(() => ensureSigningKeyAndLogRotation());
       renderApp();
     });
@@ -4557,6 +4690,7 @@ self.addEventListener('fetch', (event) => {
       clearCurrentSelection,
       closeBulkModal,
       closeConfirmModal,
+      closeDataActionModal,
       closeEditModal,
       closeHelpModal,
       closeInstallPwaModal,
@@ -4597,6 +4731,7 @@ self.addEventListener('fetch', (event) => {
       moveBox,
       moveCandidate,
       openBulkModal,
+      openDataActionModal,
       openEditModal,
       openHelpModal,
       openInstallPwaModal,
