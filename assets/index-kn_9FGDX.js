@@ -1,0 +1,1136 @@
+(function(){let e=document.createElement(`link`).relList;if(e&&e.supports&&e.supports(`modulepreload`))return;for(let e of document.querySelectorAll(`link[rel="modulepreload"]`))n(e);new MutationObserver(e=>{for(let t of e)if(t.type===`childList`)for(let e of t.addedNodes)e.tagName===`LINK`&&e.rel===`modulepreload`&&n(e)}).observe(document,{childList:!0,subtree:!0});function t(e){let t={};return e.integrity&&(t.integrity=e.integrity),e.referrerPolicy&&(t.referrerPolicy=e.referrerPolicy),t.credentials=e.crossOrigin===`use-credentials`?`include`:e.crossOrigin===`anonymous`?`omit`:`same-origin`,t}function n(e){if(e.ep)return;e.ep=!0;let n=t(e);fetch(e.href,n)}})();function e(e){return String(e??``).replace(/&/g,`&amp;`).replace(/</g,`&lt;`).replace(/>/g,`&gt;`).replace(/"/g,`&quot;`).replace(/'/g,`&#39;`)}function t(e,t,n){let r={};return(t||[]).forEach(e=>{r[e.id]=0}),(e||[]).forEach(e=>{e.type===n&&Array.isArray(e.candidateIds)&&e.candidateIds.forEach(e=>{r[e]!==void 0&&r[e]++})}),r}function n(e,n){return t(e,n,`valid`)}function r(e,n){return t(e,n,`invalid`)}function i(e,t){let n=t||{};if((n.ballotChoicesMode===`exact`?`exact`:`range`)==`exact`){let t=Math.max(1,parseInt(n.exactChoices,10)||1),r=e===t;return{valid:r,reason:r?``:`عدد المختارين (${e}) لا يطابق العدد الثابت المطلوب (${t}) لاعتبار الصوت صحيحاً`,badgeText:`المختار: ${e} (المطلوب بالضبط: ${t})`}}let r=Math.max(0,parseInt(n.minChoices,10)||0),i=Math.max(0,parseInt(n.maxChoices,10)||0),a=e>0,o=``;e>0&&r>0&&e<r?(a=!1,o=`عدد المختارين (${e}) أقل من الحد الأدنى المطلوب (${r}) لاعتبار الصوت صحيحاً`):e>0&&i>0&&e>i&&(a=!1,o=`عدد المختارين (${e}) تجاوز الحد الأقصى المسموح به (${i}) لاعتبار الصوت صحيحاً`);let s=`المختار: ${e}`;return r>1&&i>0?s=`المختار: ${e} (من ${r} إلى ${i})`:i>0?s=`المختار: ${e} / ${i}`:r>1&&(s=`المختار: ${e} (الحد الأدنى: ${r})`),{valid:a,reason:o,badgeText:s}}function a(e,t,n){let r={};return(e||[]).forEach(e=>{let i={},a={};(n||[]).forEach(e=>{i[e.id]=0,a[e.id]=0});let o=0,s=0,c=0,l=0,u=0,d=(t||[]).filter(t=>t.boxId===e.id);d.forEach(e=>{e.type===`valid`?(c++,(e.candidateIds||[]).forEach(e=>{i[e]!==void 0&&(i[e]++,o++)})):e.type===`blank`?l++:e.type===`invalid`&&(u++,(e.candidateIds||[]).forEach(e=>{a[e]!==void 0&&(a[e]++,s++)}))});let f=(n||[]).map(e=>{let t=i[e.id]||0,n=a[e.id]||0,r=c>0?(t/c*100).toFixed(1):`0.0`;return{...e,votes:t,invalidVotes:n,pctValid:r}}).sort((e,t)=>t.votes-e.votes);r[e.id]={validMap:i,invalidMap:a,ranked:f,totalValidVotes:o,totalInvalidVotes:s,totalBallots:d.length,validBallots:c,blankBallots:l,invalidBallots:u}}),r}function o(e){let t=e.ballots||[],i=e.candidates||[],a=e.settings||{},o=e.statusOverrides||{},s=t.length,c=t.filter(e=>e.type===`valid`).length,l=t.filter(e=>e.type===`blank`).length,u=t.filter(e=>e.type===`invalid`).length,d=parseInt(a.eligibleVoters,10)||0,f=d>0?(s/d*100).toFixed(1):null,p=!!a.quorumEnabled,m=parseInt(a.quorumMinAttendees,10)||0,h=!p||s>=m,g=0;a.minVotesType===`fixed`?g=Math.ceil(parseFloat(a.minVotesValue)||0):a.minVotesType===`pct_attendees`?g=Math.ceil((parseFloat(a.minVotesValue)||0)/100*s):a.minVotesType===`pct_eligible`&&d>0?g=Math.ceil((parseFloat(a.minVotesValue)||0)/100*d):a.minVotesType===`pct_valid`&&(g=Math.ceil((parseFloat(a.minVotesValue)||0)/100*c));let _=n(t,i),v=r(t,i),y=i.map(e=>{let t=_[e.id]||0,n=v[e.id]||0,r=c>0?(t/c*100).toFixed(1):`0.0`;return{...e,votes:t,invalidVotes:n,pctValid:r}}).sort((e,t)=>t.votes-e.votes),b=Math.max(1,parseInt(a.winnersCount,10)||1);return y.forEach((e,t)=>{if(!h)e.autoStatus=`no_quorum`;else if(e.votes===0)e.autoStatus=`lost`;else if(!(g<=0||e.votes>=g))e.autoStatus=t<b?`runoff`:`lost`;else if(t<b){let t=y[b-1]?.votes??0;e.autoStatus=y.length>b&&y[b].votes===t&&e.votes===t?`runoff`:`winner`}else{let t=y[b-1]?.votes??0;e.autoStatus=t>0&&(g<=0||t>=g)&&e.votes===t?`runoff`:`lost`}}),y.forEach(e=>{let t=o[e.id];e.finalStatus=t&&t!==`auto`?t:e.autoStatus}),{totalBallots:s,validBallots:c,blankBallots:l,invalidBallots:u,eligible:d,turnoutPct:f,quorumEnabled:p,quorumMin:m,quorumMet:h,requiredMinVotes:g,ranked:y}}var s=`farz_device_id_v1`,c=`farz_crypto_v1`,l=`keys`,u=`device_signing_keypair`;function d(e){if(typeof e!=`object`||!e)return JSON.stringify(e);if(Array.isArray(e))return`[`+e.map(e=>d(e)).join(`,`)+`]`;let t=Object.keys(e).sort(),n=[];for(let r of t)e[r]!==void 0&&n.push(JSON.stringify(r)+`:`+d(e[r]));return`{`+n.join(`,`)+`}`}async function f(e){let t=new TextEncoder().encode(String(e??``)),n=await crypto.subtle.digest(`SHA-256`,t);return Array.from(new Uint8Array(n)).map(e=>e.toString(16).padStart(2,`0`)).join(``)}async function p(e){return!e||typeof e!=`object`?``:f(d(e.kty===`EC`?{crv:e.crv||``,kty:e.kty,x:e.x||``,y:e.y||``}:e))}function m(e=typeof localStorage<`u`?localStorage:null){if(e){let t=e.getItem(s);if(t&&typeof t==`string`&&t.length>=8)return t}let t=crypto.randomUUID();if(e)try{e.setItem(s,t)}catch{}return t}function h(e,t){return`${e}_${String(t||`local`).replace(/[^a-zA-Z0-9-]/g,``).slice(0,8)||`local`}_${crypto.randomUUID()}`}function g(e){let t=``;for(let n=0;n<e.length;n++)t+=String.fromCharCode(e[n]);return btoa(t)}function _(e){let t=atob(e),n=new Uint8Array(t.length);for(let e=0;e<t.length;e++)n[e]=t.charCodeAt(e);return n}function v(){return new Promise((e,t)=>{if(typeof indexedDB>`u`){t(Error(`IndexedDB unavailable`));return}let n=indexedDB.open(c,1);n.onupgradeneeded=()=>{let e=n.result;e.objectStoreNames.contains(l)||e.createObjectStore(l)},n.onsuccess=()=>e(n.result),n.onerror=()=>t(n.error||Error(`IndexedDB open failed`))})}function y(e,t){return new Promise((n,r)=>{let i=e.transaction(l,`readonly`).objectStore(l).get(t);i.onsuccess=()=>n(i.result||null),i.onerror=()=>r(i.error)})}function b(e,t,n){return new Promise((r,i)=>{let a=e.transaction(l,`readwrite`).objectStore(l).put(n,t);a.onsuccess=()=>r(),a.onerror=()=>i(a.error)})}var x=`farz_signing_pub_thumbprint_v1`,S=`key_rotation_state`;async function C(e=typeof localStorage<`u`?localStorage:null){if(typeof crypto>`u`||!crypto.subtle||typeof indexedDB>`u`)return null;try{let t=await v(),n=await y(t,u),r=await y(t,S);if(n&&n.privateKey&&n.publicKeyJwk){let t=await p(n.publicKeyJwk);if(e&&!e.getItem(x))try{e.setItem(x,t)}catch{}let i=!!(r&&r.rotated&&r.newThumbprint===t);return{...n,rotated:i,...i&&r.previousThumbprint?{previousThumbprint:r.previousThumbprint}:{},newThumbprint:t}}let i=e&&e.getItem(x)||``,a=await crypto.subtle.generateKey({name:`ECDSA`,namedCurve:`P-256`},!0,[`sign`,`verify`]),o=await crypto.subtle.exportKey(`jwk`,a.publicKey),s=await p(o),c={privateKey:a.privateKey,publicKeyJwk:o};await b(t,u,c);let l=!!(i&&i!==s);if(l&&await b(t,S,{rotated:!0,previousThumbprint:i,newThumbprint:s,detectedAt:new Date().toISOString()}),e)try{e.setItem(x,s)}catch{}return{...c,rotated:l,...l?{previousThumbprint:i}:{},newThumbprint:s}}catch{return null}}async function w(){try{await b(await v(),S,{rotated:!1})}catch{}}async function T(e,t,n=25e4,r=[`wrapKey`]){let i=await crypto.subtle.importKey(`raw`,new TextEncoder().encode(e),`PBKDF2`,!1,[`deriveKey`]);return crypto.subtle.deriveKey({name:`PBKDF2`,salt:t,iterations:n,hash:`SHA-256`},i,{name:`AES-GCM`,length:256},!1,r)}async function E({privateKey:e,publicKeyJwk:t,deviceId:n,passphrase:r}){if(!e||!t)throw Error(`مفتاح التوقيع غير متاح على هذا الجهاز.`);if(typeof r!=`string`||r.length<8)throw Error(`كلمة المرور يجب أن تكون 8 أحرف على الأقل.`);let i=crypto.getRandomValues(new Uint8Array(16)),a=crypto.getRandomValues(new Uint8Array(12)),o=25e4,s=await T(r,i,o,[`wrapKey`]),c=await crypto.subtle.wrapKey(`jwk`,e,s,{name:`AES-GCM`,iv:a}),l=await p(t);return{backupVersion:1,algorithm:`PBKDF2-SHA256-AES256GCM`,iterations:o,deviceId:String(n||``),thumbprint:l,publicKeyJwk:t,saltB64:g(i),ivB64:g(a),wrappedKeyB64:g(new Uint8Array(c)),exportedAt:new Date().toISOString()}}async function ee({backupObj:e,passphrase:t,storage:n=typeof localStorage<`u`?localStorage:null}){if(!e||typeof e!=`object`||e.backupVersion!==1)throw Error(`ملف النسخة الاحتياطية للمفتاح غير صالح.`);if(typeof t!=`string`||t.length<8)throw Error(`يرجى إدخال كلمة المرور الصحيحة (8 أحرف على الأقل).`);let r=await p(e.publicKeyJwk);if(!r||r!==e.thumbprint)throw Error(`بصمة المفتاح العام في النسخة الاحتياطية غير متطابقة.`);let i=_(e.saltB64),a=_(e.ivB64),o=_(e.wrappedKeyB64),s=await T(t,i,Number(e.iterations)||25e4,[`unwrapKey`]),c;try{c=await crypto.subtle.unwrapKey(`jwk`,o,s,{name:`AES-GCM`,iv:a},{name:`ECDSA`,namedCurve:`P-256`},!0,[`sign`])}catch{throw Error(`تعذر فك تشفير المفتاح: كلمة المرور غير صحيحة أو الملف تالف.`)}let l=await v();if(await b(l,u,{privateKey:c,publicKeyJwk:e.publicKeyJwk}),await b(l,S,{rotated:!1}),n)try{n.setItem(x,r)}catch{}return{thumbprint:r,publicKeyJwk:e.publicKeyJwk}}async function te(e,t){let n=new TextEncoder().encode(e),r=await crypto.subtle.sign({name:`ECDSA`,hash:{name:`SHA-256`}},t,n);return g(new Uint8Array(r))}async function ne(e,t,n){try{if(!e||!t||!n)return!1;let r=await crypto.subtle.importKey(`jwk`,n,{name:`ECDSA`,namedCurve:`P-256`},!1,[`verify`]),i=new TextEncoder().encode(e),a=_(t);return await crypto.subtle.verify({name:`ECDSA`,hash:{name:`SHA-256`}},r,a,i)}catch{return!1}}var D=`0`.repeat(64);async function O(e){return f(d({seq:e.seq,deviceId:e.deviceId,boxId:e.boxId??null,type:e.type,payload:e.payload??{},ts:e.ts,prevHash:e.prevHash}))}async function re(e,{deviceId:t,boxId:n=null,type:r,payload:i={},ts:a=new Date().toISOString()}){let o=e.length>0?e[e.length-1]:null,s={seq:o?o.seq+1:1,deviceId:t,boxId:n,type:r,payload:i,ts:a,prevHash:o?o.hash:D};return s.hash=await O(s),e.push(s),s}async function ie(e){if(!Array.isArray(e))return{valid:!1,error:`سجل الأحداث ليس مصفوفة صالحة`,chainHead:D};if(e.length===0)return{valid:!0,chainHead:D};let t=D;for(let n=0;n<e.length;n++){let r=e[n];if(!r||typeof r!=`object`)return{valid:!1,error:`الحدث رقم ${n+1} غير صالح`,brokenIndex:n,chainHead:t};if(r.seq!==n+1)return{valid:!1,error:`تسلسل الحدث غير متطابق عند الموضع ${n+1}`,brokenIndex:n,chainHead:t};if(r.prevHash!==t)return{valid:!1,error:`انقطاع سلسلة التجزئة عند الحدث ${n+1}`,brokenIndex:n,chainHead:t};let i=await O(r);if(r.hash!==i)return{valid:!1,error:`تعديل غير مصرح به في الحدث رقم ${n+1}`,brokenIndex:n,chainHead:t};t=r.hash}return{valid:!0,chainHead:t}}function ae(e){let t=new Map,n=[],r=new Set,i=0,a=0;for(let o of e||[])if(o.type===`BALLOT_ADD`&&o.payload&&o.payload.ballotId){let e={id:o.payload.ballotId,type:o.payload.ballotType,candidateIds:Array.isArray(o.payload.candidateIds)?[...o.payload.candidateIds]:[],...Array.isArray(o.payload.listIds)&&o.payload.listIds.length>0?{listIds:[...o.payload.listIds]}:{},...o.payload.officeId?{officeId:o.payload.officeId}:{},...Array.isArray(o.payload.officeEntries)&&o.payload.officeEntries.length>0?{officeEntries:o.payload.officeEntries}:{},...o.payload.invalidReason?{invalidReason:o.payload.invalidReason}:{},boxId:o.boxId||o.payload.boxId||`box_1`,timestamp:o.ts};t.set(e.id,e),n.push(e.id),i++}else o.type===`BALLOT_VOID`&&o.payload&&o.payload.targetBallotId&&t.has(o.payload.targetBallotId)&&!r.has(o.payload.targetBallotId)&&(r.add(o.payload.targetBallotId),a++);let o=[];for(let e of n)r.has(e)||o.push(t.get(e));return{ballots:o,voidedIds:r,totalAdded:i,totalVoided:a}}function oe(e){let t={};for(let n of e||[]){if(!n||n.type!==`STATUS_OVERRIDE`||!n.payload)continue;let e=n.payload.candidateId,r=n.payload.newValue;e&&typeof e==`string`&&(!r||r===`auto`?delete t[e]:t[e]=r)}return t}function k(e){let t={};for(let n of e||[]){if(!n||n.type!==`TIE_DECISION`||!n.payload)continue;let{officeId:e,chosenId:r,chosenType:i,tiedIds:a,reason:o}=n.payload;e&&r&&(t[e]={chosenId:String(r),chosenType:i===`list`?`list`:`candidate`,tiedIds:Array.isArray(a)?[...a]:[],reason:String(o||``),ts:n.ts||``})}return t}var A=new Set([`individual`,`list_block`,`list_pr`]),se=new Set([`dhondt`,`sainte_lague`,`hare_largest_remainder`,`droop`]),ce={dhondt:`طريقة القواسم المتتالية (١، ٢، ٣...)`,sainte_lague:`طريقة القواسم الفردية (١، ٣، ٥...)`,hare_largest_remainder:`طريقة القاسم البسيط — أكبر البواقي (الأصوات ÷ المقاعد)`,droop:`طريقة القاسم المعدّل — أكبر البواقي (الأصوات ÷ [المقاعد + ١] + ١)`},le={individual:`النظام الفردي (أعلى الأصوات)`,list_block:`القائمة المغلقة (الفائز يحصد كل المقاعد)`,list_pr:`القائمة النسبية (توزيع المقاعد نسبياً)`};function ue({offices:e=[],lists:t=[],candidates:n=[]}){let r=[],i=new Set;for(let t of e){if(!t||!t.id){r.push(`بيانات أحد المناصب غير مكتملة.`);continue}i.has(t.id)&&r.push(`معرّف المنصب (${t.id}) مكرر.`),i.add(t.id),t.voteMethod&&!A.has(t.voteMethod)&&r.push(`طريقة التصويت للمنصب "${t.nameAr||t.id}" غير صالحة.`),t.prMethod&&!se.has(t.prMethod)&&r.push(`طريقة التوزيع النسبي للمنصب "${t.nameAr||t.id}" غير صالحة.`);let e=Number(t.thresholdPercent??0);(!Number.isFinite(e)||e<0||e>100)&&r.push(`نسبة العتبة الانتخابية للمنصب "${t.nameAr||t.id}" يجب أن تكون بين 0 و100.`)}let a=new Map;for(let t of n){if(!t||!t.id)continue;if(Array.isArray(t.officeIds)&&t.officeIds.length>1){r.push(`المرشح "${t.name||t.id}" مسجل في أكثر من منصب؛ لا يُسمح بالترشح لأكثر من منصب.`);continue}let n=t.officeId||(Array.isArray(t.officeIds)?t.officeIds[0]:null);n&&e.length>0&&!i.has(n)?r.push(`المرشح "${t.name||t.id}" مرتبط بمنصب غير موجود (${n}).`):a.set(t.id,n||(e[0]?.id??`office_default`))}let o=new Map;for(let n of t){if(!n||!n.id){r.push(`بيانات إحدى القوائم غير مكتملة.`);continue}let t=n.officeId||(e[0]?.id??`office_default`);if(e.length>0&&!i.has(t)){r.push(`القائمة "${n.nameAr||n.id}" مرتبطة بمنصب غير موجود.`);continue}let s=Array.isArray(n.candidateIds)?n.candidateIds:[];for(let e of s){let i=a.get(e);i&&i!==t&&r.push(`لا يمكن إدراج مرشح من منصب آخر داخل القائمة "${n.nameAr||n.id}".`);let s=`${t}::${e}`;o.has(s)?r.push(`المرشح (${e}) مدرج في أكثر من قائمة لنفس المنصب.`):o.set(s,n.id)}}return{valid:r.length===0,errors:r}}function de(e,t,{prMethod:n=`dhondt`,thresholdPercent:r=0}={}){let i=Math.max(1,parseInt(t,10)||1),a=Math.max(0,Math.min(100,Number(r)||0)),o=e.reduce((e,t)=>e+Math.max(0,Number(t.votes)||0),0),s={},c=[];for(let t of e)s[t.id]=0;if(o<=0||e.length===0)return{allocations:s,excludedIds:e.map(e=>e.id),totalValidListVotes:0,hasTie:!1,tiedListIds:[],remainingSeatsForTie:0,quotaUsed:null};let l=[];for(let t of e){let e=Math.max(0,Number(t.votes)||0),n=e/o*100;e<=0||a>0&&n+1e-12<a?c.push(t.id):l.push({...t,votes:e})}if(l.length===0)return{allocations:s,excludedIds:c,totalValidListVotes:o,hasTie:!1,tiedListIds:[],remainingSeatsForTie:0,quotaUsed:null};if(n===`dhondt`||n===`sainte_lague`){let e=e=>n===`dhondt`?e+1:2*e+1,t=i,r=[];for(;t>0;){let n=-1,i=[];for(let t of l){let r=t.votes/e(s[t.id]);r>n+1e-12?(n=r,i=[t.id]):Math.abs(r-n)<=1e-12&&i.push(t.id)}if(i.length>t){r=i;break}for(let e of i)if(s[e]++,t--,t===0)break}return{allocations:s,excludedIds:c,totalValidListVotes:o,hasTie:r.length>0,tiedListIds:r,remainingSeatsForTie:r.length>0?t:0,quotaUsed:null}}let u=l.reduce((e,t)=>e+t.votes,0),d=n===`droop`?Math.floor(u/(i+1))+1:u/i,f=[],p=0;for(let e of l){let t=d>0?e.votes/d:0,n=Math.min(i-p,Math.floor(t+1e-12));s[e.id]=n,p+=n;let r=e.votes-n*d;f.push({id:e.id,rem:r,votes:e.votes})}let m=Math.max(0,i-p),h=[];if(m>0){f.sort((e,t)=>t.rem-e.rem);let e=0;for(;m>0&&e<f.length;){let t=f[e].rem,n=[];for(;e<f.length&&Math.abs(f[e].rem-t)<=1e-9;)n.push(f[e].id),e++;if(n.length>m){h=n;break}for(let e of n)if(s[e]++,m--,m===0)break}}return{allocations:s,excludedIds:c,totalValidListVotes:o,hasTie:h.length>0,tiedListIds:h,remainingSeatsForTie:h.length>0?m:0,quotaUsed:Number(d.toFixed(4))}}function fe({candidatesWithVotes:e,seats:t,quotas:n={}}){let r=Math.max(1,parseInt(t,10)||1),i=String(n.groupTag||``).trim(),a=Math.max(0,parseInt(n.reservedSeats,10)||0),o=Math.max(0,Math.min(100,Number(n.candidateMinimumPercent)||0)),s=Math.max(0,parseInt(n.resultMinimumSeats,10)||0),c=n.placementMode===`alternating`?`alternating`:`by_votes`,l=[],u=[...e].sort((e,t)=>t.votes-e.votes),d=e=>i!==``&&String(e.group||``).trim()===i,f=!0;if(i&&o>0&&u.length>0){let e=u.filter(d).length/u.length*100;e+1e-9<o&&(f=!1,l.push(`تنبيه كوتا المرشحين: نسبة مرشحي الفئة (${e.toFixed(1)}%) أقل من الحد الأدنى المطلوب (${o}%).`))}let p=Math.min(r,Math.max(a,s));if(!i||p===0)return{winnerIds:u.filter(e=>e.votes>0).slice(0,r).map(e=>e.id),warnings:l,needsCommitteeReview:!f,candidateQuotaMet:f,resultQuotaMet:!0};let m=u.filter(e=>d(e)&&e.votes>0),h=u.filter(e=>!d(e)&&e.votes>0),g=[],_=new Set;if(c===`alternating`){let e=Array.isArray(n.alternatingPattern)&&n.alternatingPattern.length>0?n.alternatingPattern:[`group`,`other`],t=0,i=0,a=0;for(let n=0;n<r;n++)if(e[n%e.length]===`group`){if(t<m.length){let e=m[t++];g.push(e.id),_.add(e.id),a++}else if(i<h.length){let e=h[i++];g.push(e.id),_.add(e.id)}}else{let e=r-n-1;if(Math.max(0,p-a)>e&&t<m.length){let e=m[t++];g.push(e.id),_.add(e.id),a++}else if(i<h.length){let e=h[i++];g.push(e.id),_.add(e.id)}else if(t<m.length){let e=m[t++];g.push(e.id),_.add(e.id),a++}}}else{for(let e=0;e<Math.min(p,m.length);e++)g.push(m[e].id),_.add(m[e].id);for(let e of u){if(g.length>=r)break;e.votes<=0||_.has(e.id)||(g.push(e.id),_.add(e.id))}}let v=g.filter(e=>{let t=u.find(t=>t.id===e);return t&&d(t)}).length,y=v>=p;return y||l.push(`تعذر استيفاء كوتا المقاعد (${v} من ${p} مقاعد مطلوبة)؛ يُحال المنصب لمراجعة اللجنة.`),{winnerIds:g,warnings:l,needsCommitteeReview:!f||!y,candidateQuotaMet:f,resultQuotaMet:y}}function pe(e,t,n=!1){let r=[];for(let i of e||[])if(i){if(Array.isArray(i.officeEntries)&&i.officeEntries.length>0){let e=i.officeEntries.find(e=>e&&e.officeId===t);e&&r.push({...i,officeId:t,type:i.type===`invalid`||i.type===`blank`?i.type:e.ballotType||i.type,candidateIds:Array.isArray(e.candidateIds)?e.candidateIds:[],listIds:Array.isArray(e.listIds)?e.listIds:[]})}else(i.officeId===t||!i.officeId&&n)&&r.push(i)}return r}function me(e){let t=e.settings||{},n=Array.isArray(e.offices)&&e.offices.length>0?e.offices:[{id:`office_default`,nameAr:t.title||`المنصب الرئيسي`,seats:Math.max(1,parseInt(t.winnersCount,10)||1),voteMethod:`individual`,prMethod:`dhondt`,thresholdPercent:0,quotas:{},acclaimUnopposed:!!t.acclaimUnopposed}],r=!Array.isArray(e.offices)||e.offices.length===0,i=e.candidates||[],a=e.lists||[],s=e.ballots||[],c=e.tieDecisions||{},l=[],u=!1,d=!1;for(let f of n){let p=r?i:i.filter(e=>(e.officeId||n[0].id)===f.id),m=a.filter(e=>(e.officeId||n[0].id)===f.id),h=pe(s,f.id,r),g=f.voteMethod||`individual`;if((f.acclaimUnopposed===void 0?t.acclaimUnopposed:f.acclaimUnopposed)&&(g===`individual`&&p.length===1||g!==`individual`&&m.length===1)){let e=g===`individual`?[p[0].id]:[...m[0].candidateIds||[]].slice(0,Math.max(1,parseInt(f.seats,10)||1));l.push({officeId:f.id,nameAr:f.nameAr||`منصب`,seats:Math.max(1,parseInt(f.seats,10)||1),voteMethod:g,acclaimed:!0,acclaimedTargetName:g===`individual`?p[0].name:m[0].nameAr,totalBallots:h.length,validBallots:h.filter(e=>e.type===`valid`).length,blankBallots:h.filter(e=>e.type===`blank`).length,invalidBallots:h.filter(e=>e.type===`invalid`).length,ranked:p.map(t=>({...t,votes:0,invalidVotes:0,pctValid:`0.0`,autoStatus:e.includes(t.id)?`winner`:`lost`,finalStatus:e.includes(t.id)?`winner`:`lost`})),listResults:[],tieState:null,quotaState:{warnings:[],needsCommitteeReview:!1,candidateQuotaMet:!0,resultQuotaMet:!0}});continue}if(g===`list_block`||g===`list_pr`){let e={};for(let t of m)e[t.id]=0;let t=h.filter(e=>e.type===`valid`);for(let n of t){let t=Array.isArray(n.listIds)&&n.listIds.length>0?n.listIds:[];for(let n of t)e[n]!==void 0&&e[n]++}let n=m.map(n=>({...n,votes:e[n.id]||0,pctValid:t.length>0?((e[n.id]||0)/t.length*100).toFixed(1):`0.0`,seatsWon:0,status:`lost`})).sort((e,t)=>t.votes-e.votes),r=null,i=c[f.id]||null,a=Math.max(1,parseInt(f.seats,10)||1);if(g===`list_block`){let e=n[0]?.votes||0,t=e>0?n.filter(t=>t.votes===e).map(e=>e.id):[];if(t.length>1){if(i&&t.includes(i.chosenId)){let e=n.find(e=>e.id===i.chosenId);e&&(e.seatsWon=a,e.status=`winner`)}else{u=!0,r={type:`list`,tiedIds:t,seatsAtStake:a};for(let e of n)t.includes(e.id)&&(e.status=`tie_pending`)}}else t.length===1&&(n[0].seatsWon=a,n[0].status=`winner`)}else{let e=de(n,a,{prMethod:f.prMethod||`dhondt`,thresholdPercent:f.thresholdPercent??0});for(let t of n)t.seatsWon=e.allocations[t.id]||0,t.seatsWon>0&&(t.status=`winner`);if(e.hasTie){if(i&&e.tiedListIds.includes(i.chosenId)){let t=n.find(e=>e.id===i.chosenId);t&&(t.seatsWon+=e.remainingSeatsForTie,t.status=`winner`)}else{u=!0,r={type:`list`,tiedIds:e.tiedListIds,seatsAtStake:e.remainingSeatsForTie};for(let t of n)e.tiedListIds.includes(t.id)&&(t.status=`tie_pending`)}}}let o=new Set;for(let e of n)if(e.seatsWon>0&&Array.isArray(e.candidateIds))for(let t of e.candidateIds.slice(0,e.seatsWon))o.add(t);let s=p.map(e=>({...e,votes:0,invalidVotes:0,pctValid:`0.0`,autoStatus:o.has(e.id)?`winner`:`lost`,finalStatus:o.has(e.id)?`winner`:`lost`})),_=fe({candidatesWithVotes:s.map(e=>({...e,votes:+!!o.has(e.id)})),seats:a,quotas:{groupTag:f.quotas?.groupTag||``,candidateMinimumPercent:f.quotas?.candidateMinimumPercent||0}});_.needsCommitteeReview&&(d=!0),l.push({officeId:f.id,nameAr:f.nameAr||`منصب`,seats:a,voteMethod:g,prMethod:f.prMethod||`dhondt`,thresholdPercent:Number(f.thresholdPercent??0),acclaimed:!1,totalBallots:h.length,validBallots:t.length,blankBallots:h.filter(e=>e.type===`blank`).length,invalidBallots:h.filter(e=>e.type===`invalid`).length,ranked:s,listResults:n,tieState:r,quotaState:_});continue}let _=r?t:{...t,winnersCount:Math.max(1,parseInt(f.seats,10)||1)},v=o({ballots:h,candidates:p,settings:_,statusOverrides:e.statusOverrides||{}}),y=v.ranked.filter(e=>e.autoStatus===`runoff`).map(e=>e.id),b=null,x=c[f.id]||null;if(y.length>1&&!r){if(x&&y.includes(x.chosenId))for(let e of v.ranked)e.id===x.chosenId?e.finalStatus=`winner`:e.autoStatus===`runoff`&&(e.finalStatus=`lost`);else u=!0,b={type:`candidate`,tiedIds:y,seatsAtStake:1}}let S=fe({candidatesWithVotes:v.ranked,seats:_.winnersCount,quotas:f.quotas||{}});if(S.needsCommitteeReview&&(d=!0),f.quotas&&f.quotas.groupTag&&(f.quotas.reservedSeats>0||f.quotas.resultMinimumSeats>0)){let e=new Set(S.winnerIds);for(let t of v.ranked)t.finalStatus=e.has(t.id)?`winner`:`lost`}l.push({officeId:f.id,nameAr:f.nameAr||`منصب`,seats:Math.max(1,parseInt(_.winnersCount,10)||1),voteMethod:`individual`,acclaimed:!1,...v,listResults:[],tieState:b,quotaState:S})}return{offices:l,hasUnresolvedTies:u,hasUnmetQuotas:d,tieDecisions:c}}async function he(e,t,n={}){let r=e||{},i={title:String(r.title||``).trim(),eligibleVoters:Math.max(0,parseInt(r.eligibleVoters,10)||0),winnersCount:Math.max(1,parseInt(r.winnersCount,10)||1),ballotChoicesMode:r.ballotChoicesMode===`exact`?`exact`:`range`,minChoices:Math.max(0,parseInt(r.minChoices,10)||0),maxChoices:Math.max(0,parseInt(r.maxChoices,10)||0),exactChoices:Math.max(1,parseInt(r.exactChoices,10)||1),hideResultsDuringTally:!!r.hideResultsDuringTally,quorumEnabled:!!r.quorumEnabled,quorumMinAttendees:parseInt(r.quorumMinAttendees,10)||0,minVotesType:r.minVotesType||`none`,minVotesValue:parseFloat(r.minVotesValue)||0,electionDurationMode:r.electionDurationMode||`single`,electionStartDate:String(r.electionStartDate||``),electionEndDate:String(r.electionEndDate||``),votingOpenTime:String(r.votingOpenTime||``),votingCloseTime:String(r.votingCloseTime||``),tallyDate:String(r.tallyDate||``),tallyStartTime:String(r.tallyStartTime||``),tallyEndAuto:r.tallyEndAuto!==!1,tallyEndDate:String(r.tallyEndDate||``),tallyEndTime:String(r.tallyEndTime||``),boxMode:r.boxMode||`single`,committeeDecisionType:String(r.committeeDecisionType||``)};(Array.isArray(r.offices)&&r.offices.length>0||Array.isArray(r.lists)&&r.lists.length>0||r.acclaimUnopposed)&&(i.acclaimUnopposed=!!r.acclaimUnopposed,i.offices=(Array.isArray(r.offices)?r.offices:[]).map(e=>({id:String(e.id||``),nameAr:String(e.nameAr||``),seats:Math.max(1,parseInt(e.seats,10)||1),voteMethod:String(e.voteMethod||`individual`),prMethod:String(e.prMethod||`dhondt`),thresholdPercent:Number(e.thresholdPercent??0),acclaimUnopposed:!!e.acclaimUnopposed,quotas:e.quotas&&typeof e.quotas==`object`?e.quotas:{}})),i.lists=(Array.isArray(r.lists)?r.lists:[]).map(e=>({id:String(e.id||``),officeId:String(e.officeId||``),nameAr:String(e.nameAr||``),candidateIds:Array.isArray(e.candidateIds)?e.candidateIds.map(String):[]})));let a=(t||[]).some(e=>e&&(e.officeId||e.group)),o=(t||[]).map(e=>({id:e.id,name:e.name,symbol:e.symbol||``,...a?{officeId:e.officeId||``,group:e.group||``}:{}}));return n.includeRegistry===!1?f(d({rules:i,candidates:o})):f(d({rules:i,candidates:o,deviceKeyRegistry:Array.isArray(r.deviceKeyRegistry)?r.deviceKeyRegistry.filter(e=>e&&typeof e.deviceId==`string`&&typeof e.thumbprint==`string`).map(e=>({deviceId:e.deviceId.trim(),thumbprint:e.thumbprint.trim()})).sort((e,t)=>e.deviceId.localeCompare(t.deviceId)):[]}))}async function ge({deviceId:e,label:t=``,publicKeyJwk:n}){if(!e||!n||typeof n!=`object`)throw Error(`معرّف الجهاز والمفتاح العام مطلوبان لإنشاء ملف تسجيل الجهاز.`);let r=await p(n);return{enrollmentVersion:1,deviceId:String(e).trim(),label:String(t||``).trim(),thumbprint:r,publicKeyJwk:n,exportedAt:new Date().toISOString()}}function _e(e){if(!e||typeof e!=`object`)return`{}`;let{signature:t,...n}=e;return d(n)}async function ve({chainHead:e,eventCount:t}){let n=String(e||D),r=Number.isInteger(t)&&t>=0?t:0;return{chainHead:n,eventCount:r,checksum:(await f(`${n}:${r}`)).slice(0,8).toUpperCase()}}async function ye({state:e,deviceId:t,appVersion:n,keyPair:r=null}){let i=Array.isArray(e.events)?e.events:[],a=i.length>0?i[i.length-1].hash:D,o=Array.from(new Set([...(e.boxes||[]).map(e=>e.id),...(e.ballots||[]).map(e=>e.boxId).filter(Boolean)])),s=await he(e.settings,e.candidates),c=new Date().toISOString(),l={schemaVersion:3,appVersion:n||`dev`,deviceId:t,exportedAt:c,boxIds:o,settingsFingerprint:s,settings:e.settings,boxes:e.boxes||[],candidates:e.candidates||[],...Array.isArray(e.offices)&&e.offices.length>0?{offices:e.offices}:{},...Array.isArray(e.lists)&&e.lists.length>0?{lists:e.lists}:{},committeeMembers:e.committeeMembers||[],observers:e.observers||[],ballots:e.ballots||[],statusOverrides:e.statusOverrides||{},...e.tieDecisions&&Object.keys(e.tieDecisions).length>0?{tieDecisions:e.tieDecisions}:{},pauseLogs:e.pauseLogs||[],workflowLogs:e.workflowLogs||[],reconciliation:e.reconciliation||{},events:i,chainHead:a,signature:{status:`unsigned`,reason:`لم تتوفر مفاتيح التوقيع الرقمي`}};if(r&&r.privateKey&&r.publicKeyJwk)try{let e=await te(_e(l),r.privateKey);l.signature={status:`signed`,algorithm:`ECDSA-P256-SHA256`,publicKeyJwk:r.publicKeyJwk,value:e}}catch(e){l.signature={status:`unsigned`,reason:e&&e.message?e.message:`تعذر توقيع الحزمة`}}return l}var be=/^[a-zA-Z0-9_-]{1,128}$/,xe=/^[0-9a-f]{64}$/,Se=new Set([`valid`,`blank`,`invalid`]),Ce=new Set([`none`,`fixed`,`pct_attendees`,`pct_eligible`,`pct_valid`]),we=new Set([`BALLOT_ADD`,`BALLOT_VOID`,`TALLY_PAUSE`,`TALLY_RESUME`,`TALLY_FINISH`,`TALLY_REOPEN`,`RESULT_APPROVE`,`RECONCILIATION_SET`,`RECONCILIATION_OVERRIDE`,`KEY_ROTATED`,`UNSIGNED_EXPORT_OVERRIDE`,`SCHEMA_V2_OVERRIDE`,`STATUS_OVERRIDE`,`CHAIN_HEAD_OVERRIDE`,`KEY_RESTORED`,`TIE_DECISION`,`OFFICE_ACCLAIMED`]);function Te(e,t={}){let n=t.maxBytes??52428800,r=t.maxDepth??32,i=t.maxArrayLength??2e5;if(typeof e!=`string`)return{ok:!1,error:`محتوى الملف غير صالح.`};if(new TextEncoder().encode(e).length>n)return{ok:!1,error:`حجم الملف يتجاوز الحد الأقصى المسموح به (${(n/1048576).toFixed(1).replace(/\.0$/,``)} ميجابايت).`};let a=0,o=!1,s=!1;for(let t=0;t<e.length;t++){let n=e[t];if(o)s?s=!1:n===`\\`?s=!0:n===`"`&&(o=!1);else if(n===`"`)o=!0;else if(n===`{`||n===`[`){if(a++,a>r)return{ok:!1,error:`عمق بنية JSON يتجاوز الحد الأقصى المسموح به (${r}).`}}else(n===`}`||n===`]`)&&(a=Math.max(0,a-1))}let c;try{c=JSON.parse(e)}catch{return{ok:!1,error:`تعذر تحليل ملف JSON؛ تأكد من سلامة تنسيق الملف.`}}let l=[c];for(;l.length>0;){let e=l.pop();if(Array.isArray(e)){if(e.length>i)return{ok:!1,error:`طول المصفوفة داخل الملف يتجاوز الحد الأقصى المسموح به (${i}).`};for(let t=0;t<e.length;t++)e[t]&&typeof e[t]==`object`&&l.push(e[t])}else if(e&&typeof e==`object`){let t=Object.values(e);for(let e=0;e<t.length;e++)t[e]&&typeof t[e]==`object`&&l.push(t[e])}}return{ok:!0,value:c}}function Ee(e){return typeof e==`string`&&be.test(e)}function De(e){let t=[];if(!e||typeof e!=`object`||Array.isArray(e))return t.push(`إعدادات الانتخابات مفقودة أو غير صالحة.`),t;if(e.winnersCount!==void 0){let n=Number(e.winnersCount);(!Number.isInteger(n)||n<1)&&t.push(`عدد الناجحين المطلوب يجب أن يكون عدداً صحيحاً موجباً.`)}e.ballotChoicesMode!==void 0&&e.ballotChoicesMode!==`range`&&e.ballotChoicesMode!==`exact`&&t.push(`نمط اختيارات الورقة غير صالح.`),e.minVotesType!==void 0&&!Ce.has(e.minVotesType)&&t.push(`نوع الحد الأدنى للأصوات غير صالح.`);for(let n of[`eligibleVoters`,`minChoices`,`maxChoices`,`exactChoices`,`quorumMinAttendees`])if(e[n]!==void 0&&e[n]!==``){let r=Number(e[n]);(!Number.isFinite(r)||r<0)&&t.push(`قيمة الإعداد (${n}) يجب أن تكون رقماً غير سالب.`)}return t}function Oe(e){let t=[];if(!e||typeof e!=`object`||Array.isArray(e))return{valid:!1,errors:[`الملف المستورد لا يحتوي على كائن JSON صالح.`],format:`invalid`};let n=e.schemaVersion===2||e.schemaVersion===3,r=!n&&e.data&&typeof e.data==`object`?e.data:e,i=n?`v${e.schemaVersion}`:`legacy`;if(n){if((typeof r.deviceId!=`string`||r.deviceId.trim().length<4)&&t.push(`معرّف الجهاز (deviceId) مفقود أو غير صالح.`),!Array.isArray(r.boxIds)||r.boxIds.length===0)t.push(`قائمة معرفات الصناديق (boxIds) مفقودة أو فارغة.`);else for(let e of r.boxIds)Ee(e)||t.push(`معرّف الصندوق (${String(e)}) غير صالح.`);typeof r.settingsFingerprint==`string`&&xe.test(r.settingsFingerprint)||t.push(`بصمة الإعدادات (settingsFingerprint) مفقودة أو غير صالحة.`),typeof r.chainHead==`string`&&xe.test(r.chainHead)||t.push(`رأس سلسلة الأحداث (chainHead) مفقود أو غير صالح.`)}(r.settings!==void 0||n)&&t.push(...De(r.settings));let a=new Set;Array.isArray(r.candidates)?r.candidates.forEach((e,n)=>{!e||typeof e!=`object`?t.push(`بيانات المرشح رقم ${n+1} غير صالحة.`):(Ee(e.id)?a.has(e.id)?t.push(`معرّف المرشح (${e.id}) مكرر.`):a.add(e.id):t.push(`معرّف المرشح رقم ${n+1} غير صالح.`),typeof e.name==`string`&&e.name.trim()||t.push(`اسم المرشح رقم ${n+1} مفقود.`))}):t.push(`قائمة المرشحين غير صالحة أو مفقودة.`);let o=new Set;return r.boxes!==void 0&&(Array.isArray(r.boxes)?r.boxes.forEach((e,n)=>{!e||typeof e!=`object`?t.push(`بيانات الصندوق رقم ${n+1} غير صالحة.`):(Ee(e.id)?o.has(e.id)?t.push(`معرّف الصندوق (${e.id}) مكرر.`):o.add(e.id):t.push(`معرّف الصندوق رقم ${n+1} غير صالح.`),typeof e.name==`string`&&e.name.trim()||t.push(`اسم الصندوق رقم ${n+1} مفقود.`))}):t.push(`قائمة الصناديق غير صالحة.`)),o.size===0&&!n&&o.add(`box_1`),r.ballots!==void 0&&(Array.isArray(r.ballots)?r.ballots.forEach((e,n)=>{if(!e||typeof e!=`object`)t.push(`الورقة رقم ${n+1} غير صالحة.`);else{if(Ee(e.id)||t.push(`معرّف الورقة رقم ${n+1} غير صالح.`),Se.has(e.type)||t.push(`نوع الورقة رقم ${n+1} غير صالح.`),!Array.isArray(e.candidateIds))t.push(`قائمة اختيارات المرشحين في الورقة رقم ${n+1} غير صالحة.`);else for(let r of e.candidateIds)if(typeof r!=`string`||!a.has(r)){t.push(`الورقة رقم ${n+1} تشير إلى معرّف مرشح غير موجود (${String(r)}).`);break}e.boxId===void 0||typeof e.boxId==`string`&&o.has(e.boxId)||t.push(`الورقة رقم ${n+1} تشير إلى صندوق غير موجود (${String(e.boxId)}).`)}}):t.push(`قائمة الأوراق (ballots) غير صالحة.`)),n&&(Array.isArray(r.events)?r.events.forEach((e,n)=>{if(!e||typeof e!=`object`)t.push(`الحدث رقم ${n+1} غير صالح.`);else if((!Number.isInteger(e.seq)||e.seq<1)&&t.push(`رقم تسلسل الحدث (${n+1}) غير صالح.`),we.has(e.type)||t.push(`نوع الحدث (${String(e.type)}) غير معروف.`),typeof e.prevHash==`string`&&xe.test(e.prevHash)||t.push(`تجزئة الحدث السابق للحدث رقم ${n+1} غير صالحة.`),typeof e.hash==`string`&&xe.test(e.hash)||t.push(`تجزئة الحدث رقم ${n+1} غير صالحة.`),e.boxId!==null&&e.boxId!==void 0&&!o.has(e.boxId)&&t.push(`الحدث رقم ${n+1} يشير إلى صندوق غير موجود (${String(e.boxId)}).`),e.type===`BALLOT_ADD`&&e.payload&&Array.isArray(e.payload.candidateIds)){for(let r of e.payload.candidateIds)if(!a.has(r)){t.push(`حدث إضافة ورقة رقم ${n+1} يشير إلى مرشح غير موجود (${String(r)}).`);break}}}):t.push(`سجل الأحداث (events) مفقود في حزمة الإصدار الثاني.`)),{valid:t.length===0,errors:t,format:i}}async function ke(e,t={}){let n=[],r=[],i=[];if(!Array.isArray(e)||e.length===0)return{ok:!1,errors:[`يرجى اختيار ملف واحد على الأقل للدمج.`],warnings:r};if(!Array.isArray(t.deviceKeyRegistry))return{ok:!1,errors:[`سجل مفاتيح الأجهزة الموثوقة مفقود لدى المنسق؛ يجب تمرير سجل الأجهزة المعتمد للدمج.`],warnings:r};let a=e=>(Array.isArray(e)?e:[]).filter(e=>e&&typeof e.deviceId==`string`&&typeof e.thumbprint==`string`).map(e=>({deviceId:e.deviceId.trim(),thumbprint:e.thumbprint.trim()})).sort((e,t)=>e.deviceId<t.deviceId?-1:e.deviceId>t.deviceId?1:e.thumbprint<t.thumbprint?-1:+(e.thumbprint>t.thumbprint)),s=(e,t)=>{let n=new Map(e.map(e=>[e.deviceId,e.thumbprint])),r=new Map(t.map(e=>[e.deviceId,e.thumbprint]));for(let[e,t]of n.entries())if(!r.has(e)||r.get(e)!==t)return e;for(let e of r.keys())if(!n.has(e))return e;return`غير معروف`},c=null,l=null,u=[],f=t.deviceKeyRegistry,m=a(f),h=d(m),g=new Map(f.filter(e=>e&&typeof e.deviceId==`string`&&typeof e.thumbprint==`string`).map(e=>[e.deviceId.trim(),e]));for(let i=0;i<e.length;i++){let o=e[i],f=`ملف #${i+1}`;if(!o||typeof o!=`object`){n.push(`${f}: حزمة غير صالحة.`);continue}if(o.schemaVersion!==3){n.push(`${f}: إصدار المخطط غير مدعوم للدمج (المطلوب schemaVersion=3 فقط؛ الحزم القديمة v2 غير مقبولة).`);continue}let _=Oe(o);if(!_.valid){n.push(`${f}: ${_.errors[0]}`);continue}let v=await he(o.settings,o.candidates);if(v!==o.settingsFingerprint){n.push(`${f}: بصمة الإعدادات لا تطابق الإعدادات والمرشحين داخل الملف.`);continue}let y=a(o.settings?.deviceKeyRegistry);if(d(y)!==h){let e=s(m,y);n.push(`${f}: سجل الأجهزة الموثوقة في الملف لا يطابق سجل المنسق (أول جهاز مختلف: ${e}). يجب توحيد السجل وإعادة تصدير جميع الأجهزة.`);continue}if(c===null)c=v;else if(v!==c){n.push(`${f}: اختلاف ضوابط التصويت أو قائمة المرشحين عن الملفات الأخرى (settingsFingerprint mismatch).`);continue}if(l===null)l=o.appVersion||`unknown`;else if((o.appVersion||`unknown`)!==l){n.push(`${f}: إصدار التطبيق (${o.appVersion||`unknown`}) يختلف عن الملف الأول (${l}) — يجب توحيد إصدار التطبيق عبر جميع الأجهزة.`);continue}let b=new Set(o.boxIds),x=!1;for(let e of o.events||[])if(e&&e.boxId!==null&&e.boxId!==void 0&&e.boxId!==``&&!b.has(e.boxId)){n.push(`${f}: الحدث #${e.seq} (${e.type}) يشير إلى صندوق (${e.boxId}) خارج قائمة boxIds المصرح بها للملف.`),x=!0;break}if(x)continue;let S=await ie(o.events);if(!S.valid){n.push(`${f}: فشل التحقق من سلسلة الأحداث (${S.error}).`);continue}if(S.chainHead!==o.chainHead){n.push(`${f}: رأس سلسلة الأحداث (chainHead) لا يطابق نهاية السجل.`);continue}let C=o.signature;if(!C||typeof C!=`object`){n.push(`${f}: بيانات التوقيع مفقودة.`);continue}let w=``;if(C.status===`signed`){let e=await p(C.publicKeyJwk),t=g.get(o.deviceId);if(!t){n.push(`${f}: الجهاز (${o.deviceId}) غير مسجل في سجل المفاتيح الموثوقة للجنة.`);continue}if(!e||t.thumbprint!==e){n.push(`${f}: بصمة المفتاح العام للجهاز (${o.deviceId}) لا تطابق المفتاح المسجل في سجل الثقة.`);continue}let r=t.publicKeyJwk||C.publicKeyJwk;if(!await ne(_e(o),C.value,r)){n.push(`${f}: التوقيع الرقمي للملف غير صالح أو تم التلاعب بالبيانات.`);continue}}else if(C.status===`unsigned`){let e=t.unsignedOverrides&&t.unsignedOverrides[o.deviceId];if(w=e&&typeof e.reason==`string`?e.reason.trim():``,!w){n.push(`${f} (جهاز ${o.deviceId}): الملف غير موقّع رقمياً؛ يُرفض الدمج إلا بتجاوز صريح ومسبب من المنسق.`);continue}r.push(`${f} (جهاز ${o.deviceId}): تم قبول ملف غير موقّع بتجاوز صريح من المنسق (${w}).`)}else{n.push(`${f}: حالة توقيع غير معروفة.`);continue}let T=oe(o.events);if(d(o.statusOverrides&&typeof o.statusOverrides==`object`&&!Array.isArray(o.statusOverrides)?Object.fromEntries(Object.entries(o.statusOverrides).filter(([,e])=>e&&e!==`auto`)):{})!==d(T)){n.push(`${f}: تعديلات حالات المرشحين (statusOverrides) لا تطابق أحداث STATUS_OVERRIDE في السجل.`);continue}let E=t.expectedBoxReceipts&&typeof t.expectedBoxReceipts==`object`?t.expectedBoxReceipts:null;if(E){let e=await ve({chainHead:o.chainHead,eventCount:(o.events||[]).length}),t=!1;for(let i of o.boxIds){let a=E[i];if(!a||typeof a!=`object`)continue;let o=a.chainHead&&String(a.chainHead).trim().toLowerCase()!==e.chainHead.toLowerCase(),s=a.eventCount!==void 0&&a.eventCount!==null&&Number(a.eventCount)!==e.eventCount,c=a.checksum&&String(a.checksum).trim().toUpperCase()!==e.checksum;if(o||s||c){let e=typeof a.overrideReason==`string`?a.overrideReason.trim():``;if(!e){n.push(`${f} (صندوق ${i}): عدم تطابق إيصال إغلاق الصندوق (chainHead / عدد الأحداث / رمز التحقق) مع الملف المُصدّر.`),t=!0;break}r.push(`${f} (صندوق ${i}): تم تجاوز فرق إيصال إغلاق الصندوق بمبرر مسجل (${e}).`)}}if(t)continue}u.push({pkg:o,fileLabel:f,unsignedOverrideReason:w,derivedOverrides:T})}if(n.length>0)return{ok:!1,errors:n,warnings:r};let _=new Map;for(let e of u){let n=e.pkg.deviceId;if(!_.has(n)){_.set(n,e);continue}let a=_.get(n),o=Date.parse(a.pkg.exportedAt||``)||0,s=Date.parse(e.pkg.exportedAt||``)||0,c=s>o||s===o&&e.pkg.events.length>=a.pkg.events.length,l=c?e:a,u=c?a:e;i.push({deviceId:n,boxIds:[...l.pkg.boxIds],olderExportedAt:u.pkg.exportedAt||``,newerExportedAt:l.pkg.exportedAt||``}),t.allowSameDeviceReplace&&(_.set(n,l),r.push(`تم استبدال التصدير الأقدم للجهاز (${n}) بالتصدير الأحدث (${l.pkg.exportedAt||``}).`))}if(i.length>0&&!t.allowSameDeviceReplace)return{ok:!1,needsConfirmation:!0,sameDeviceConflicts:i,errors:[`تم اكتشاف أكثر من ملف تصدير لنفس الجهاز (${i.map(e=>e.deviceId).join(`, `)}) لنفس الصندوق. هل تريد استبدال التصدير الأقدم بالتصدير الأحدث؟`],warnings:r};let v=new Map,y=[],b=[],x=[],S=[],C=[],w=[],T={},E={},ee={},te={},D=[],O=new Set,re=new Set;for(let{pkg:e,fileLabel:t,unsignedOverrideReason:i,derivedOverrides:a}of _.values()){let o=new Map((e.boxes||[]).map(e=>[e.id,e])),s=!1;for(let r of e.boxIds)if(v.has(r)){let i=v.get(r),a=o.get(r)?.name||r;n.push(`تعارض صناديق: الصندوق "${a}" (${r}) موجود في ملف الجهاز (${i.deviceId}) وفي ${t} (${e.deviceId}).`),s=!0}if(s)continue;for(let t of e.boxIds){let n=o.get(t);n&&(v.set(t,{deviceId:e.deviceId,boxName:n.name}),y.push(n))}let c=new Set(e.boxIds),l=ae(e.events),u=l.ballots.find(e=>!c.has(e.boxId));if(u){n.push(`${t}: ورقة اقتراع مشتقة تشير إلى صندوق (${u.boxId}) خارج قائمة boxIds للملف.`);continue}b.push(...l.ballots);for(let t of e.committeeMembers||[])t&&t.id&&!O.has(t.id)&&(O.add(t.id),x.push(t));for(let t of e.observers||[])t&&t.id&&!re.has(t.id)&&(re.add(t.id),S.push(t));if(Array.isArray(e.pauseLogs)&&C.push(...e.pauseLogs),Array.isArray(e.workflowLogs)&&w.push(...e.workflowLogs),e.reconciliation&&typeof e.reconciliation==`object`)for(let t of e.boxIds){let n=e.reconciliation[t];n&&typeof n==`object`&&typeof n.physicalCount==`number`&&(E[t]={deviceId:e.deviceId,physicalCount:n.physicalCount,overrideReason:typeof n.overrideReason==`string`?n.overrideReason:``})}Object.assign(ee,a||{}),Object.assign(te,k(e.events));let d=(e.events||[]).some(e=>e.type===`KEY_ROTATED`);d&&r.push(`جهاز (${e.deviceId}): تم رصد إعادة توليد مفتاح التوقيع الرقمي (KEY_ROTATED) — يُرجى مراجعة المطابقة الورقية.`),D.push({deviceId:e.deviceId,boxIds:[...e.boxIds],chainHead:e.chainHead,signatureStatus:e.signature.status,unsignedOverrideReason:i||``,keyRotated:d,appVersion:e.appVersion||`unknown`,exportedAt:e.exportedAt,eventCount:e.events.length,ballotCount:l.ballots.length})}if(n.length>0)return{ok:!1,errors:n,warnings:r};let A=e[0],se={stage:`results`,soundEnabled:!0,settings:{...A.settings,boxMode:y.length>1?`multiple`:A.settings?.boxMode||`single`},boxes:y,activeBoxId:y[0]?.id||`box_1`,candidates:A.candidates,...Array.isArray(A.offices)&&A.offices.length>0?{offices:A.offices}:{},...Array.isArray(A.lists)&&A.lists.length>0?{lists:A.lists}:{},committeeMembers:x,observers:S,ballots:b,statusOverrides:ee,...Object.keys(te).length>0?{tieDecisions:te}:{},tallyPaused:!1,pauseLogs:C,tallyFinished:!0,tallyFinishedIso:new Date().toISOString(),resultApproved:!1,approvedIso:``,workflowLogs:w,reconciliation:T,deviceReportedReconciliation:E,events:[],mergedFromSources:D,mergedSettingsFingerprint:c};return{ok:!0,errors:[],warnings:r,mergedState:se,results:o(se),multiOfficeResults:me(se),sources:D}}function Ae(e,t,n={}){let r=Array.isArray(e)?e:[],i=Array.isArray(t)?t:[],a=n&&typeof n==`object`?n:{},o=[],s=[];for(let e of r){let t=i.filter(t=>t.boxId===e.id).length,n=a[e.id]||{},r=typeof n.physicalCount==`number`&&Number.isInteger(n.physicalCount)&&n.physicalCount>=0,c=r?n.physicalCount:null,l=r?t-c:null,u=typeof n.overrideReason==`string`?n.overrideReason.trim():``,d=`missing`;r?l===0?d=`matched`:u.length>0?d=`mismatch_overridden`:(d=`mismatch_blocked`,s.push(`يوجد فرق في "${e.name}": المسجل (${t}) مقابل الورقي (${c}). يلزم كتابة سبب التجاوز قبل الاعتماد.`)):(d=`missing`,s.push(`لم يتم إدخال عدد الأوراق الورقية الفعلي للصندوق "${e.name}".`)),o.push({boxId:e.id,boxName:e.name,recordedCount:t,physicalCount:c,diff:l,status:d,overrideReason:u})}return{allClear:s.length===0,boxes:o,blockingReasons:s}}var je=`farz_app_db_v1`,j=`events`,M=`snapshots`,N=`settings`,Me=!1;function Ne(e){Me=!!e}function Pe(){return new Promise((e,t)=>{if(typeof indexedDB>`u`){t(Error(`IndexedDB غير متاح في هذا المتصفح.`));return}let n=indexedDB.open(je,1);n.onupgradeneeded=()=>{let e=n.result;e.objectStoreNames.contains(`events`)||e.createObjectStore(j,{keyPath:`seq`}),e.objectStoreNames.contains(`snapshots`)||e.createObjectStore(M,{keyPath:`id`}),e.objectStoreNames.contains(`settings`)||e.createObjectStore(N,{keyPath:`id`})},n.onsuccess=()=>e(n.result),n.onerror=()=>t(n.error||Error(`فشل فتح قاعدة بيانات IndexedDB.`))})}function Fe(e){return new Promise((t,n)=>{e.oncomplete=()=>t(),e.onerror=()=>n(e.error||Error(`فشل تنفيذ معاملة IndexedDB.`)),e.onabort=()=>n(e.error||Error(`تم إلغاء معاملة IndexedDB.`))})}function Ie(e){return new Promise((t,n)=>{e.onsuccess=()=>t(e.result),e.onerror=()=>n(e.error||Error(`فشل قراءة IndexedDB.`))})}async function Le(e){if(Me)throw Error(`فشل محاكى في الكتابة إلى IndexedDB.`);let t=await Pe(),n=t.transaction(j,`readwrite`);n.objectStore(j).put(e),await Fe(n),t.close()}async function Re(e){if(Me)throw Error(`فشل محاكى في الكتابة إلى IndexedDB.`);let t=await Pe(),{settings:n,events:r,...i}=e,a=t.transaction([M,N],`readwrite`);a.objectStore(M).put({id:`current`,...i}),a.objectStore(N).put({id:`current`,...n||{}}),await Fe(a),t.close()}async function ze(){let e=await Pe(),t=e.transaction([M,N,j],`readonly`),n=t.objectStore(M).get(`current`),r=t.objectStore(N).get(`current`),i=t.objectStore(j).getAll(),[a,o,s]=await Promise.all([Ie(n),Ie(r),Ie(i)]);if(e.close(),!a)return null;let{id:c,...l}=a,u={};if(o){let{id:e,...t}=o;u=t}let d=Array.isArray(s)?s.sort((e,t)=>(e.seq||0)-(t.seq||0)):[];return{...l,settings:u,events:d}}async function Be(){let e=await Pe(),t=e.transaction([M,N,j],`readwrite`);t.objectStore(M).clear(),t.objectStore(N).clear(),t.objectStore(j).clear(),await Fe(t),e.close()}async function Ve(e){if(Me)throw Error(`فشل محاكى أثناء الترحيل إلى IndexedDB.`);let t=await Pe(),n=Array.isArray(e.events)?e.events:[],{settings:r,events:i,...a}=e,o=t.transaction([M,N,j],`readwrite`);o.objectStore(M).put({id:`current`,...a}),o.objectStore(N).put({id:`current`,...r||{}});let s=o.objectStore(j);for(let e of n)s.put(e);await Fe(o);let c=await Ie(t.transaction(j,`readonly`).objectStore(j).count());if(t.close(),c!==n.length)throw Error(`فشل التحقق من الترحيل: عدد الأحداث (${c}) لا يطابق الأصل (${n.length}).`);return{migrated:!0,eventCount:c}}var He=`farz_election_app_v3`,Ue=`farz_pwa_modal_seen_v1`,We=`farz_pwa_banner_dismissed_v1`,Ge=`./icon-192.png`,P=m(),Ke=25,F=null,qe=null,I=new Set,Je=Promise.resolve(),Ye=``,Xe=!1,Ze=!1,Qe=!1;function $e(e){Xe=!0;let t=document.getElementById(`storageBlockedBanner`),n=document.getElementById(`storageBlockedBannerText`);n&&e&&(n.textContent=`${e} — تم إيقاف تسجيل أي أوراق جديدة حمايةً للأصوات. يُرجى تصدير نسخة احتياطية فوراً.`),t&&t.classList.remove(`hidden`),U(`⛔ توقف التسجيل: تعذر حفظ البيانات في IndexedDB!`,`error`)}function et(){let e=document.querySelector(`meta[name="farz-app-version"]`),t=e?e.getAttribute(`content`):``;return t&&t!==`__FARZ_APP_VERSION__`?t:`dev`}function tt(e,t,n=``){let r=((B.settings?.title||`الانتخابات`).trim()||`الانتخابات`).replace(/[\\/:*?"<>|]+/g,`-`).replace(/\s+/g,`-`).replace(/-+/g,`-`).replace(/^-|-$/g,``)||`الانتخابات`,i=new Date,a=e=>String(e).padStart(2,`0`);return`${r}_${i.getFullYear()}-${a(i.getMonth()+1)}-${a(i.getDate())}_${a(i.getHours())}-${a(i.getMinutes())}-${a(i.getSeconds())}_${e}${n?`_${n}`:``}.${t}`}function L(e,t,n){return Je=Je.then(async()=>{if(Xe)throw Error(`التخزين متوقف بسبب خطأ سابق في قاعدة البيانات.`);Array.isArray(B.events)||(B.events=[]),await Le(await re(B.events,{deviceId:P,boxId:t??null,type:e,payload:n})),V(),B.events.length>0&&B.events.length%Ke===0&&U(`تم تسجيل ${B.events.length} حدثاً — يُنصح بتصدير نسخة احتياطية JSON الآن.`,`info`)}).catch(t=>{console.error(`فشل تسجيل الحدث في سجل التدقيق:`,t),e===`BALLOT_ADD`&&n&&n.ballotId&&(B.ballots=(B.ballots||[]).filter(e=>e.id!==n.ballotId),Q()),$e(t&&t.message?t.message:`فشل الكتابة في IndexedDB`)})}function R(){let e=new Date;return`${e.getFullYear()}-${String(e.getMonth()+1).padStart(2,`0`)}-${String(e.getDate()).padStart(2,`0`)}`}function z(){let e=new Date;return`${String(e.getHours()).padStart(2,`0`)}:${String(e.getMinutes()).padStart(2,`0`)}`}function nt(){let e=R();return{schemaVersion:2,deviceId:P,stage:`setup`,soundEnabled:!0,settings:{title:`فرز أصوات الانتخابات`,eligibleVoters:0,winnersCount:1,ballotChoicesMode:`range`,minChoices:1,maxChoices:1,exactChoices:1,hideResultsDuringTally:!1,quorumEnabled:!1,quorumMinAttendees:50,minVotesType:`none`,minVotesValue:0,electionDurationMode:`single`,electionStartDate:e,electionEndDate:e,votingOpenTime:``,votingCloseTime:``,tallyDate:e,tallyStartTime:z(),tallyEndAuto:!0,tallyEndDate:e,tallyEndTime:``,boxMode:`single`,acclaimUnopposed:!1,deviceKeyRegistry:[],committeeDecisionType:`اعتماد النتيجة وإعلانها`,committeeDecision:``,resultsTallyEndMode:`now`,approvalMode:`now`,approvalDate:``,approvalTime:``},boxes:[{id:`box_1`,name:`صندوق 1`,capacity:0}],activeBoxId:`box_1`,offices:[],lists:[],activeTallyOfficeId:``,exportedOnce:!1,candidates:[],committeeMembers:[],observers:[],ballots:[],statusOverrides:{},tieDecisions:{},tallyPaused:!1,pauseLogs:[],tallyFinished:!1,tallyFinishedIso:``,resultApproved:!1,approvedIso:``,approvedReportSha256:``,workflowLogs:[],reconciliation:{},events:[],mergedFromSources:null}}var rt=!1,B=it();function it(){let e=null;try{if(e=localStorage.getItem(He),!e)return nt();let t=JSON.parse(e);if(!t.schemaVersion)try{let t=`${He}_backup_${Date.now()}`;localStorage.getItem(`${He}_migrated_v2`)||(localStorage.setItem(t,e),localStorage.setItem(`${He}_migrated_v2`,`1`))}catch{}let n=nt();return{...n,...t,schemaVersion:2,deviceId:t.deviceId||P,settings:{...n.settings,...t.settings||{}},boxes:Array.isArray(t.boxes)&&t.boxes.length?t.boxes:n.boxes,candidates:Array.isArray(t.candidates)?t.candidates:[],committeeMembers:Array.isArray(t.committeeMembers)?t.committeeMembers:[],observers:Array.isArray(t.observers)?t.observers:[],ballots:Array.isArray(t.ballots)?t.ballots:[],statusOverrides:t.statusOverrides||{},tallyPaused:!!t.tallyPaused,pauseLogs:Array.isArray(t.pauseLogs)?t.pauseLogs:[],tallyFinished:!!(t.tallyFinished||t.resultApproved),tallyFinishedIso:t.tallyFinishedIso||``,resultApproved:!!t.resultApproved,approvedIso:t.approvedIso||``,approvedReportSha256:t.approvedReportSha256||``,workflowLogs:Array.isArray(t.workflowLogs)?t.workflowLogs:[],reconciliation:t.reconciliation&&typeof t.reconciliation==`object`?t.reconciliation:{},events:Array.isArray(t.events)?t.events:[],mergedFromSources:Array.isArray(t.mergedFromSources)?t.mergedFromSources:null}}catch(t){if(console.warn(`تعذر قراءة البيانات المحفوظة:`,t),rt=!0,e)try{localStorage.setItem(`${He}_corrupt_${Date.now()}`,e)}catch{}return nt()}}var at=!1;function V(){typeof indexedDB<`u`&&Re(B).catch(e=>{console.error(`تعذر حفظ لقطة الحالة في IndexedDB:`,e),$e(e&&e.message?e.message:`فشل الحفظ في IndexedDB`)});try{localStorage.setItem(He,JSON.stringify(B)),at=!1}catch(e){console.warn(`تعذر حفظ البيانات في localStorage:`,e),typeof indexedDB>`u`&&!at&&(at=!0,U(`تحذير: تعذر حفظ البيانات في المتصفح (قد تكون الذاكرة ممتلئة) — يُرجى تصدير نسخة JSON فوراً!`,`error`))}}function H(e){return h(e,P)}var ot=!1;function U(e,t=`info`){let n=document.getElementById(`toastContainer`);if(!n||Array.from(n.children).some(t=>t.textContent===e))return;let r={success:`bg-emerald-700 text-white border-emerald-700`,error:`bg-rose-600 text-white border-rose-700`,warning:`bg-amber-500 text-slate-950 border-amber-600`,info:`bg-civic-900 text-white border-civic-800`},i=document.createElement(`div`);i.className=`pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-extrabold transition ${r[t]||r.info}`,i.textContent=e,n.appendChild(i),setTimeout(()=>{i.style.opacity=`0`,setTimeout(()=>i.remove(),250)},2800)}function W(e=520,t=.09,n=`sine`){if(B.soundEnabled)try{let r=window.AudioContext||window.webkitAudioContext;if(!r)return;let i=new r,a=i.createOscillator(),o=i.createGain();a.type=n,a.frequency.setValueAtTime(e,i.currentTime),o.gain.setValueAtTime(.08,i.currentTime),o.gain.exponentialRampToValueAtTime(.001,i.currentTime+t),a.connect(o),o.connect(i.destination),a.start(),a.stop(i.currentTime+t)}catch{}}function st(){B.soundEnabled=!B.soundEnabled,V(),ct(),U(B.soundEnabled?`تم تفعيل المؤثرات الصوتية`:`تم كتم المؤثرات الصوتية`,`info`)}function ct(){document.querySelectorAll(`.sound-toggle-btn`).forEach(e=>{e.textContent=B.soundEnabled?`🔊`:`🔇`})}function lt(e){(e===`tally`||e===`results`)&&B.candidates.length===0&&(U(`يرجى إضافة مرشح واحد على الأقل قبل الانتقال للفرز.`,`warning`),e=`setup`),B.stage=e,V(),G()}function ut(){B.candidates.length===0?(U(`أضف مرشحاً واحداً على الأقل للبدء في الفرز.`,`warning`),fn=`candidates`,B.stage===`setup`&&J()):(B.settings.boxMode===`multiple`&&B.boxes.length===0&&(B.boxes=[{id:H(`box`),name:`صندوق 1`,capacity:0}],B.activeBoxId=B.boxes[0].id),lt(`tally`))}function G(){let e=B.settings.title.trim()||`فرز أصوات الانتخابات`,t=document.getElementById(`headerElectionTitle`);t&&(t.textContent=e);let n=document.getElementById(`navTallyCount`);n&&(n.textContent=B.ballots.length),[`setup`,`tally`,`results`].forEach(e=>{let t=document.getElementById(`stage-${e}`),n=document.getElementById(`nav-${e}`);t&&t.classList.toggle(`hidden`,B.stage!==e),n&&(n.className=B.stage===e?`flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 bg-white text-civic-900 shadow-sm`:`flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 text-slate-300 hover:bg-civic-700 hover:text-white`)}),B.stage===`setup`&&J(),B.stage===`tally`&&Q(),B.stage===`results`&&mr(),ur()}var dt=new Set([`title`,`eligibleVoters`,`hideResultsDuringTally`,`winnersCount`,`ballotChoicesMode`,`minChoices`,`maxChoices`,`exactChoices`,`quorumEnabled`,`quorumMinAttendees`,`minVotesType`,`minVotesValue`,`electionDurationMode`,`electionStartDate`,`electionEndDate`,`votingOpenTime`,`votingCloseTime`,`tallyDate`,`tallyStartTime`,`tallyEndAuto`,`tallyEndDate`,`tallyEndTime`,`boxMode`,`acclaimUnopposed`]);function ft(){return B.ballots.length>0||!!B.tallyFinished||!!B.resultApproved||!!B.tallyPaused||!!B.exportedOnce}function K(){return ft()?(ot||(ot=!0,U(`لا يمكن تعديل ضوابط التصويت والفوز أو قائمة المرشحين بعد بدء عملية الفرز.`,`warning`)),!1):(ot=!1,!0)}function pt(e,t){if(!B.resultApproved){if(dt.has(e)&&ft())J(),ur();else{if(B.settings[e]=t,V(),e===`title`){let e=document.getElementById(`headerElectionTitle`);e&&(e.textContent=t.trim()||`فرز أصوات الانتخابات`)}X()}}}function mt(e){K()?(B.settings.quorumEnabled=e,V(),document.getElementById(`quorumInputBox`).classList.toggle(`hidden`,!e)):(J(),ur())}function ht(e){let t=document.getElementById(`minVotesValueBox`),n=document.getElementById(`minVotesValueLabel`);t&&n&&(e===`none`?t.classList.add(`hidden`):(t.classList.remove(`hidden`),n.textContent=e===`fixed`?`الحد الأدنى لعدد الأصوات`:`النسبة المئوية المطلوبة (%)`))}function gt(e){K()?(B.settings.minVotesType=e,V(),ht(e)):(J(),ur())}function _t(e){let t=document.getElementById(`electionEndDateBox`),n=document.getElementById(`electionStartDateLabel`);t&&n&&(e===`multi`?(t.classList.remove(`hidden`),n.textContent=`من تاريخ`):(t.classList.add(`hidden`),n.textContent=`تاريخ إجراء الانتخابات`))}function vt(e){K()?(B.settings.electionDurationMode=e,V(),_t(e)):(J(),ur())}function yt(e){let t=document.getElementById(`tallyEndManualBox`);t&&t.classList.toggle(`hidden`,e)}function bt(e){K()?(B.settings.tallyEndAuto=e,V(),yt(e)):(J(),ur())}function xt(e){K()?(B.settings.boxMode=e,e===`multiple`&&B.boxes.length===0&&(B.boxes=[{id:H(`box`),name:`صندوق 1`,capacity:0}],B.activeBoxId=B.boxes[0].id),V(),Et()):(J(),ur())}function St(){if(!K())return;let e=document.getElementById(`newBoxNameInput`),t=document.getElementById(`newBoxCapacityInput`),n=e.value.trim()||`صندوق ${B.boxes.length+1}`,r=Math.max(0,parseInt(t.value,10)||0),i={id:H(`box`),name:n,capacity:r};B.boxes.push(i),B.activeBoxId||(B.activeBoxId=i.id),e.value=``,t.value=``,V(),Et(),U(`تمت إضافة "${n}"`,`success`)}function Ct(){if(!K())return;let e=Math.min(50,Math.max(1,parseInt(document.getElementById(`quickBoxCountInput`).value,10)||2)),t=Math.max(0,parseInt(document.getElementById(`quickBoxCapInput`).value,10)||0);B.boxes=[];for(let n=1;n<=e;n++)B.boxes.push({id:H(`box`),name:`صندوق ${n}`,capacity:t});B.activeBoxId=B.boxes[0].id,V(),Et(),U(`تم إنشاء ${e} صناديق بنجاح`,`success`)}function wt(e){K()&&(B.boxes.length<=1?U(`يجب وجود صندوق واحد على الأقل.`,`warning`):(B.boxes=B.boxes.filter(t=>t.id!==e),B.activeBoxId===e&&(B.activeBoxId=B.boxes[0].id),V(),Et()))}function Tt(e,t){if(!K())return;let n=e+t;if(n<0||n>=B.boxes.length)return;let r=B.boxes[e];B.boxes[e]=B.boxes[n],B.boxes[n]=r,V(),Et()}function Et(){let t=document.getElementById(`multipleBoxesPanel`),n=document.getElementById(`boxesListContainer`);document.querySelectorAll(`input[name="boxMode"]`).forEach(e=>{e.checked=e.value===B.settings.boxMode}),B.settings.boxMode===`multiple`?(t.classList.remove(`hidden`),n.innerHTML=B.boxes.map((t,n)=>`
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-6 h-6 rounded-lg bg-civic-900 text-white text-xs font-black flex items-center justify-center shrink-0">${n+1}</span>
+            <span class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${e(t.name)}</span>
+            <span class="text-[11px] text-slate-500 font-semibold">${t.capacity>0?`(${t.capacity} ورقة)`:`(عدد مفتوح)`}</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-ev="click" data-fn="moveBox" data-arg="${n}" data-arg2="-1" class="p-1.5 rounded-lg hover:bg-slate-200 text-xs" title="أعلى">↑</button>
+            <button type="button" data-ev="click" data-fn="moveBox" data-arg="${n}" data-arg2="1" class="p-1.5 rounded-lg hover:bg-slate-200 text-xs" title="أسفل">↓</button>
+            <button type="button" data-ev="click" data-fn="removeBox" data-arg="${e(t.id)}" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-600 text-xs font-bold" title="حذف" aria-label="حذف الصندوق">✕</button>
+          </div>
+        </div>
+      `).join(``),X()):t.classList.add(`hidden`)}var Dt=`export`;function Ot(e){Dt=e===`import`?`import`:`export`;let t=document.getElementById(`keyBackupModal`),n=document.getElementById(`keyBackupModalTitle`),r=document.getElementById(`keyBackupModalDesc`),i=document.getElementById(`keyBackupFileWrap`),a=document.getElementById(`keyBackupFileInput`),o=document.getElementById(`keyBackupPassphraseInput`),s=document.getElementById(`keyBackupSubmitBtn`);t&&n&&r&&s&&(a&&(a.value=``),o&&(o.value=``),Dt===`export`?(n.textContent=`🔐 تصدير نسخة احتياطية مشفّرة للمفتاح`,r.textContent=`يتم تغليف المفتاح الخاص للجهاز بكلمة مرور (PBKDF2 + AES-256-GCM) دون كشفه كنص صريح، لحفظه واستعادته عند مسح بيانات المتصفح.`,i&&i.classList.add(`hidden`),s.textContent=`🔐 تنزيل النسخة المشفّرة`):(n.textContent=`🗝️ استعادة مفتاح التوقيع المشفّر`,r.textContent=`اختر ملف النسخة المشفّرة للمفتاح وأدخل كلمة المرور لاستعادة مفتاح التوقيع إلى IndexedDB.`,i&&i.classList.remove(`hidden`),s.textContent=`🗝️ فك التشفير والاستعادة`),t.classList.remove(`hidden`),o&&setTimeout(()=>o.focus(),50))}function kt(){let e=document.getElementById(`keyBackupModal`);e&&e.classList.add(`hidden`)}async function At(){let e=document.getElementById(`keyBackupPassphraseInput`),t=document.getElementById(`keyBackupFileInput`),n=e?e.value:``;if(!n||n.length<8)U(`كلمة المرور يجب أن تكون 8 أحرف على الأقل.`,`warning`),e&&e.focus();else try{if(Dt===`export`){let e=await C();if(!e){U(`مفتاح التوقيع غير متاح على هذا المتصفح.`,`error`);return}let t=await E({privateKey:e.privateKey,publicKeyJwk:e.publicKeyJwk,deviceId:P,passphrase:n}),r=new Blob([JSON.stringify(t,null,2)],{type:`application/json;charset=utf-8`}),i=URL.createObjectURL(r),a=document.createElement(`a`);a.href=i,a.download=tt(`key_backup`,`json`,P.slice(0,8)),document.body.appendChild(a),a.click(),document.body.removeChild(a),URL.revokeObjectURL(i),kt(),U(`تم تصدير النسخة الاحتياطية المشفّرة للمفتاح بنجاح.`,`success`)}else{let e=t&&t.files&&t.files[0];if(!e){U(`يرجى اختيار ملف النسخة المشفّرة للمفتاح.`,`warning`);return}if(e.size>52428800){U(`حجم الملف يتجاوز الحد الأقصى المسموح به.`,`error`);return}let r=Te(await e.text());if(!r.ok){U(r.error||`ملف JSON غير صالح.`,`error`);return}let i=await ee({backupObj:r.value,passphrase:n});Qe=!1,Ze=!1,await L(`KEY_RESTORED`,null,{thumbprint:i.thumbprint,deviceId:P}),kt(),U(`تمت استعادة مفتاح التوقيع المشفّر إلى IndexedDB بنجاح.`,`success`)}}catch(e){U(e&&e.message?e.message:`فشلت عملية النسخ الاحتياطي للمفتاح.`,`error`)}}async function jt(){try{let e=await C();if(!e||!e.publicKeyJwk){U(`تعذر توليد أو الوصول إلى مفتاح التوقيع الرقمي على هذا المتصفح.`,`error`);return}let t=await ge({deviceId:P,label:B.settings.title||`جهاز فرز`,publicKeyJwk:e.publicKeyJwk}),n=new Blob([JSON.stringify(t,null,2)],{type:`application/json;charset=utf-8`}),r=URL.createObjectURL(n),i=document.createElement(`a`);i.href=r,i.download=tt(`device_enrollment`,`json`,P.slice(0,8)),document.body.appendChild(i),i.click(),document.body.removeChild(i),URL.revokeObjectURL(r),await w(),Qe=!1,U(`تم تصدير ملف تعريف الجهاز والمفتاح العام بنجاح.`,`success`)}catch(e){U(e&&e.message?e.message:`فشل تصدير ملف تعريف الجهاز.`,`error`)}}async function Mt(e){if(!K()){e&&(e.value=``);return}let t=Array.from(e&&e.files||[]);if(t.length===0)return;Array.isArray(B.settings.deviceKeyRegistry)||(B.settings.deviceKeyRegistry=[]);let n=0;for(let e of t)try{let t=JSON.parse(await e.text());if(!t||typeof t!=`object`||typeof t.deviceId!=`string`||!t.publicKeyJwk||typeof t.publicKeyJwk!=`object`){U(`الملف "${e.name}" ليس ملف تعريف جهاز صالحاً.`,`error`);continue}let r=t.deviceId.trim(),i=await p(t.publicKeyJwk);if(!i){U(`تعذر حساب بصمة المفتاح في "${e.name}".`,`error`);continue}if(t.thumbprint&&t.thumbprint!==i){U(`بصمة المفتاح في "${e.name}" غير متطابقة.`,`error`);continue}let a=B.settings.deviceKeyRegistry.findIndex(e=>e.deviceId===r),o={deviceId:r,label:typeof t.label==`string`?t.label.trim():``,thumbprint:i,publicKeyJwk:t.publicKeyJwk,enrolledAt:new Date().toISOString()};a>=0?B.settings.deviceKeyRegistry[a]=o:B.settings.deviceKeyRegistry.push(o),n++}catch{U(`تعذر قراءة ملف تعريف الجهاز "${e.name}".`,`error`)}e&&(e.value=``),n>0&&(V(),Pt(),U(`تم تسجيل ${n} جهاز في سجل المفاتيح الموثوقة.`,`success`))}function Nt(e){K()&&Array.isArray(B.settings.deviceKeyRegistry)&&(B.settings.deviceKeyRegistry=B.settings.deviceKeyRegistry.filter(t=>t.deviceId!==e),V(),Pt())}function Pt(){let t=document.getElementById(`deviceRegistryListContainer`),n=document.getElementById(`deviceRegistryCountBadge`),r=Array.isArray(B.settings?.deviceKeyRegistry)?B.settings.deviceKeyRegistry:[];n&&(n.textContent=`${r.length} جهاز`),t&&(t.innerHTML=r.length===0?`<p class="text-[11px] text-slate-500">لم يُسجّل أي جهاز موثوق بعد (اختياري للفرز على جهاز واحد، وإلزامي للدمج).</p>`:r.map(t=>`
+        <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+          <div class="min-w-0">
+            <span class="font-extrabold text-slate-900">${e(t.deviceId.slice(0,12))}</span>
+            <span class="text-[11px] text-slate-600 mr-1.5 font-mono" dir="ltr">${e(t.thumbprint.slice(0,14))}…</span>
+          </div>
+          <button type="button" data-ev="click" data-fn="removeEnrolledDevice" data-arg="${e(t.deviceId)}" class="p-1 rounded-lg hover:bg-rose-100 text-rose-700 font-bold text-xs" aria-label="إزالة الجهاز الموثوق">✕</button>
+        </div>
+      `).join(``))}function Ft(){let e=document.getElementById(`officeVoteMethodSelect`),t=document.getElementById(`officePrMethodWrap`),n=document.getElementById(`officeThresholdWrap`);if(!e||!t||!n)return;let r=e.value===`list_pr`;t.classList.toggle(`hidden`,!r),n.classList.toggle(`hidden`,!r)}function It(){B.settings.offices=Array.isArray(B.offices)?B.offices:[],B.settings.lists=Array.isArray(B.lists)?B.lists:[]}function Lt(){if(!K())return;let e=(document.getElementById(`officeNameInput`)?.value||``).trim(),t=Math.max(1,parseInt(document.getElementById(`officeSeatsInput`)?.value,10)||1),n=document.getElementById(`officeVoteMethodSelect`)?.value||`individual`,r=document.getElementById(`officePrMethodSelect`)?.value||`dhondt`,i=Math.max(0,Math.min(100,parseFloat(document.getElementById(`officeThresholdInput`)?.value)||0)),a=(document.getElementById(`officeQuotaGroupInput`)?.value||``).trim(),o=Math.max(0,parseInt(document.getElementById(`officeReservedSeatsInput`)?.value,10)||0),s=Math.max(0,parseInt(document.getElementById(`officeResultMinSeatsInput`)?.value,10)||0),c=Math.max(0,Math.min(100,parseFloat(document.getElementById(`officeCandidateMinPctInput`)?.value)||0)),l=document.getElementById(`officePlacementModeSelect`)?.value===`alternating`?`alternating`:`by_votes`;if(!e){U(`يرجى إدخال اسم المنصب أولاً.`,`warning`);return}Array.isArray(B.offices)||(B.offices=[]);let u={id:H(`off`),nameAr:e,seats:t,voteMethod:n,prMethod:r,thresholdPercent:i,acclaimUnopposed:!!B.settings.acclaimUnopposed,quotas:{groupTag:a,reservedSeats:o,resultMinimumSeats:s,candidateMinimumPercent:c,placementMode:l}};B.offices.push(u),B.activeTallyOfficeId||(B.activeTallyOfficeId=u.id),It();let d=document.getElementById(`officeNameInput`);d&&(d.value=``),V(),Ut(),U(`تمت إضافة المنصب "${e}" بنجاح.`,`success`)}function Rt(e){K()&&(B.offices=(B.offices||[]).filter(t=>t.id!==e),B.lists=(B.lists||[]).filter(t=>t.officeId!==e),B.activeTallyOfficeId===e&&(B.activeTallyOfficeId=B.offices[0]?.id||``),It(),V(),Ut())}function zt(e,t){if(!K())return;let n=B.offices||[],r=n.findIndex(t=>t.id===e),i=r+Number(t);if(r<0||i<0||i>=n.length)return;let a=n[r];n[r]=n[i],n[i]=a,It(),V(),Ut()}function Bt(){if(!K())return;let e=(document.getElementById(`listNameInput`)?.value||``).trim(),t=document.getElementById(`listOfficeSelect`)?.value||B.offices?.[0]?.id||``;if(!e){U(`يرجى إدخال اسم القائمة أولاً.`,`warning`);return}if(!t){U(`يرجى إضافة منصب بنظام القوائم أولاً.`,`warning`);return}Array.isArray(B.lists)||(B.lists=[]),B.lists.push({id:H(`lst`),officeId:t,nameAr:e,candidateIds:[]}),It();let n=document.getElementById(`listNameInput`);n&&(n.value=``),V(),Ut(),U(`تمت إضافة القائمة "${e}" بنجاح.`,`success`)}function Vt(e){K()&&(B.lists=(B.lists||[]).filter(t=>t.id!==e),It(),V(),Ut())}function Ht(e,t){if(!K())return;let n=(B.candidates||[]).find(t=>t.id===e);if(!n)return;let r=n.officeId||B.offices?.[0]?.id||`office_default`;for(let t of B.lists||[])(t.officeId||`office_default`)===r&&(t.candidateIds=(t.candidateIds||[]).filter(t=>t!==e));if(t){let n=(B.lists||[]).find(e=>e.id===t);if(n){if((n.officeId||`office_default`)!==r){U(`لا يمكن إلحاق مرشح بقائمة تابعة لمنصب آخر.`,`warning`);return}n.candidateIds.push(e)}}It(),V(),Ut()}function Ut(){let t=Array.isArray(B.offices)?B.offices:[],n=Array.isArray(B.lists)?B.lists:[],r=document.getElementById(`acclaimUnopposedCheckbox`);r&&(r.checked=!!B.settings.acclaimUnopposed);let i=document.getElementById(`officesListContainer`);i&&(i.innerHTML=t.map((t,n)=>{let r=le[t.voteMethod||`individual`]||t.voteMethod,i=t.voteMethod===`list_pr`?` • ${ce[t.prMethod||`dhondt`]||``}${t.thresholdPercent>0?` • العتبة ${t.thresholdPercent}%`:``}`:``,a=t.quotas?.groupTag?` • كوتا: ${e(t.quotas.groupTag)}`:``;return`
+            <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-slate-200 text-xs">
+              <div class="font-bold text-slate-800">
+                <span class="text-civic-900 font-black">${n+1}. ${e(t.nameAr)}</span>
+                <span class="text-slate-600">(${t.seats} مقعد • ${e(r)}${e(i)}${a})</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <button type="button" data-ev="click" data-fn="moveOffice" data-arg="${e(t.id)}|-1" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold" aria-label="نقل المنصب لأعلى">▲</button>
+                <button type="button" data-ev="click" data-fn="moveOffice" data-arg="${e(t.id)}|1" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold" aria-label="نقل المنصب لأسفل">▼</button>
+                <button type="button" data-ev="click" data-fn="removeOffice" data-arg="${e(t.id)}" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold" aria-label="حذف المنصب">✕</button>
+              </div>
+            </div>`}).join(``));let a=document.getElementById(`candidateOfficeSelect`);a&&(a.classList.toggle(`hidden`,t.length===0),a.innerHTML=t.map(t=>`<option value="${e(t.id)}">${e(t.nameAr)}</option>`).join(``));let o=Array.from(new Set(t.map(e=>String(e.quotas?.groupTag||``).trim()).filter(Boolean))),s=document.getElementById(`candidateGroupSelect`);s&&(s.classList.toggle(`hidden`,o.length===0),s.innerHTML=[`<option value="">عامة (بدون كوتا محددة)</option>`,...o.map(t=>`<option value="${e(t)}">${e(t)}</option>`)].join(``));let c=t.filter(e=>e.voteMethod===`list_block`||e.voteMethod===`list_pr`),l=document.getElementById(`listsConfigPanel`),u=document.getElementById(`listOfficeSelect`),d=document.getElementById(`listsListContainer`);l&&l.classList.toggle(`hidden`,c.length===0),u&&(u.innerHTML=c.map(t=>`<option value="${e(t.id)}">${e(t.nameAr)}</option>`).join(``)),d&&(d.innerHTML=n.map(n=>{let r=t.find(e=>e.id===n.officeId);return`
+            <div class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-lg bg-white border border-slate-200 text-xs">
+              <div>
+                <strong class="text-civic-900">${e(n.nameAr)}</strong>
+                <span class="text-slate-600">(${e(r?.nameAr||``)} — ${(n.candidateIds||[]).length} مرشح)</span>
+              </div>
+              <button type="button" data-ev="click" data-fn="removeList" data-arg="${e(n.id)}" class="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold" aria-label="حذف القائمة">✕</button>
+            </div>`}).join(``)),Wt(),X()}function Wt(){let t=document.getElementById(`candidateListSelect`),n=document.getElementById(`candidateOfficeSelect`);if(!t)return;let r=Array.isArray(B.offices)?B.offices:[],i=Array.isArray(B.lists)?B.lists:[],a=r.length>0&&n&&n.value?n.value:r[0]?.id||`office_default`,o=i.filter(e=>(e.officeId||`office_default`)===a);t.classList.toggle(`hidden`,o.length===0),t.innerHTML=[`<option value="">فردي (بدون قائمة)</option>`,...o.map(t=>`<option value="${e(t.id)}">${e(t.nameAr)}</option>`)].join(``)}function Gt(e){if(e.preventDefault(),!K())return;let t=document.getElementById(`candidateNameInput`),n=document.getElementById(`candidateSymbolInput`),r=document.getElementById(`candidateOfficeSelect`),i=document.getElementById(`candidateListSelect`),a=document.getElementById(`candidateGroupSelect`),o=t.value.trim(),s=n.value.trim(),c=B.offices&&B.offices.length>0&&r?r.value:``,l=i?i.value:``,u=a?a.value.trim():``;if(!o){U(`يرجى إدخال اسم المرشح أولاً.`,`warning`);return}let d={id:H(`cand`),name:o,symbol:s,...c?{officeId:c}:{},...u?{group:u}:{}},f=ue({offices:B.offices||[],lists:B.lists||[],candidates:[...B.candidates,d]});if(!f.valid)U(f.errors[0],`error`);else{if(B.candidates.push(d),l){let e=(B.lists||[]).find(e=>e.id===l);e&&(Array.isArray(e.candidateIds)||(e.candidateIds=[]),e.candidateIds.push(d.id),It())}t.value=``,n.value=``,i&&(i.value=``),a&&(a.value=``),V(),Ut(),tn(),q(),W(620,.07)}}function Kt(){K()&&(document.getElementById(`bulkCandidatesTextarea`).value=``,document.getElementById(`bulkModal`).classList.remove(`hidden`))}function qt(){document.getElementById(`bulkModal`).classList.add(`hidden`)}function Jt(){if(!K())return;let e=document.getElementById(`bulkCandidatesTextarea`).value.split(`
+`).map(e=>e.trim()).filter(Boolean);e.length===0?U(`يرجى كتابة اسم مرشح واحد على الأقل.`,`warning`):(e.forEach(e=>{let t=e.split(/\s*[-–—|]\s*/),n=t[0].trim(),r=t[1]?t[1].trim():``;n&&B.candidates.push({id:H(`cand`),name:n,symbol:r})}),V(),qt(),tn(),q(),U(`تمت إضافة ${e.length} مرشح بنجاح`,`success`))}async function Yt(){U(`البيانات التجريبية معطّلة في نسخة الإنتاج.`,`warning`)}function Xt(e){if(!K())return;let t=B.candidates.find(t=>t.id===e);t&&(document.getElementById(`editCandidateIdInput`).value=t.id,document.getElementById(`editCandidateNameInput`).value=t.name,document.getElementById(`editCandidateSymbolInput`).value=t.symbol||``,document.getElementById(`editModal`).classList.remove(`hidden`))}function Zt(){document.getElementById(`editModal`).classList.add(`hidden`)}function Qt(){if(!K())return;let e=document.getElementById(`editCandidateIdInput`).value,t=document.getElementById(`editCandidateNameInput`).value.trim(),n=document.getElementById(`editCandidateSymbolInput`).value.trim();if(!t){U(`اسم المرشح لا يمكن أن يكون فارغاً.`,`warning`);return}let r=B.candidates.find(t=>t.id===e);r&&(r.name=t,r.symbol=n,V(),tn(),q(),U(`تم تحديث بيانات المرشح`,`success`)),Zt()}function $t(e,t){if(!K())return;let n=e+t;if(n<0||n>=B.candidates.length)return;let r=B.candidates[e];B.candidates[e]=B.candidates[n],B.candidates[n]=r,V(),tn(),q()}function en(e){K()&&(B.ballots.some(t=>Array.isArray(t.candidateIds)&&t.candidateIds.includes(e))?U(`لا يمكن حذف مرشح تم تسجيل أصوات له بالفعل.`,`error`):(B.candidates=B.candidates.filter(t=>t.id!==e),I.delete(e),V(),tn(),q()))}function tn(){let t=document.getElementById(`candidatesCountBadge`),n=document.getElementById(`candidatesListContainer`);if(t&&(t.textContent=B.candidates.length),!n)return;if(B.candidates.length===0){n.innerHTML=`
+          <div class="p-6 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs sm:text-sm text-slate-500">
+            لم يتم إضافة أي مرشحين بعد. أضف أسماء المرشحين أعلاه أو استخدم زر "بيانات تجريبية".
+          </div>`,X();return}let r=Array.isArray(B.offices)?B.offices:[],i=Array.isArray(B.lists)?B.lists:[];n.innerHTML=B.candidates.map((t,n)=>{let a=r.find(e=>e.id===t.officeId),o=t.officeId||r[0]?.id||`office_default`,s=i.filter(e=>(e.officeId||`office_default`)===o),c=s.find(e=>Array.isArray(e.candidateIds)&&e.candidateIds.includes(t.id)),l=s.length>0?`<select data-ev="change" data-fn="assignCandidateToList" data-arg="${e(t.id)}" data-val="value" aria-label="قائمة المرشح ${e(t.name)}" class="text-[11px] font-bold rounded-lg border border-slate-300 px-1.5 py-0.5 bg-white">
+              <option value="">بدون قائمة</option>
+              ${s.map(t=>`<option value="${e(t.id)}" ${c&&c.id===t.id?`selected`:``}>${e(t.nameAr)}</option>`).join(``)}
+            </select>`:``;return`
+        <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-7 h-7 rounded-lg bg-civic-900 text-white text-xs font-black flex items-center justify-center shrink-0">${n+1}</span>
+            <div class="min-w-0">
+              <p class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${e(t.name)}</p>
+              <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                ${t.symbol?`<span class="text-[11px] text-slate-500 font-semibold">${e(t.symbol)}</span>`:``}
+                ${a?`<span class="px-1.5 py-0.5 rounded bg-civic-50 text-civic-900 border border-civic-200 text-[10px] font-extrabold">${e(a.nameAr)}</span>`:``}
+                ${t.group?`<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 text-[10px] font-extrabold">${e(t.group)}</span>`:a?.quotas?.groupTag?`<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-extrabold">عامة</span>`:``}
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            ${l}
+            <button type="button" data-ev="click" data-fn="moveCandidate" data-arg="${n}" data-arg2="-1" class="p-1.5 rounded-lg hover:bg-slate-200 text-xs" title="أعلى">↑</button>
+            <button type="button" data-ev="click" data-fn="moveCandidate" data-arg="${n}" data-arg2="1" class="p-1.5 rounded-lg hover:bg-slate-200 text-xs" title="أسفل">↓</button>
+            <button type="button" data-ev="click" data-fn="openEditModal" data-arg="${e(t.id)}" class="p-1.5 rounded-lg hover:bg-slate-200 text-xs" title="تعديل" aria-label="تعديل المرشح">✏️</button>
+            <button type="button" data-ev="click" data-fn="removeCandidate" data-arg="${e(t.id)}" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-600 text-xs font-bold" title="حذف" aria-label="حذف المرشح">✕</button>
+          </div>
+        </div>`}).join(``),X()}function nn(e){e.preventDefault();let t=document.getElementById(`committeeNameInput`),n=document.getElementById(`committeeRoleSelect`),r=t.value.trim();r?(B.committeeMembers.push({id:H(`comm`),name:r,role:n.value}),t.value=``,V(),an()):U(`يرجى إدخال اسم عضو اللجنة.`,`warning`)}function rn(e){B.committeeMembers=B.committeeMembers.filter(t=>t.id!==e),V(),an()}function an(){let t=document.getElementById(`committeeListContainer`);t&&(B.committeeMembers.length===0?(t.innerHTML=`<p class="text-xs text-slate-400">لم يتم إضافة أعضاء لجنة الفرز بعد.</p>`,X()):(t.innerHTML=B.committeeMembers.map(t=>`
+        <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="min-w-0">
+            <span class="text-xs sm:text-sm font-extrabold text-slate-900">${e(t.name)}</span>
+            <span class="mr-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-civic-100 text-civic-900">${e(t.role)}</span>
+          </div>
+          <button type="button" data-ev="click" data-fn="removeCommitteeMember" data-arg="${e(t.id)}" class="p-1 rounded-lg hover:bg-rose-100 text-rose-600 text-xs font-bold" aria-label="حذف عضو اللجنة">✕</button>
+        </div>
+      `).join(``),X()))}function on(){let e=document.getElementById(`observerRoleSelect`).value,t=document.getElementById(`observerNameTextInput`),n=document.getElementById(`observerCandidateSelect`),r=document.getElementById(`observerNoteInput`),i=document.getElementById(`observerRepCandidateSelect`);e===`مرشح حاضر بنفسه`?(t.classList.add(`hidden`),n.classList.remove(`hidden`),i&&i.classList.add(`hidden`),r.classList.remove(`hidden`),q(),r.placeholder=`الرمز / الرقم الانتخابي للمرشح...`):e===`ممثل مرشح / وكيل`?(n.classList.add(`hidden`),t.classList.remove(`hidden`),t.placeholder=`اسم ممثل المرشح / الوكيل...`,r.classList.add(`hidden`),i&&i.classList.remove(`hidden`),q()):(n.classList.add(`hidden`),t.classList.remove(`hidden`),t.placeholder=`اسم الحاضر...`,i&&i.classList.add(`hidden`),r.classList.remove(`hidden`),r.placeholder=`الجهة الإشرافية / الصفة...`)}function q(){let t=document.getElementById(`observerCandidateSelect`),n=document.getElementById(`observerRepCandidateSelect`);if(t){let n=new Set(B.observers.filter(e=>e.role===`مرشح حاضر بنفسه`&&e.candidateId).map(e=>e.candidateId)),r=t.value;t.innerHTML=`<option value="">-- اختر المرشح من القائمة --</option>`+B.candidates.map((t,r)=>{let i=n.has(t.id),a=`${r+1}. ${t.name}${t.symbol?` — ${t.symbol}`:``}${i?` [مسجل مسبقاً]`:``}`;return`<option value="${t.id}" ${i?`disabled`:``}>${e(a)}</option>`}).join(``),r&&!n.has(r)&&(t.value=r)}if(n){let t=n.value;n.innerHTML=`<option value="">-- اختر المرشح المُوكِّل (الرقم / الاسم / الرمز) --</option>`+B.candidates.map((t,n)=>{let r=`#${n+1} — ${t.name}${t.symbol?` (الرمز/الرقم: ${t.symbol})`:``}`;return`<option value="${t.id}">${e(r)}</option>`}).join(``),t&&B.candidates.some(e=>e.id===t)&&(n.value=t)}}function sn(){let e=document.getElementById(`observerCandidateSelect`).value,t=document.getElementById(`observerNoteInput`),n=B.candidates.find(t=>t.id===e);n&&n.symbol&&(t.value=n.symbol)}function cn(e){e.preventDefault();let t=document.getElementById(`observerRoleSelect`).value,n=document.getElementById(`observerNoteInput`),r=n.value.trim(),i=``,a=``;if(t===`مرشح حاضر بنفسه`){let e=document.getElementById(`observerCandidateSelect`);a=e.value;let t=B.candidates.find(e=>e.id===a);if(!t){U(`يرجى اختيار المرشح من القائمة.`,`warning`);return}i=t.name,e.value=``}else if(t===`ممثل مرشح / وكيل`){let e=document.getElementById(`observerNameTextInput`),t=document.getElementById(`observerRepCandidateSelect`);if(i=e.value.trim(),!i){U(`يرجى إدخال اسم ممثل المرشح / الوكيل.`,`warning`);return}if(B.candidates.length===0){U(`يرجى إضافة المرشحين أولاً لتحديد المرشح المُوكِّل.`,`warning`);return}a=t?t.value:``;let n=B.candidates.findIndex(e=>e.id===a),o=n>=0?B.candidates[n]:null;if(!o){U(`يرجى اختيار المرشح المُوكِّل من القائمة.`,`warning`);return}r=`عن المرشح: #${n+1} ${o.name}${o.symbol?` (${o.symbol})`:``}`,e.value=``,t&&(t.value=``)}else{let e=document.getElementById(`observerNameTextInput`);if(i=e.value.trim(),!i){U(`يرجى إدخال اسم الحاضر.`,`warning`);return}e.value=``}B.observers.push({id:H(`obs`),role:t,name:i,candidateId:a,note:r}),n.value=``,V(),un(),q()}function ln(e){B.observers=B.observers.filter(t=>t.id!==e),V(),un(),q()}function un(){let t=document.getElementById(`observersListContainer`);t&&(B.observers.length===0?t.innerHTML=`<p class="text-xs text-slate-400">لم يتم تسجيل حضور مراقبين أو مرشحين بعد.</p>`:(t.innerHTML=B.observers.map(t=>`
+        <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="min-w-0">
+            <span class="text-xs sm:text-sm font-extrabold text-slate-900">${e(t.name)}</span>
+            <span class="mr-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">${e(t.role)}</span>
+            ${t.note?`<span class="block text-[11px] text-slate-500 mt-0.5">${e(t.note)}</span>`:``}
+          </div>
+          <button type="button" data-ev="click" data-fn="removeObserver" data-arg="${e(t.id)}" class="p-1 rounded-lg hover:bg-rose-100 text-rose-600 text-xs font-bold" aria-label="حذف الحاضر">✕</button>
+        </div>
+      `).join(``),X()))}function dn(e){if(!K()){J(),ur();return}B.settings.ballotChoicesMode=e===`exact`?`exact`:`range`,V();let t=document.getElementById(`ballotChoicesRangeBox`),n=document.getElementById(`ballotChoicesExactBox`);t&&t.classList.toggle(`hidden`,B.settings.ballotChoicesMode===`exact`),n&&n.classList.toggle(`hidden`,B.settings.ballotChoicesMode!==`exact`)}function J(){let e=B.settings;document.getElementById(`electionTitleInput`).value=e.title||``,document.getElementById(`eligibleVotersInput`).value=e.eligibleVoters||``,document.getElementById(`winnersCountInput`).value=e.winnersCount||1;let t=e.ballotChoicesMode===`exact`?`exact`:`range`,n=document.getElementById(`ballotChoicesModeSelect`);n&&(n.value=t);let r=document.getElementById(`minChoicesInput`);r&&(r.value=e.minChoices??1),document.getElementById(`maxChoicesInput`).value=e.maxChoices??1;let i=document.getElementById(`exactChoicesInput`);i&&(i.value=e.exactChoices??1);let a=document.getElementById(`ballotChoicesRangeBox`),o=document.getElementById(`ballotChoicesExactBox`);a&&a.classList.toggle(`hidden`,t===`exact`),o&&o.classList.toggle(`hidden`,t!==`exact`),document.getElementById(`hideResultsCheckbox`).checked=!!e.hideResultsDuringTally,document.getElementById(`quorumEnabledCheckbox`).checked=!!e.quorumEnabled,document.getElementById(`quorumMinInput`).value=e.quorumMinAttendees||50,document.getElementById(`quorumInputBox`).classList.toggle(`hidden`,!e.quorumEnabled),document.getElementById(`minVotesTypeSelect`).value=e.minVotesType||`none`,document.getElementById(`minVotesValueInput`).value=e.minVotesValue||``,ht(e.minVotesType||`none`),document.querySelectorAll(`input[name="electionDurationMode"]`).forEach(t=>{t.checked=t.value===(e.electionDurationMode||`single`)}),document.getElementById(`electionStartDateInput`).value=e.electionStartDate||R(),document.getElementById(`electionEndDateInput`).value=e.electionEndDate||e.electionStartDate||R(),document.getElementById(`votingOpenTimeInput`).value=e.votingOpenTime||``,document.getElementById(`votingCloseTimeInput`).value=e.votingCloseTime||``,_t(e.electionDurationMode||`single`),document.getElementById(`tallyDateInput`).value=e.tallyDate||R(),document.getElementById(`tallyStartTimeInput`).value=e.tallyStartTime||z(),document.getElementById(`tallyEndAutoCheckbox`).checked=e.tallyEndAuto!==!1,document.getElementById(`tallyEndDateInput`).value=e.tallyEndDate||R(),document.getElementById(`tallyEndTimeInput`).value=e.tallyEndTime||``,yt(e.tallyEndAuto!==!1),Et(),Pt(),Ut(),tn(),an(),un(),on(),gn()}var Y=[{id:`rules`,cardId:`votingRulesCard`},{id:`schedule`,cardId:`scheduleCard`},{id:`boxes`,cardId:`boxesCard`},{id:`offices`,cardId:`officesCard`},{id:`candidates`,cardId:`candidatesCard`},{id:`committee`,cardId:`committeeCard`}],fn=`rules`;function pn(e){Y.some(t=>t.id===e)&&(fn=e,gn())}function mn(){let e=Y.findIndex(e=>e.id===fn);e>=0&&e<Y.length-1&&(fn=Y[e+1].id,gn())}function hn(){let e=Y.findIndex(e=>e.id===fn);e>0&&(fn=Y[e-1].id,gn())}function X(){let e=B.settings,t=document.getElementById(`setupSummaryRules`);t&&(t.textContent=e.title&&e.title.trim()?e.title.trim():`عدد المقاعد: ${e.winnersCount||1}`);let n=document.getElementById(`setupSummarySchedule`);n&&(n.textContent=e.tallyDate||R());let r=document.getElementById(`setupSummaryBoxes`);r&&(r.textContent=e.boxMode===`multiple`?`${B.boxes.length} صناديق`:`صندوق واحد`);let i=document.getElementById(`setupSummaryOffices`);if(i){let e=(B.offices||[]).length,t=(B.lists||[]).length;i.textContent=e>0?`${e} منصب${t>0?` • ${t} قائمة`:``}`:`منصب واحد (افتراضي)`}let a=document.getElementById(`setupSummaryCandidates`);a&&(a.textContent=`${B.candidates.length} مرشح`);let o=document.getElementById(`setupSummaryCommittee`);o&&(o.textContent=`${(B.committeeMembers||[]).length} أعضاء • ${(B.observers||[]).length} حضور`);let s=document.getElementById(`setupReadinessHint`);s&&(B.candidates.length===0?(s.className=`p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900`,s.textContent=`أضف مرشحاً واحداً على الأقل قبل بدء الفرز.`):(s.className=`p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-900`,s.textContent=`جاهز لبدء الفرز (${B.candidates.length} مرشح).`))}function gn(){let e=Math.max(0,Y.findIndex(e=>e.id===fn)),t=Y[e];fn=t.id,Y.forEach(e=>{let n=document.getElementById(e.cardId);n&&n.classList.toggle(`hidden`,e.id!==t.id)}),document.querySelectorAll(`.setup-step-btn`).forEach(e=>{let n=e.getAttribute(`data-setup-step`)===t.id,r=e.querySelector(`.setup-step-num`),i=e.querySelector(`.setup-step-sub`);n?(e.className=`setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5 bg-civic-900 text-white border-civic-900 shadow-sm`,e.setAttribute(`aria-current`,`step`),r&&(r.className=`setup-step-num w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0 bg-white text-civic-900`),i&&(i.className=`setup-step-sub block text-[11px] truncate mt-0.5 text-civic-100`)):(e.className=`setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5 bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200`,e.removeAttribute(`aria-current`),r&&(r.className=`setup-step-num w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0 bg-civic-100 text-civic-900`),i&&(i.className=`setup-step-sub block text-[11px] truncate mt-0.5 text-slate-600`))});let n=document.getElementById(`setupSidebarProgress`);n&&(n.textContent=`${e+1} / ${Y.length}`);let r=document.getElementById(`setupStepCounter`);r&&(r.textContent=`صفحة ${e+1} من ${Y.length}`);let i=document.getElementById(`setupPrevBtn`);i&&(i.disabled=e===0);let a=document.getElementById(`setupNextBtn`);a&&a.classList.toggle(`hidden`,e===Y.length-1);let o=document.getElementById(`setupFinishToTallyBtn`);o&&o.classList.toggle(`hidden`,e!==Y.length-1),X()}function _n(){return n(B.ballots,B.candidates)}function vn(){return r(B.ballots,B.candidates)}function yn(){return Xe?(U(`⛔ تم إيقاف الفرز بسبب فشل الحفظ في قاعدة بيانات المتصفح (IndexedDB).`,`error`),!1):B.resultApproved?(U(`تم اعتماد النتيجة نهائياً ولا يمكن تعديل الفرز.`,`warning`),!1):B.tallyFinished?(U(`تم إنهاء عملية الفرز؛ لتعديل الفرز اضغط "إعادة فتح الفرز".`,`warning`),!1):!B.tallyPaused||(U(`عملية الفرز متوقفة مؤقتاً؛ اضغط "استئناف عملية الفرز" للمتابعة.`,`warning`),!1)}function bn(e){yn()&&(I.has(e)?(I.delete(e),W(420,.05)):(I.add(e),W(620,.06)),wn())}function xn(){I.clear(),wn()}function Sn(){let e=B.settings;if((e.ballotChoicesMode===`exact`?`exact`:`range`)==`exact`){let t=Math.max(1,parseInt(e.exactChoices,10)||1);return t===1?`رقم ثابت: مرشح واحد (1) بالضبط`:`رقم ثابت: ${t} مرشحين بالضبط`}let t=Math.max(0,parseInt(e.minChoices,10)||0),n=Math.max(0,parseInt(e.maxChoices,10)||0);return t>0&&n>0?t===n?t===1?`مرشح واحد (1)`:`${t} مرشحين`:`من ${t} إلى ${n} مرشحين`:t>0?`الحد الأدنى ${t} (بدون حد أقصى)`:n>0?n===1?`الحد الأقصى: مرشح واحد (1)`:`الحد الأقصى: ${n} مرشحين`:``}function Cn(e){return i(e,B.settings)}function wn(){let e=Array.isArray(B.offices)?B.offices:[],t=e.length>0?e.find(e=>e.id===B.activeTallyOfficeId)||e[0]:null,n=!(!t||t.voteMethod!==`list_block`&&t.voteMethod!==`list_pr`),r=n?Z.size:I.size,i=n?{valid:r===1,reason:``,badgeText:`القائمة المختارة: ${r}`}:Cn(r),a=!n&&r>0&&!i.valid,o=document.getElementById(`selectedCountBadge`);o&&(o.textContent=i.badgeText);let s=document.getElementById(`overLimitAlert`),c=document.getElementById(`overLimitAlertText`);s&&s.classList.toggle(`hidden`,!a),c&&a&&(c.textContent=`⚠️ ${i.reason} — ستُسجّل الورقة كـ «ورقة باطلة» مع تجميع صوت باطل لكل مرشح من المختارين (${r}).`);let l=document.getElementById(`submitValidBtn`);l&&(l.disabled=r===0,l.classList.toggle(`opacity-50`,r===0),a?(l.className=`py-3.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2`,l.innerHTML=`<span>⚠️ تسجيل ورقة باطلة (${r})</span><span class="text-[11px] opacity-80">(Enter)</span>`):(l.className=`py-3.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2`+(r===0?` opacity-50`:``),l.innerHTML=`<span>✅ اعتماد صوت صحيح</span><span class="text-[11px] opacity-80">(Enter)</span>`)),document.querySelectorAll(`[data-tally-cand-id]`).forEach(e=>{let t=e.getAttribute(`data-tally-cand-id`),n=I.has(t);e.classList.toggle(`candidate-card-selected`,n);let r=e.querySelector(`.cand-check-indicator`);r&&(r.textContent=n?`✓`:``,r.className=n?`cand-check-indicator w-6 h-6 rounded-lg bg-emerald-700 text-white text-xs font-black flex items-center justify-center shrink-0`:`cand-check-indicator w-6 h-6 rounded-lg border border-slate-300 bg-white text-xs font-black flex items-center justify-center shrink-0`)})}function Tn(e){if(B.settings.boxMode!==`multiple`)return;let t=B.boxes.find(t=>t.id===e);if(!t||!t.capacity||t.capacity<=0)return;let n=B.ballots.filter(t=>t.boxId===e).length;n>=t.capacity&&U(`اكتمل عدد أوراق "${t.name}" (${n}/${t.capacity}). يمكنك الانتقال للصندوق التالي.`,`warning`)}function En(e){Ye=e||``;let t=document.getElementById(`quickUndoBanner`),n=document.getElementById(`quickUndoText`);t&&n&&(Ye&&!B.tallyFinished&&!B.resultApproved&&!B.tallyPaused?(n.textContent=Ye,t.classList.remove(`hidden`)):t.classList.add(`hidden`))}var Z=new Set;function Dn(e){B.activeTallyOfficeId=e,I.clear(),Z.clear(),V(),Q()}function On(e){yn()&&(Z.has(e)?Z.delete(e):(Z.clear(),Z.add(e)),Q())}function kn(){if(!yn())return;let e=B.settings.boxMode===`multiple`?B.activeBoxId:B.boxes[0]?.id||`box_1`,t=Array.isArray(B.offices)?B.offices:[],n=t.length>0?t.find(e=>e.id===B.activeTallyOfficeId)||t[0]:null;if(n&&(n.voteMethod===`list_block`||n.voteMethod===`list_pr`)){if(Z.size!==1){U(`يرجى اختيار قائمة واحدة فقط لاعتماد الورقة.`,`warning`);return}let t=Array.from(Z),r=H(`bal`);B.ballots.push({id:r,type:`valid`,candidateIds:[],listIds:t,officeId:n.id,boxId:e,timestamp:new Date().toISOString()}),Z.clear(),V(),L(`BALLOT_ADD`,e,{ballotId:r,ballotType:`valid`,candidateIds:[],listIds:t,officeId:n.id}),W(760,.09),Q(),En(`تم اعتماد الورقة #${B.ballots.length} لصالح القائمة المختارة.`),Tn(e);return}let r=I.size;if(r===0){U(`اختر مرشحاً واحداً على الأقل لاعتماد الصوت الصحيح، أو اختر "ورقة فارغة".`,`warning`);return}let i=Cn(r);if(!i.valid){let t=Array.from(I),n=H(`bal`);B.ballots.push({id:n,type:`invalid`,candidateIds:t,invalidReason:i.reason,boxId:e,timestamp:new Date().toISOString()}),I.clear(),V(),L(`BALLOT_ADD`,e,{ballotId:n,ballotType:`invalid`,candidateIds:t,invalidReason:i.reason}),W(260,.12,`sawtooth`),Q(),En(`تم تسجيل الورقة #${B.ballots.length} كـ «ورقة باطلة» (${t.length} اختيار).`),Tn(e),U(`تم تسجيل الورقة كـ «ورقة باطلة» وإضافة صوت باطل لكل مرشح من المختارين (${t.length}).`,`warning`);return}let a=Array.from(I),o=H(`bal`);B.ballots.push({id:o,type:`valid`,candidateIds:a,...n?{officeId:n.id}:{},boxId:e,timestamp:new Date().toISOString()}),I.clear(),V(),L(`BALLOT_ADD`,e,{ballotId:o,ballotType:`valid`,candidateIds:a,...n?{officeId:n.id}:{}}),W(760,.09),Q(),En(`تم اعتماد الورقة #${B.ballots.length} (صوت صحيح — ${a.length} مرشح).`),Tn(e)}function An(){if(!yn())return;let e=B.settings.boxMode===`multiple`?B.activeBoxId:B.boxes[0]?.id||`box_1`,t=H(`bal`);B.ballots.push({id:t,type:`blank`,candidateIds:[],boxId:e,timestamp:new Date().toISOString()}),I.clear(),V(),L(`BALLOT_ADD`,e,{ballotId:t,ballotType:`blank`,candidateIds:[]}),W(480,.09),Q(),En(`تم تسجيل الورقة #${B.ballots.length} (ورقة فارغة).`),Tn(e)}function jn(){if(!yn())return;let e=B.settings.boxMode===`multiple`?B.activeBoxId:B.boxes[0]?.id||`box_1`,t=Array.from(I),n=t.length>0?Cn(t.length):{valid:!0,reason:``},r=H(`bal`),i=n.valid?``:n.reason;B.ballots.push({id:r,type:`invalid`,candidateIds:t,invalidReason:i,boxId:e,timestamp:new Date().toISOString()}),I.clear(),V(),L(`BALLOT_ADD`,e,{ballotId:r,ballotType:`invalid`,candidateIds:t,invalidReason:i}),W(260,.12,`sawtooth`),Q(),En(`تم تسجيل الورقة #${B.ballots.length} (صوت باطل).`),Tn(e),t.length>0&&U(`تم تسجيل الورقة كـ «ورقة باطلة» وإضافة صوت باطل لكل مرشح من المختارين (${t.length}).`,`warning`)}function Mn(){B.tallyFinished||B.resultApproved?U(`عملية الفرز منتهية بالفعل.`,`info`):B.tallyPaused?In():Nn()}function Nn(){let e=document.getElementById(`pauseReasonInput`);e&&(e.value=``);let t=document.getElementById(`pauseTallyModal`);t&&t.classList.remove(`hidden`),setTimeout(()=>{e&&e.focus()},60)}function Pn(){let e=document.getElementById(`pauseTallyModal`);e&&e.classList.add(`hidden`)}function Fn(){let e=document.getElementById(`pauseReasonInput`),t=e?e.value.trim():``;if(!t){U(`يرجى ذكر سبب إيقاف عملية الفرز.`,`warning`),e&&e.focus();return}Array.isArray(B.pauseLogs)||(B.pauseLogs=[]);let n=H(`pause`),r=R(),i=z();B.pauseLogs.push({id:n,reason:t,pausedDate:r,pausedAt:i,pausedIso:new Date().toISOString(),resumedDate:``,resumedAt:``,resumedIso:``}),B.tallyPaused=!0,I.clear(),Pn(),V(),L(`TALLY_PAUSE`,null,{pauseId:n,reason:t,pausedDate:r,pausedAt:i}),Q(),En(``),U(`تم إيقاف عملية الفرز مؤقتاً وتعطيل لوحة التصويت.`,`warning`)}function In(){if(!B.tallyPaused)return;Array.isArray(B.pauseLogs)||(B.pauseLogs=[]);let e=null;for(let t=B.pauseLogs.length-1;t>=0;t--)if(!B.pauseLogs[t].resumedIso){B.pauseLogs[t].resumedDate=R(),B.pauseLogs[t].resumedAt=z(),B.pauseLogs[t].resumedIso=new Date().toISOString(),e=B.pauseLogs[t];break}B.tallyPaused=!1,V(),e&&L(`TALLY_RESUME`,null,{pauseId:e.id,resumedDate:e.resumedDate,resumedAt:e.resumedAt}),Q(),U(`تم استئناف عملية الفرز وتفعيل لوحة التصويت.`,`success`)}function Ln(){if(!yn())return;if(B.ballots.length===0){U(`لا توجد أوراق مسجلة للتراجع عنها.`,`info`);return}let e=B.ballots.pop();I.clear(),nr(`void_undo`,`↩️ تراجع عن آخر ورقة`,`إلغاء الورقة (${e.id})`),V(),L(`BALLOT_VOID`,e.boxId||null,{targetBallotId:e.id,reason:`undo`}),W(360,.08),Q(),En(``),U(`تم التراجع عن آخر ورقة مسجلة وتوثيق الإجراء في السجل`,`info`)}function Rn(e){if(!yn())return;let t=B.ballots.find(t=>t.id===e);t&&(B.ballots=B.ballots.filter(t=>t.id!==e),nr(`void_delete`,`🗑️ حذف ورقة من السجل`,`حذف الورقة (${t.id})`),V(),L(`BALLOT_VOID`,t.boxId||null,{targetBallotId:t.id,reason:`delete`}),Q(),En(``),U(`تم حذف الورقة من السجل وإعادة الحساب وتوثيق الإجراء`,`info`))}function zn(e){B.activeBoxId=e,V(),Q()}function Bn(){let e=B.boxes.findIndex(e=>e.id===B.activeBoxId);e>=0&&e<B.boxes.length-1?(B.activeBoxId=B.boxes[e+1].id,V(),Q(),U(`تم الانتقال إلى "${B.boxes[e+1].name}"`,`success`)):U(`هذا هو الصندوق الأخير في القائمة.`,`info`)}function Vn(){B.settings.tallyEndAuto!==!1&&(B.settings.tallyEndDate=R(),B.settings.tallyEndTime=z(),V()),lt(`results`)}function Q(){let t=B.ballots.length,n=B.ballots.filter(e=>e.type===`valid`).length,r=B.ballots.filter(e=>e.type===`blank`).length,i=B.ballots.filter(e=>e.type===`invalid`).length;document.getElementById(`statTotalBallots`).textContent=t,document.getElementById(`statValidBallots`).textContent=n,document.getElementById(`statBlankBallots`).textContent=r,document.getElementById(`statInvalidBallots`).textContent=i,document.getElementById(`navTallyCount`).textContent=t,document.getElementById(`currentBallotNumber`).textContent=t+1;let a=Sn();document.getElementById(`tallyRuleHint`).textContent=a?`شرط صحة الورقة: ${a} — وأي اختيار يخالف الشرط يُسجّل كورقة باطلة مع تجميع الأصوات الباطلة لكل مرشح.`:`الاختيار مفتوح لأي عدد من المرشحين في الورقة الواحدة`;let o=document.getElementById(`activeBoxBanner`);if(B.settings.boxMode===`multiple`&&B.boxes.length>0){o.classList.remove(`hidden`),B.boxes.some(e=>e.id===B.activeBoxId)||(B.activeBoxId=B.boxes[0].id);let t=B.boxes.find(e=>e.id===B.activeBoxId)||B.boxes[0],n=B.boxes.findIndex(e=>e.id===t.id),r=B.ballots.filter(e=>e.boxId===t.id).length;document.getElementById(`activeBoxTitle`).textContent=`${t.name} (${n+1} من ${B.boxes.length})`,document.getElementById(`activeBoxProgressText`).textContent=t.capacity>0?`تم فرز ${r} من أصل ${t.capacity} ورقة`:`تم فرز ${r} ورقة في هذا الصندوق`;let i=document.getElementById(`activeBoxSelector`);i.innerHTML=B.boxes.map(n=>{let r=B.ballots.filter(e=>e.boxId===n.id).length;return`<option value="${n.id}" ${n.id===t.id?`selected`:``}>${e(n.name)} (${r}${n.capacity>0?`/`+n.capacity:``})</option>`}).join(``),document.getElementById(`nextBoxBtn`).classList.toggle(`hidden`,n>=B.boxes.length-1);let a=document.getElementById(`activeBoxProgressBarWrap`),s=document.getElementById(`activeBoxProgressBar`);if(t.capacity>0){a.classList.remove(`hidden`);let e=Math.min(100,Math.round(r/t.capacity*100));s.style.width=`${e}%`}else a.classList.add(`hidden`)}else o.classList.add(`hidden`);let s=Array.isArray(B.offices)?B.offices:[],c=s.length>0?s.find(e=>e.id===B.activeTallyOfficeId)||s[0]:null,l=document.getElementById(`tallyOfficeSelectorWrap`),u=document.getElementById(`tallyOfficeSelect`),d=document.getElementById(`tallyOfficeMethodBadge`),f=document.getElementById(`tallyListGrid`),p=document.getElementById(`tallyCandidatesGrid`);l&&u&&(l.classList.toggle(`hidden`,s.length===0),s.length>0&&(u.innerHTML=s.map(t=>`<option value="${e(t.id)}" ${t.id===c.id?`selected`:``}>${e(t.nameAr)} (${t.seats} مقعد)</option>`).join(``),d&&(d.textContent=le[c.voteMethod||`individual`]||``)));let m=c&&(c.voteMethod===`list_block`||c.voteMethod===`list_pr`);f&&(f.classList.toggle(`hidden`,!m),m&&(f.innerHTML=(B.lists||[]).filter(e=>e.officeId===c.id).map(t=>{let n=Z.has(t.id);return`
+              <button type="button" data-ev="click" data-fn="toggleTallyListSelection" data-arg="${e(t.id)}"
+                class="text-right p-3.5 rounded-2xl border-2 transition flex items-center justify-between gap-2 ${n?`bg-civic-50 border-civic-700`:`bg-slate-50 hover:bg-slate-100 border-slate-200`}">
+                <div>
+                  <div class="text-sm font-black text-slate-900">${e(t.nameAr)}</div>
+                  <div class="text-[11px] text-slate-600 font-semibold">${(t.candidateIds||[]).length} مرشح</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg text-xs font-black ${n?`bg-civic-900 text-white`:`bg-white border border-slate-300 text-slate-700`}">${n?`✓ مختارة`:`اختيار`}</span>
+              </button>`}).join(``)));let h=_n(),g=vn(),_=!!B.settings.hideResultsDuringTally;p&&p.classList.toggle(`hidden`,!!m);let v=c&&!m?B.candidates.filter(e=>(e.officeId||s[0].id)===c.id):B.candidates,y=v.length<=9;p.innerHTML=v.map((t,n)=>{let r=y&&n<9?`<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-black">${n+1}</span>`:`<span></span>`,i=g[t.id]||0,a=_?`<span class="text-[11px] text-slate-400 font-semibold">مخفي</span>`:`<div class="flex items-center gap-1.5 flex-wrap justify-end">
+              <span class="px-2 py-0.5 rounded-full bg-civic-50 text-civic-900 text-xs font-extrabold">${h[t.id]||0} صوت</span>
+              ${i>0?`<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-extrabold">باطل: ${i}</span>`:``}
+            </div>`;return`
+          <button type="button" data-tally-cand-id="${t.id}" data-ev="click" data-fn="toggleCandidateSelection" data-arg="${t.id}"
+            class="text-right p-3.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border-2 border-slate-200 transition flex flex-col justify-between gap-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-sm font-black text-slate-900 leading-snug">${e(t.name)}</p>
+                ${t.symbol?`<span class="text-xs text-slate-500 font-semibold block mt-0.5">${e(t.symbol)}</span>`:``}
+              </div>
+              <span class="cand-check-indicator w-6 h-6 rounded-lg border border-slate-300 bg-white text-xs font-black flex items-center justify-center shrink-0"></span>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-200/70">
+              ${r}
+              ${a}
+            </div>
+          </button>`}).join(``),wn();let b=document.getElementById(`tallyTopCandidatesCard`),x=document.getElementById(`tallyTopCandidatesList`);if(b&&x){if(_)b.classList.add(`hidden`);else{b.classList.remove(`hidden`);let t=B.candidates.map(e=>({...e,votes:h[e.id]||0,invalidVotes:g[e.id]||0})).sort((e,t)=>t.votes-e.votes).slice(0,5);x.innerHTML=t.length===0||n===0?`<p class="text-xs text-slate-400 text-center py-3">لم تُسجل أصوات صحيحة بعد.</p>`:t.map((t,r)=>{let i=n>0?(t.votes/n*100).toFixed(1):`0.0`;return`
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-6 h-6 rounded-lg ${r===0&&t.votes>0?`bg-emerald-700 text-white`:`bg-slate-200 text-slate-700`} text-[11px] font-black flex items-center justify-center shrink-0">${r+1}</span>
+                    <div class="min-w-0">
+                      <p class="text-xs font-extrabold text-slate-900 truncate">${e(t.name)}</p>
+                      ${t.symbol?`<span class="text-[10px] text-slate-500 font-semibold block truncate">${e(t.symbol)}</span>`:``}
+                    </div>
+                  </div>
+                  <div class="text-left shrink-0">
+                    <span class="block text-xs font-black text-civic-900">${t.votes} صوت</span>
+                    <span class="block text-[10px] font-bold text-slate-500">${i}%${t.invalidVotes>0?` · <span class="text-rose-700">باطل: ${t.invalidVotes}</span>`:``}</span>
+                  </div>
+                </div>`}).join(``)}}let S=!!B.resultApproved,C=!!(B.tallyFinished||S),w=!C&&!!B.tallyPaused,T=C||w,E=Array.isArray(B.pauseLogs)?B.pauseLogs:[],ee=Array.isArray(B.workflowLogs)?B.workflowLogs:[],te=document.getElementById(`tallyFinishedBanner`),ne=document.getElementById(`tallyPausedBanner`),D=document.getElementById(`tallyBoardArea`),O=document.getElementById(`pauseTallyBtn`),re=document.getElementById(`undoBallotBtn`);if(te&&(te.classList.toggle(`hidden`,!C),C)){let e=document.getElementById(`tallyFinishedTitle`),t=document.getElementById(`tallyFinishedSubtext`),n=document.getElementById(`tallyReopenFromBannerBtn`);e&&(e.textContent=S?`🔒 تم اعتماد النتيجة نهائياً — لوحة الفرز مغلقة تماماً`:`🔒 تم إنهاء عملية الفرز (نتيجة أولية) — لوحة الفرز غير نشطة`),t&&(t.textContent=S?`لا يمكن إعادة فتح الفرز أو تعديل البيانات بعد الاعتماد النهائي.`:`يمكنك معاينة وطباعة النتيجة الأولية من صفحة النتيجة، أو إعادة فتح الفرز مع ذكر السبب.`),n&&n.classList.toggle(`hidden`,S)}if(ne&&(ne.classList.toggle(`hidden`,!w),w)){let e=E.slice().reverse().find(e=>!e.resumedIso)||E[E.length-1],t=document.getElementById(`tallyPausedReasonText`),n=document.getElementById(`tallyPausedTimeText`);t&&(t.textContent=e?`السبب: ${e.reason}`:``),n&&(n.textContent=e?`وقت الإيقاف: ${e.pausedDate} ${e.pausedAt}`:``)}D&&(T?(D.style.opacity=`0.45`,D.style.pointerEvents=`none`,D.style.filter=`grayscale(45%)`,D.setAttribute(`aria-disabled`,`true`)):(D.style.opacity=``,D.style.pointerEvents=``,D.style.filter=``,D.removeAttribute(`aria-disabled`))),re&&(re.disabled=T,re.style.opacity=T?`0.45`:``,re.style.pointerEvents=T?`none`:``),O&&(O.disabled=C,O.style.opacity=C?`0.45`:``,O.style.pointerEvents=C?`none`:``,w?(O.textContent=`▶️ استئناف عملية الفرز`,O.className=`px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-black shadow-sm transition`):(O.textContent=`⏸️ إيقاف عملية الفرز`,O.className=`px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-black shadow-sm transition`)),document.getElementById(`logCountBadge`).textContent=`${t} ورقة`;let ie=document.getElementById(`ballotLogContainer`),ae={};B.candidates.forEach(e=>{ae[e.id]=e.name});let oe={};B.boxes.forEach(e=>{oe[e.id]=e.name});let k=[];B.ballots.forEach((e,t)=>{k.push({kind:`ballot`,num:t+1,item:e,sortMs:e.timestamp&&Date.parse(e.timestamp)||t})}),E.forEach((e,t)=>{k.push({kind:`pause`,item:e,sortMs:e.pausedIso&&Date.parse(e.pausedIso)||t+.1}),e.resumedIso&&k.push({kind:`resume`,item:e,sortMs:Date.parse(e.resumedIso)||t+.2})}),ee.forEach((e,t)=>{k.push({kind:`workflow`,item:e,sortMs:e.iso&&Date.parse(e.iso)||t+.3})}),k.length===0?ie.innerHTML=`<p class="text-xs text-slate-400 text-center py-6">لا توجد أوراق مسجلة بعد.</p>`:(k.sort((e,t)=>t.sortMs-e.sortMs),ie.innerHTML=k.map(t=>{if(t.kind===`workflow`){let n=t.item,r=n.action===`approve`?`bg-emerald-700 text-white`:n.action===`reopen`?`bg-amber-500 text-slate-950`:`bg-civic-900 text-white`;return`
+            <div class="p-2.5 rounded-xl border ${n.action===`approve`?`bg-emerald-50 border-emerald-200`:n.action===`reopen`?`bg-amber-50 border-amber-300`:`bg-civic-50 border-civic-200`} space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${r}">${e(n.label||n.action)}</span>
+                <span class="text-[10px] font-bold text-slate-600">${e(n.date||``)} ${e(n.time||``)}</span>
+              </div>
+              ${n.reason?`<p class="text-xs font-bold text-slate-800 leading-snug">السبب / البيان: ${e(n.reason)}</p>`:``}
+            </div>`}if(t.kind===`pause`){let n=t.item;return`
+            <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-slate-950">⏸️ إيقاف الفرز</span>
+                <span class="text-[10px] font-bold text-amber-800">${e(n.pausedDate||``)} ${e(n.pausedAt||``)}</span>
+              </div>
+              <p class="text-xs font-bold text-amber-950 leading-snug">السبب: ${e(n.reason||`-`)}</p>
+            </div>`}if(t.kind===`resume`){let n=t.item;return`
+            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-700 text-white">▶️ استئناف الفرز</span>
+                <span class="text-[10px] font-bold text-emerald-800">${e(n.resumedDate||``)} ${e(n.resumedAt||``)}</span>
+              </div>
+              <p class="text-[11px] font-semibold text-emerald-900 truncate">استئناف بعد: ${e(n.reason||`-`)}</p>
+            </div>`}let n=t.item,r=t.num,i=``,a=``;if(n.type===`valid`)i=`<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">صحيح</span>`,a=(n.candidateIds||[]).map(t=>e(ae[t]||``)).join(`، `);else if(n.type===`blank`)i=`<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800">فارغ</span>`,a=`ورقة بيضاء بدون اختيارات`;else{i=`<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800">باطل</span>`;let t=(n.candidateIds||[]).map(t=>e(ae[t]||``)).filter(Boolean).join(`، `);a=t?`المختارون (غير صحيح): ${t}`:`صوت غير صحيح`}let o=B.settings.boxMode===`multiple`&&oe[n.boxId]?`<span class="text-[10px] text-slate-400 font-bold">[${e(oe[n.boxId])}]</span>`:``;return`
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-black text-slate-800">#${r}</span>
+                ${i}
+                ${o}
+              </div>
+              <p class="text-xs text-slate-600 truncate mt-0.5">${a}</p>
+            </div>
+            ${T?``:`<button type="button" data-ev="click" data-fn="deleteBallotById" data-arg="${e(n.id)}" title="حذف الورقة" aria-label="حذف الورقة"
+              class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-600 text-xs font-bold shrink-0">✕</button>`}
+          </div>`}).join(``))}function Hn(){return o(B)}var Un=null;function Wn(e,t){if(B.resultApproved){mr();return}let n=(B.candidates||[]).find(t=>t.id===e),r=B.statusOverrides[e]||`auto`;if(r===t)return;Un={candId:e,prevVal:r,newVal:t};let i=document.getElementById(`statusOverrideSummary`),a=document.getElementById(`statusOverrideReasonInput`);i&&(i.textContent=`المرشح: ${n?n.name:e} — من "${Jn(r===`auto`?`lost`:r)}" إلى "${t===`auto`?`تلقائي`:Jn(t)}"`),a&&(a.value=``);let o=document.getElementById(`statusOverrideModal`);o&&o.classList.remove(`hidden`),a&&setTimeout(()=>a.focus(),50)}function Gn(){Un=null;let e=document.getElementById(`statusOverrideModal`);e&&e.classList.add(`hidden`),mr()}async function Kn(){if(!Un)return;let e=document.getElementById(`statusOverrideReasonInput`),t=e?e.value.trim():``;if(!t){U(`يرجى كتابة السبب الرسمي لتعديل حالة المرشح.`,`warning`),e&&e.focus();return}let{candId:n,prevVal:r,newVal:i}=Un;Un=null;let a=document.getElementById(`statusOverrideModal`);a&&a.classList.add(`hidden`),await L(`STATUS_OVERRIDE`,null,{candidateId:n,previousValue:r,newValue:i,reason:t,coordinatorId:P}),B.statusOverrides=oe(B.events),V(),mr(),U(`تم توثيق تعديل حالة المرشح في سجل الأحداث.`,`success`)}function qn(e){return e===`winner`?`<span class="inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800">🏆 فائز</span>`:e===`runoff`?`<span class="inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800">🔄 جولة إعادة</span>`:e===`no_quorum`?`<span class="inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-extrabold bg-slate-200 text-slate-700">معلق (عدم اكتمال النصاب)</span>`:`<span class="inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">لم يوفق</span>`}function Jn(e){return e===`winner`?`فائز`:e===`runoff`?`جولة إعادة`:e===`no_quorum`?`معلق (عدم اكتمال النصاب)`:`لم يوفق`}function Yn(){let e=B.settings;return{electionDateStr:e.electionDurationMode===`multi`?`من ${e.electionStartDate||`-`} إلى ${e.electionEndDate||`-`}`:`${e.electionStartDate||`-`}`,votingHoursStr:e.votingOpenTime||e.votingCloseTime?`فتح اللجان: ${e.votingOpenTime||`-`} — إغلاق اللجان: ${e.votingCloseTime||`-`}`:``,startStr:`${e.tallyDate||`-`} الساعة ${e.tallyStartTime||`-`}`,endStr:e.tallyEndDate?`${e.tallyEndDate}${e.tallyEndTime?` الساعة `+e.tallyEndTime:``}`:`جاري الفرز`,approvalStr:e.approvalDate?`${e.approvalDate}${e.approvalTime?` الساعة `+e.approvalTime:``}`:``}}function Xn(){let e=R(),t=z();B.settings.resultsTallyEndMode=`now`,B.settings.tallyEndDate=e,B.settings.tallyEndTime=t,V(),mr(),U(`تم ضبط تاريخ وساعة نهاية الفرز على الوقت الحالي (الآن).`,`info`)}function Zn(){let e=B.settings;e.resultsTallyEndMode=`setup`,e.tallyEndDate=e.tallyEndDate||e.tallyDate||e.electionStartDate||R(),e.tallyEndTime=e.tallyEndTime||e.tallyStartTime||z(),V(),mr(),U(`تم استيراد تاريخ وساعة نهاية الفرز من بيانات الصفحة الأولى.`,`info`)}function Qn(){let e=document.getElementById(`resultsTallyEndDate`),t=document.getElementById(`resultsTallyEndTime`);B.settings.resultsTallyEndMode=`manual`,e&&(B.settings.tallyEndDate=e.value),t&&(B.settings.tallyEndTime=t.value),V();let n=Yn(),r=document.getElementById(`resultsMetaSubtitle`);if(r){let e=n.votingHoursStr?` (${n.votingHoursStr})`:``;r.textContent=`تاريخ الانتخابات: ${n.electionDateStr}${e} | بدء الفرز: ${n.startStr} | نهاية الفرز: ${n.endStr}`}}function $n(){let e=R(),t=z();B.settings.approvalMode=`now`,B.settings.approvalDate=e,B.settings.approvalTime=t,V(),mr(),U(`تم ضبط تاريخ وساعة الاعتماد والإعلان على الوقت الحالي (الآن).`,`info`)}function er(){let e=B.settings;e.approvalMode=`setup`,e.approvalDate=e.tallyEndDate||e.tallyDate||e.electionStartDate||R(),e.approvalTime=e.tallyEndTime||e.tallyStartTime||z(),V(),mr(),U(`تم استيراد تاريخ وساعة الاعتماد والإعلان من الصفحة الأولى.`,`info`)}function tr(){let e=document.getElementById(`resultsApprovalDate`),t=document.getElementById(`resultsApprovalTime`);B.settings.approvalMode=`manual`,e&&(B.settings.approvalDate=e.value),t&&(B.settings.approvalTime=t.value),V()}function nr(e,t,n=``){Array.isArray(B.workflowLogs)||(B.workflowLogs=[]),B.workflowLogs.push({id:H(`wf`),action:e,label:t,reason:(n||``).trim(),date:R(),time:z(),iso:new Date().toISOString()})}function rr(){if(B.resultApproved)return;let e=B.settings,t=R(),n=z();if(e.resultsTallyEndMode!==`now`&&e.tallyEndDate&&e.tallyEndTime||(e.tallyEndDate=e.tallyEndDate&&e.resultsTallyEndMode!==`now`?e.tallyEndDate:t,e.tallyEndTime=e.tallyEndTime&&e.resultsTallyEndMode!==`now`?e.tallyEndTime:n),B.tallyPaused&&Array.isArray(B.pauseLogs)){for(let e=B.pauseLogs.length-1;e>=0;e--)if(!B.pauseLogs[e].resumedIso){B.pauseLogs[e].resumedDate=t,B.pauseLogs[e].resumedAt=n,B.pauseLogs[e].resumedIso=new Date().toISOString();break}B.tallyPaused=!1}B.tallyFinished=!0,B.tallyFinishedIso=new Date().toISOString(),nr(`finish`,`🏁 إنهاء عملية الفرز (نتيجة أولية)`,`نهاية الفرز: ${e.tallyEndDate} ${e.tallyEndTime}`),V(),L(`TALLY_FINISH`,null,{tallyEndDate:e.tallyEndDate,tallyEndTime:e.tallyEndTime}),G(),U(`تم إنهاء عملية الفرز بنجاح؛ التقرير جاهز للطباعة كنتيجة أولية، ويمكنك الآن اعتماد النتيجة نهائياً أو إعادة فتح الفرز.`,`success`)}function ir(){if(B.resultApproved){U(`لا يمكن إعادة فتح الفرز بعد اعتماد النتيجة نهائياً.`,`error`);return}let e=document.getElementById(`reopenReasonInput`);e&&(e.value=``);let t=document.getElementById(`reopenTallyModal`);t&&t.classList.remove(`hidden`),setTimeout(()=>{e&&e.focus()},60)}function ar(){let e=document.getElementById(`reopenTallyModal`);e&&e.classList.add(`hidden`)}function or(){if(B.resultApproved){ar();return}let e=document.getElementById(`reopenReasonInput`),t=e?e.value.trim():``;t?(B.tallyFinished=!1,nr(`reopen`,`🔓 إعادة فتح عملية الفرز`,t),ar(),V(),L(`TALLY_REOPEN`,null,{reason:t}),lt(`tally`),U(`تمت إعادة فتح عملية الفرز وتسجيل السبب والوقت في السجل.`,`info`)):(U(`يرجى ذكر سبب إعادة فتح عملية الفرز.`,`warning`),e&&e.focus())}function sr(){if(!B.tallyFinished){U(`يرجى إنهاء عملية الفرز أولاً قبل الاعتماد النهائي.`,`warning`);return}if(B.resultApproved)return;if(Array.isArray(B.offices)&&B.offices.length>0&&me(B).hasUnresolvedTies){U(`⛔ تعادل — يحتاج قرار اللجنة: يرجى حسم جميع حالات التعادل في المناصب قبل الاعتماد النهائي.`,`error`);let e=document.getElementById(`multiOfficeResultsContainer`);e&&e.scrollIntoView&&e.scrollIntoView({behavior:`smooth`,block:`center`});return}let e=Ae(B.boxes,B.ballots,B.reconciliation);if(e.allClear)Vr(`تأكيد اعتماد النتيجة نهائياً`,`تنبيه هام: بعد اعتماد النتيجة نهائياً لا يمكن إعادة فتح الفرز أو تعديل القرارات أو الملاحظات أو أي بيانات أخرى، وستتحول كافة خانات الإدخال إلى وضع غير نشط (للقراءة فقط). هل أنت متأكد من الاعتماد النهائي؟`,()=>{lr()});else{U(e.blockingReasons[0]||`يرجى استكمال مطابقة العدد الورقي لكل صندوق قبل الاعتماد النهائي.`,`error`);let t=document.getElementById(`reconciliationCard`);t&&t.scrollIntoView&&t.scrollIntoView({behavior:`smooth`,block:`center`})}}async function cr(){let e=Hn(),t=B.settings,n=Yn();return f(d({title:t.title||``,status:B.resultApproved?`approved`:`preliminary`,schedule:n,totals:{total:e.totalBallots,valid:e.validBallots,blank:e.blankBallots,invalid:e.invalidBallots},ranked:e.ranked.map(e=>({id:e.id,name:e.name,symbol:e.symbol||``,votes:e.votes,invalidVotes:e.invalidVotes||0,status:e.finalStatus})),decisionType:t.committeeDecisionType||``,decisionNotes:t.committeeDecision||``,committee:B.committeeMembers,observers:B.observers,reconciliation:B.reconciliation||{},statusOverrides:br(),pauseLogs:B.pauseLogs||[],workflowLogs:B.workflowLogs||[]}))}async function lr(){let e=B.settings,t=R(),n=z();e.approvalMode!==`now`&&e.approvalDate&&e.approvalTime||(e.approvalDate=e.approvalDate&&e.approvalMode!==`now`?e.approvalDate:t,e.approvalTime=e.approvalTime&&e.approvalMode!==`now`?e.approvalTime:n),B.tallyFinished=!0,B.resultApproved=!0,B.approvedIso=new Date().toISOString();let r=await cr();B.approvedReportSha256=r,nr(`approve`,`✅ اعتماد النتيجة نهائياً`,`${e.committeeDecisionType||`اعتماد النتيجة وإعلانها`} (${e.approvalDate} ${e.approvalTime}) | SHA-256: ${r.slice(0,16)}...`),V(),await L(`RESULT_APPROVE`,null,{decisionType:e.committeeDecisionType||`اعتماد النتيجة وإعلانها`,approvalDate:e.approvalDate,approvalTime:e.approvalTime,reportSha256:r}),G(),U(`تم اعتماد النتيجة نهائياً وتوثيق بصمة SHA-256 في سجل الأحداث؛ المحضر النهائي جاهز للطباعة PDF.`,`success`)}function ur(){let e=!!B.resultApproved,t=ft();[`stage-setup`,`stage-results`].forEach(t=>{let n=document.getElementById(t);n&&n.querySelectorAll(`input, select, textarea`).forEach(t=>{t.type!==`file`&&(t.disabled=e,t.style.opacity=e?`0.65`:``,t.style.cursor=e?`not-allowed`:``)})});let n=document.getElementById(`stage-results`);n&&n.querySelectorAll(`button[data-fn^="setResults"], button[data-fn^="importResults"]`).forEach(t=>{t.disabled=e,t.style.opacity=e?`0.45`:``,t.style.pointerEvents=e?`none`:``});let r=document.getElementById(`stage-setup`);r&&r.querySelectorAll(`button[type="submit"], button[data-fn*="add"], button[data-fn*="remove"], button[data-fn*="delete"], button[data-fn*="openBulk"], button[data-fn*="openEdit"], button[data-fn*="moveCandidate"]`).forEach(t=>{t.disabled=e,t.style.opacity=e?`0.45`:``,t.style.pointerEvents=e?`none`:``});let i=document.getElementById(`votingRulesCard`);if(i){let n=e||t;i.querySelectorAll(`input, select, textarea`).forEach(e=>{e.disabled=n,e.style.opacity=n?`0.6`:``,e.style.cursor=n?`not-allowed`:``});let r=document.getElementById(`loadSampleDataBtn`);r&&(r.disabled=n,r.style.opacity=n?`0.45`:``,r.style.pointerEvents=n?`none`:``,r.style.cursor=n?`not-allowed`:``)}let a=document.getElementById(`votingRulesLockedBadge`);a&&a.classList.toggle(`hidden`,!t);let o=document.getElementById(`candidatesCard`);if(o){let n=e||t;o.querySelectorAll(`input, select, textarea`).forEach(e=>{e.disabled=n,e.style.opacity=n?`0.6`:``,e.style.cursor=n?`not-allowed`:``}),o.querySelectorAll(`button`).forEach(e=>{e.disabled=n,e.style.opacity=n?`0.45`:``,e.style.pointerEvents=n?`none`:``,e.style.cursor=n?`not-allowed`:``})}let s=document.getElementById(`candidatesLockedBadge`);s&&s.classList.toggle(`hidden`,!t);let c=document.getElementById(`officesCard`);if(c){let n=e||t;c.querySelectorAll(`input, select, button`).forEach(e=>{e.disabled=n,e.style.opacity=n?`0.6`:``,e.style.cursor=n?`not-allowed`:``})}let l=document.getElementById(`officesLockedBadge`);l&&l.classList.toggle(`hidden`,!t);let u=document.getElementById(`scheduleCard`);if(u){let n=e||t;u.querySelectorAll(`input, select, textarea`).forEach(e=>{e.disabled=n,e.style.opacity=n?`0.6`:``,e.style.cursor=n?`not-allowed`:``})}let d=document.getElementById(`scheduleLockedBadge`);d&&d.classList.toggle(`hidden`,!t);let f=document.getElementById(`boxesCard`);if(f){let n=e||t;f.querySelectorAll(`input, select, textarea`).forEach(e=>{e.disabled=n,e.style.opacity=n?`0.6`:``,e.style.cursor=n?`not-allowed`:``}),f.querySelectorAll(`button`).forEach(e=>{e.disabled=n,e.style.opacity=n?`0.45`:``,e.style.pointerEvents=n?`none`:``,e.style.cursor=n?`not-allowed`:``})}let p=document.getElementById(`boxesLockedBadge`);p&&p.classList.toggle(`hidden`,!t)}function dr(){return a(B.boxes,B.ballots,B.candidates)}function fr(e){if(B.resultApproved){U(`تم اعتماد النتيجة نهائياً ولا يمكن تعديل قرارات التعادل.`,`warning`);return}let t=me(B).offices.find(t=>t.officeId===e);if(!t||!t.tieState){U(`لا توجد حالة تعادل معلّقة لهذا المنصب.`,`warning`);return}let n=document.getElementById(`tieChoiceSelect_${e}`),r=document.getElementById(`tieReasonInput_${e}`),i=n?n.value:``,a=r?r.value.trim():``;!i||!t.tieState.tiedIds.includes(i)?U(`يرجى اختيار أحد المتعادلين فقط لحسم التعادل.`,`error`):a?(B.tieDecisions&&typeof B.tieDecisions==`object`||(B.tieDecisions={}),B.tieDecisions[e]={chosenId:i,chosenType:t.tieState.type,tiedIds:[...t.tieState.tiedIds],reason:a,ts:new Date().toISOString()},L(`TIE_DECISION`,null,{officeId:e,chosenId:i,chosenType:t.tieState.type,tiedIds:[...t.tieState.tiedIds],reason:a}),nr(`tie_decision`,`⚖️ قرار اللجنة لحسم التعادل (${t.nameAr})`,a),V(),mr(),U(`تم تسجيل قرار اللجنة وحسم التعادل في سجل التدقيق.`,`success`)):(U(`يرجى كتابة مبرر قرار اللجنة لحسم التعادل.`,`warning`),r&&r.focus())}function pr(){let t=document.getElementById(`multiOfficeResultsContainer`);if(!t)return;if((Array.isArray(B.offices)?B.offices:[]).length===0){t.classList.add(`hidden`),t.innerHTML=``;return}let n=me(B);t.classList.remove(`hidden`),t.innerHTML=n.offices.map(t=>{let n=le[t.voteMethod||`individual`]||``,r=t.acclaimed?`<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-black text-emerald-900">🏅 تم الفوز بالتزكية دون اقتراع: ${e(t.acclaimedTargetName||``)}</div>`:``,i=t.quotaState&&t.quotaState.warnings&&t.quotaState.warnings.length>0?`<div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs font-bold text-amber-950 space-y-1">${t.quotaState.warnings.map(t=>`<div>⚠️ ${e(t)}</div>`).join(``)}</div>`:``,a=``;if(t.tieState){let n=t.tieState.tiedIds.map(e=>{if(t.tieState.type===`list`){let n=t.listResults.find(t=>t.id===e);return{id:e,label:n?n.nameAr:e}}let n=t.ranked.find(t=>t.id===e);return{id:e,label:n?n.name:e}});a=`
+            <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-300 space-y-2">
+              <div class="text-xs font-black text-rose-900">⚖️ تعادل — يحتاج قرار اللجنة (${t.tieState.seatsAtStake} مقعد)</div>
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <select id="tieChoiceSelect_${e(t.officeId)}" aria-label="اختيار الفائز بقرار اللجنة" class="sm:col-span-4 text-xs font-bold">
+                  ${n.map(t=>`<option value="${e(t.id)}">${e(t.label)}</option>`).join(``)}
+                </select>
+                <input type="text" id="tieReasonInput_${e(t.officeId)}" aria-label="مبرر قرار اللجنة" placeholder="اكتب سبب/مبرر قرار اللجنة..." class="sm:col-span-5 text-xs font-semibold">
+                <button type="button" data-ev="click" data-fn="resolveTieDecision" data-arg="${e(t.officeId)}" class="sm:col-span-3 px-3 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-extrabold">
+                  اعتماد قرار اللجنة
+                </button>
+              </div>
+            </div>`}let o=t.listResults&&t.listResults.length>0?`<div class="overflow-x-auto"><table class="w-full text-right text-xs border border-slate-200">
+              <thead class="bg-slate-50"><tr><th class="p-2">القائمة</th><th class="p-2">الأصوات</th><th class="p-2">النسبة</th><th class="p-2">المقاعد</th><th class="p-2">الحالة</th></tr></thead>
+              <tbody>${t.listResults.map(t=>`<tr class="border-t border-slate-100">
+                <td class="p-2 font-bold">${e(t.nameAr)}</td>
+                <td class="p-2">${t.votes}</td>
+                <td class="p-2">${t.pctValid}%</td>
+                <td class="p-2 font-black">${t.seatsWon}</td>
+                <td class="p-2 font-bold">${t.status===`winner`?`فائز ✓`:t.status===`tie_pending`?`تعادل — يحتاج قرار اللجنة`:`لم يحصد مقاعد`}</td>
+              </tr>`).join(``)}</tbody>
+            </table></div>`:``,s=`<div class="overflow-x-auto"><table class="w-full text-right text-xs border border-slate-200">
+            <thead class="bg-slate-50"><tr><th class="p-2">المرشح</th><th class="p-2">الأصوات</th><th class="p-2">النتيجة</th></tr></thead>
+            <tbody>${t.ranked.map(t=>`<tr class="border-t border-slate-100">
+              <td class="p-2 font-bold">${e(t.name)}</td>
+              <td class="p-2">${t.votes}</td>
+              <td class="p-2 font-bold">${e(Jn(t.finalStatus))}</td>
+            </tr>`).join(``)}</tbody>
+          </table></div>`;return`
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+              <h3 class="text-sm sm:text-base font-black text-civic-900">🏛️ ${e(t.nameAr)} (${t.seats} مقعد)</h3>
+              <span class="text-xs font-bold text-slate-600">${e(n)} • إجمالي الأوراق: ${t.totalBallots}</span>
+            </div>
+            ${r}
+            ${i}
+            ${a}
+            ${o}
+            ${s}
+          </div>`}).join(``)}function mr(){let t=Hn(),n=B.settings,r=Yn();document.getElementById(`resultsElectionTitle`).textContent=n.title||`النتيجة النهائية للفرز`;let i=r.votingHoursStr?` (${r.votingHoursStr})`:``;document.getElementById(`resultsMetaSubtitle`).textContent=`تاريخ الانتخابات: ${r.electionDateStr}${i} | بدء الفرز: ${r.startStr} | نهاية الفرز: ${r.endStr}`,pr();let a=!!(B.tallyFinished||B.resultApproved),o=!!B.resultApproved,s=document.getElementById(`openPrintPreviewBtn`);s&&(s.disabled=!a,s.classList.toggle(`opacity-50`,!a),s.style.opacity=a?``:`0.45`,s.style.cursor=a?`pointer`:`not-allowed`,s.title=o?`معاينة وطباعة محضر الفرز النهائي المعتمد (PDF)`:a?`معاينة وطباعة النتيجة الأولية (PDF)`:`اضغط «إنهاء عملية الفرز» أسفل الصفحة لتفعيل المعاينة والطباعة`,s.innerHTML=o?`🖨️ معاينة وطباعة محضر الفرز المعتمد / PDF`:a?`🖨️ معاينة وطباعة النتيجة الأولية / PDF`:`🖨️ معاينة وطباعة محضر الفرز / PDF`);let c=document.getElementById(`resultApprovalStatusBox`),l=document.getElementById(`resultApprovalStatusText`),u=document.getElementById(`resultApprovalStatusBadge`),d=document.getElementById(`finishTallyProcessBtn`),f=document.getElementById(`postFinishActionsBox`);d&&d.classList.toggle(`hidden`,a),f&&f.classList.toggle(`hidden`,!a||o),c&&l&&u&&(o?(c.classList.remove(`hidden`),c.className=`p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm font-bold flex flex-wrap items-center justify-between gap-2`,l.textContent=`✅ تم اعتماد النتيجة نهائياً (${n.committeeDecisionType||`اعتماد النتيجة وإعلانها`}) بتاريخ ${r.approvalStr||r.endStr} — كافة الخانات مغلقة للقراءة فقط.`,u.textContent=`معتمد نهائياً 🔒`,u.className=`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-700 text-white`):a?(c.classList.remove(`hidden`),c.className=`p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs sm:text-sm font-bold flex flex-wrap items-center justify-between gap-2`,l.textContent=`⏳ تم إنهاء عملية الفرز (${r.endStr}) — التقرير جاهز للطباعة كـ "نتيجة أولية"، ويمكنك الاعتماد النهائي أو إعادة فتح الفرز.`,u.textContent=`نتيجة أولية`,u.className=`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500 text-slate-950`):c.classList.add(`hidden`));let p=document.getElementById(`quorumAlertBanner`);t.quorumMet?p.classList.add(`hidden`):(p.classList.remove(`hidden`),document.getElementById(`quorumAlertText`).textContent=`إجمالي الحضور الفعلي (${t.totalBallots} ورقة) أقل من الحد الأدنى المطلوب للنصاب القانوني (${t.quorumMin} ورقة). لذلك تم عرض نتائج الفرز دون إعلان فائزين، ويُرجى تدوين قرار اللجنة أدناه.`);let m=document.getElementById(`resultsSummaryGrid`);m.className=t.turnoutPct===null?`grid grid-cols-2 md:grid-cols-4 gap-3`:`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3`,m.innerHTML=`
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <span class="text-xs font-bold text-slate-500 block">إجمالي الأوراق</span>
+          <span class="text-2xl font-black text-civic-900 mt-1 block">${t.totalBallots}</span>
+        </div>
+        <div class="bg-emerald-50 rounded-2xl border border-emerald-200 p-4 shadow-sm">
+          <span class="text-xs font-bold text-emerald-700 block">الأصوات الصحيحة</span>
+          <span class="text-2xl font-black text-emerald-800 mt-1 block">${t.validBallots}</span>
+        </div>
+        <div class="bg-amber-50 rounded-2xl border border-amber-200 p-4 shadow-sm">
+          <span class="text-xs font-bold text-amber-700 block">الأوراق الفارغة</span>
+          <span class="text-2xl font-black text-amber-800 mt-1 block">${t.blankBallots}</span>
+        </div>
+        <div class="bg-rose-50 rounded-2xl border border-rose-200 p-4 shadow-sm">
+          <span class="text-xs font-bold text-rose-700 block">الأصوات الباطلة</span>
+          <span class="text-2xl font-black text-rose-800 mt-1 block">${t.invalidBallots}</span>
+        </div>
+        ${t.turnoutPct===null?``:`
+        <div class="bg-civic-50 rounded-2xl border border-civic-200 p-4 shadow-sm">
+          <span class="text-xs font-bold text-civic-700 block">نسبة الحضور</span>
+          <span class="text-2xl font-black text-civic-900 mt-1 block">${t.turnoutPct}%</span>
+        </div>`}
+      `;let h=`عدد المقاعد المطلوبة: ${n.winnersCount||1}`;t.requiredMinVotes>0&&(h+=` | الحد الأدنى المطلوب للفوز: ${t.requiredMinVotes} صوت`),document.getElementById(`resultsRuleSummary`).textContent=h;let g=document.getElementById(`resultsTableBody`);g.innerHTML=t.ranked.map((t,n)=>{let r=B.statusOverrides[t.id]||`auto`;return`
+          <tr class="${t.finalStatus===`winner`?`bg-emerald-50/60`:t.finalStatus===`runoff`?`bg-amber-50/60`:``}">
+            <td class="p-3 font-black text-slate-900">${n+1}</td>
+            <td class="p-3 font-extrabold text-slate-900">${e(t.name)}</td>
+            <td class="p-3 text-slate-600 font-semibold">${e(t.symbol||`-`)}</td>
+            <td class="p-3 font-black text-civic-900 text-base">${t.votes}</td>
+            <td class="p-3 font-extrabold ${t.invalidVotes>0?`text-rose-700`:`text-slate-400`}">${t.invalidVotes||0}</td>
+            <td class="p-3 font-bold text-slate-700">${t.pctValid}%</td>
+            <td class="p-3">${qn(t.finalStatus)}</td>
+            <td class="p-3">
+              <select aria-label="تعديل حالة المرشح ${e(t.name)}" data-ev="change" data-fn="setCandidateStatusOverride" data-arg="${e(t.id)}" data-val="value" class="text-xs font-bold py-1 px-2 rounded-lg">
+                <option value="auto" ${r===`auto`?`selected`:``}>تلقائي (${Jn(t.autoStatus)})</option>
+                <option value="winner" ${r===`winner`?`selected`:``}>فائز</option>
+                <option value="runoff" ${r===`runoff`?`selected`:``}>إعادة</option>
+                <option value="lost" ${r===`lost`?`selected`:``}>لم يوفق</option>
+              </select>
+            </td>
+          </tr>`}).join(``);let _=document.getElementById(`resultsBoxesSection`),v=document.getElementById(`resultsBoxesGrid`),y=document.getElementById(`resultsBoxesCandidatesWrap`);if(n.boxMode===`multiple`&&B.boxes.length>1){_.classList.remove(`hidden`);let n=dr();v.innerHTML=B.boxes.map(t=>{let r=n[t.id];return`
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+              <div class="font-black text-sm text-civic-900">${e(t.name)}</div>
+              <div class="text-xs text-slate-600">الإجمالي: <strong>${r.totalBallots}</strong> | صحيح: <strong>${r.validBallots}</strong> | فارغ: <strong>${r.blankBallots}</strong> | باطل: <strong>${r.invalidBallots}</strong></div>
+            </div>`}).join(``),y&&(B.boxes.length>1&&t.ranked.length>0?(y.classList.remove(`hidden`),y.innerHTML=`
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h4 class="text-sm font-black text-civic-900">نتائج وترتيب المرشحين في كل صندوق على حدة</h4>
+                <span class="text-xs text-slate-500">ترتيب مستقل للمرشحين داخل كل صندوق حسب الأصوات الصحيحة (الأصوات غير الصحيحة منفصلة ولا تُحتسب)</span>
+              </div>
+              <div class="space-y-4">${B.boxes.map(t=>{let r=n[t.id],i=r.ranked.map((t,n)=>`
+                <tr class="hover:bg-slate-50">
+                  <td class="p-2.5 font-black text-slate-700">${n+1}</td>
+                  <td class="p-2.5 font-black text-slate-900">${e(t.name)}</td>
+                  <td class="p-2.5 text-slate-600 font-semibold">${e(t.symbol||`-`)}</td>
+                  <td class="p-2.5 font-black text-civic-900 text-sm">${t.votes}</td>
+                  <td class="p-2.5 font-extrabold ${t.invalidVotes>0?`text-rose-700`:`text-slate-400`}">${t.invalidVotes}</td>
+                  <td class="p-2.5 font-bold text-slate-700">${t.pctValid}%</td>
+                </tr>`).join(``);return`
+                <div class="rounded-xl border border-slate-200 overflow-hidden bg-white">
+                  <div class="bg-slate-50 border-b border-slate-200 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div class="font-black text-sm text-civic-900">📦 ${e(t.name)}</div>
+                    <div class="text-xs text-slate-600">
+                      إجمالي الأوراق: <strong>${r.totalBallots}</strong> |
+                      صحيح: <strong class="text-emerald-700">${r.validBallots}</strong> |
+                      فارغ: <strong>${r.blankBallots}</strong> |
+                      باطل: <strong class="text-rose-700">${r.invalidBallots}</strong>
+                    </div>
+                  </div>
+                  <div class="overflow-x-auto">
+                    <table class="w-full text-right text-xs sm:text-sm">
+                      <thead class="bg-slate-50 text-slate-700 border-b border-slate-200">
+                        <tr>
+                          <th class="p-2.5 font-extrabold">الترتيب</th>
+                          <th class="p-2.5 font-extrabold">اسم المرشح</th>
+                          <th class="p-2.5 font-extrabold">الرمز / الرقم</th>
+                          <th class="p-2.5 font-extrabold">أصوات صحيحة</th>
+                          <th class="p-2.5 font-extrabold">أصوات غير صحيحة</th>
+                          <th class="p-2.5 font-extrabold">النسبة (من الصحيحة)</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-slate-100">${i}</tbody>
+                      <tfoot class="bg-slate-50 border-t border-slate-200">
+                        <tr>
+                          <td colspan="3" class="p-2.5 font-black text-slate-800">إجمالي الأصوات الممنوحة للمرشحين في الصندوق</td>
+                          <td class="p-2.5 font-black text-civic-900">${r.totalValidVotes}</td>
+                          <td class="p-2.5 font-extrabold ${r.totalInvalidVotes>0?`text-rose-700`:`text-slate-400`}">${r.totalInvalidVotes}</td>
+                          <td class="p-2.5 text-slate-500 text-xs">—</td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </div>`}).join(``)}</div>`):(y.classList.add(`hidden`),y.innerHTML=``))}else _.classList.add(`hidden`),y&&(y.classList.add(`hidden`),y.innerHTML=``);let b=document.getElementById(`committeeDecisionTypeSelect`);b&&(b.value=n.committeeDecisionType||`اعتماد النتيجة وإعلانها`),document.getElementById(`committeeDecisionInput`).value=n.committeeDecision||``;let x=document.getElementById(`resultsTallyEndDate`),S=document.getElementById(`resultsTallyEndTime`);x&&(x.value=n.tallyEndDate||R()),S&&(S.value=n.tallyEndTime||z());let C=document.getElementById(`resultsApprovalDate`),w=document.getElementById(`resultsApprovalTime`);C&&(C.value=n.approvalDate||R()),w&&(w.value=n.approvalTime||z());let T=document.getElementById(`resultsCommitteeList`);T.innerHTML=B.committeeMembers.length>0?B.committeeMembers.map(t=>`<div>• <strong>${e(t.name)}</strong> (${e(t.role)})</div>`).join(``):`<span class="text-slate-400">لم تُسجّل بيانات أعضاء اللجنة.</span>`;let E=document.getElementById(`resultsObserversList`);E.innerHTML=B.observers.length>0?B.observers.map(t=>`<div>• <strong>${e(t.name)}</strong> — ${e(t.role)}${t.note?` (${e(t.note)})`:``}</div>`).join(``):`<span class="text-slate-400">لم يُسجّل حضور مراقبين أو مرشحين.</span>`,_r(),vr()}function hr(e,t){if(B.resultApproved)return;B.reconciliation&&typeof B.reconciliation==`object`||(B.reconciliation={});let n=t===``?null:parseInt(t,10),r=n!==null&&Number.isInteger(n)&&n>=0?n:null,i=B.reconciliation[e]||{};B.reconciliation[e]={...i,physicalCount:r,updatedAt:new Date().toISOString()};let a=B.ballots.filter(t=>t.boxId===e).length;V(),L(`RECONCILIATION_SET`,e,{boxId:e,physicalCount:r,recordedCount:a,matched:r!==null&&r===a}),_r()}function gr(e){if(B.resultApproved)return;let t=document.getElementById(`recOverrideReason_${e}`),n=t?t.value.trim():``;if(!n){U(`يرجى كتابة سبب التجاوز قبل الحفظ.`,`warning`),t&&t.focus();return}B.reconciliation&&typeof B.reconciliation==`object`||(B.reconciliation={});let r=B.reconciliation[e]||{},i=B.ballots.filter(t=>t.boxId===e).length;B.reconciliation[e]={...r,overrideReason:n,updatedAt:new Date().toISOString()},nr(`reconciliation_override`,`⚠️ تجاوز فرق مطابقة الصندوق`,`${e}: ${n}`),V(),L(`RECONCILIATION_OVERRIDE`,e,{boxId:e,physicalCount:r.physicalCount??null,recordedCount:i,reason:n}),_r(),U(`تم حفظ مبرر التجاوز وتسجيله في سجل الأحداث.`,`info`)}function _r(){let t=document.getElementById(`reconciliationBoxesList`),n=document.getElementById(`reconciliationStatusBadge`);if(!t||!n)return;let r=Ae(B.boxes,B.ballots,B.reconciliation);r.allClear?(n.className=`px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800`,n.textContent=`المطابقة مكتملة ✓`):(n.className=`px-2.5 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800`,n.textContent=`تتطلب المطابقة قبل الاعتماد`);let i=new Map;if(Array.isArray(B.mergedFromSources))for(let e of B.mergedFromSources)for(let t of e.boxIds||[])i.set(t,e.deviceId);let a=B.deviceReportedReconciliation&&typeof B.deviceReportedReconciliation==`object`?B.deviceReportedReconciliation:{};t.innerHTML=r.boxes.map(t=>{let n=e(t.boxId),r=i.get(t.boxId),o=a[t.boxId],s=`<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">بانتظار الإدخال</span>`;t.status===`matched`?s=`<span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800">مطابق ✓</span>`:t.status===`mismatch_blocked`?s=`<span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-800">فرق: ${t.diff>0?`+`+t.diff:t.diff} (مقفل)</span>`:t.status===`mismatch_overridden`&&(s=`<span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800">فرق مبرر: ${t.diff>0?`+`+t.diff:t.diff}</span>`);let c=t.status===`mismatch_blocked`||t.status===`mismatch_overridden`,l=o&&typeof o.physicalCount==`number`&&t.physicalCount!==null&&o.physicalCount!==t.physicalCount,u=o&&typeof o.physicalCount==`number`&&t.physicalCount===null;return`
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs sm:text-sm font-extrabold text-slate-900">
+                ${e(t.boxName)}
+                <span class="text-xs font-semibold text-slate-600">(المسجل: ${t.recordedCount} ورقة)</span>
+                ${r?`<span class="mr-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-civic-100 text-civic-900">جهاز: ${e(r.slice(0,8))}</span>`:``}
+              </div>
+              ${s}
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="recPhysical_${n}" class="text-xs font-bold text-slate-700">العدد الورقي الفعلي:</label>
+              <input type="number" id="recPhysical_${n}" min="0" value="${t.physicalCount===null?t.recordedCount:t.physicalCount}" data-ev="change" data-fn="updateBoxPhysicalCount" data-arg="${n}" data-val="value" placeholder="أدخل العدد الورقي..." class="w-36 text-xs font-bold" ${B.resultApproved?`disabled`:``}>
+              ${t.physicalCount===null&&!B.resultApproved?`<button type="button" data-ev="click" data-fn="confirmBoxPhysicalCount" data-arg="${n}" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">✓ تأكيد</button>`:``}
+            </div>
+            ${u?`<p class="text-[11px] font-semibold text-slate-600">ℹ️ العدد المُبلّغ من الجهاز المُصدِّر (معلوماتي فقط): ${o.physicalCount} — يلزم إدخال وتأكيد المنسق.</p>`:``}
+            ${l?`<p class="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1">⚠️ ملاحظة: الجهاز المُصدِّر (${e(o.deviceId.slice(0,8))}) سجّل عدداً ورقياً (${o.physicalCount}) يختلف عن إدخال المنسق (${t.physicalCount}).</p>`:``}
+            ${c?`
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <input type="text" id="recOverrideReason_${n}" aria-label="سبب تجاوز فرق الصندوق" value="${e(t.overrideReason)}" placeholder="اكتب سبب الفرق لتبرير التجاوز..." class="flex-1 min-w-0 text-xs font-semibold" ${B.resultApproved?`disabled`:``}>
+                <button type="button" data-ev="click" data-fn="saveReconciliationOverride" data-arg="${n}" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold" ${B.resultApproved?`disabled`:``}>حفظ التبرير</button>
+              </div>
+            `:``}
+          </div>
+        `}).join(``)}function vr(){let t=document.getElementById(`mergeSourcesCard`),n=document.getElementById(`mergeSourcesList`),r=document.getElementById(`mergeSourcesBadge`);if(!t||!n||!r)return;let i=B.mergedFromSources;!Array.isArray(i)||i.length===0?t.classList.add(`hidden`):(t.classList.remove(`hidden`),r.textContent=`${i.length} جهاز`,n.innerHTML=i.map((t,n)=>{let r=t.signatureStatus===`signed`?`<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold">موقّع ECDSA ✓</span>`:`<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-extrabold">غير موقّع (unsigned)</span>`,i=t.keyRotated?`<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-extrabold">🔑 مفتاح مُعاد توليده</span>`:``;return`
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-extrabold text-slate-900">جهاز #${n+1}: ${e(t.deviceId)}</span>
+              <span class="text-slate-600 mr-2">الصناديق: ${e((t.boxIds||[]).join(`, `))} | الأوراق: ${t.ballotCount}</span>
+            </div>
+            <div class="flex items-center gap-1.5">${i}${r}</div>
+          </div>
+        `}).join(``))}function yr(){let e=Ae(B.boxes,B.ballots,B.reconciliation),t={matched:`مطابق ✓`,overridden:`تجاوز مبرر`,mismatch:`فرق غير مبرر`,pending:`بانتظار المطابقة`};return(e.perBox||[]).map(e=>({boxName:e.boxName,recordedCount:e.recordedCount,physicalCount:e.physicalCount===null?null:e.physicalCount,diff:e.diff===null?null:e.diff,statusLabel:t[e.status]||e.status,overrideReason:e.overrideReason||``}))}function br(){let e=new Map((B.candidates||[]).map(e=>[e.id,e.name+(e.symbol?` (${e.symbol})`:``)]));return(Array.isArray(B.events)?B.events:[]).filter(e=>e&&e.type===`STATUS_OVERRIDE`&&e.payload).map(t=>({candidateName:e.get(t.payload.candidateId)||t.payload.candidateId||`-`,prevStatus:Jn(t.payload.prevStatus||`auto`),newStatus:Jn(t.payload.newStatus||`auto`),reason:t.payload.reason||`-`,ts:t.ts||`-`}))}async function xr(t=!1){let n=Hn(),r=B.settings,i=Yn(),a=n.ranked.reduce((e,t)=>e+t.votes,0),o=n.ranked.reduce((e,t)=>e+(t.invalidVotes||0),0),s=B.approvedReportSha256||await cr(),c=n.ranked.map((t,n)=>{let r=t.finalStatus===`winner`?`background:#ecfdf5;color:#065f46;`:t.finalStatus===`runoff`?`background:#fffbeb;color:#92400e;`:`color:#334155;`,i=(t.invalidVotes||0)>0?`font-weight:800;color:#9f1239;background:#fff1f2;`:`color:#94a3b8;`;return`
+        <tr>
+          <td style="font-weight:800;">${n+1}</td>
+          <td style="text-align:right;font-weight:800;color:#0f172a;">${e(t.name)}</td>
+          <td>${e(t.symbol||`-`)}</td>
+          <td style="font-weight:900;font-size:14px;color:#102a43;">${t.votes}</td>
+          <td style="${i}">${t.invalidVotes||0}</td>
+          <td style="font-weight:700;">${t.pctValid}%</td>
+          <td style="font-weight:800;${r}">${e(Jn(t.finalStatus))}</td>
+        </tr>`}).join(``),l=r.boxMode===`multiple`&&B.boxes.length>1?(()=>{let t=dr(),r=`
+          <h3>تفصيل الفرز حسب صناديق الاقتراع</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>اسم / رقم الصندوق</th>
+                <th>إجمالي الأوراق</th>
+                <th>الأصوات الصحيحة</th>
+                <th>الأوراق الفارغة</th>
+                <th>الأصوات الباطلة</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${B.boxes.map(n=>{let r=t[n.id];return`
+                  <tr>
+                    <td style="font-weight:700;">${e(n.name)}${Number(n.capacity)>0?` <span style="font-weight:600;color:#475569;font-size:11px;">(السعة: ${Number(n.capacity)})</span>`:``}</td>
+                    <td style="font-weight:700;">${r.totalBallots}</td>
+                    <td>${r.validBallots}</td>
+                    <td>${r.blankBallots}</td>
+                    <td>${r.invalidBallots}</td>
+                  </tr>`}).join(``)}
+            </tbody>
+          </table>`;return B.boxes.length<=1||n.ranked.length===0?r:r+B.boxes.map(n=>{let r=t[n.id],i=r.ranked.map((t,n)=>{let r=t.invalidVotes>0?`font-weight:800;color:#9f1239;background:#fff1f2;`:`color:#94a3b8;`;return`
+              <tr>
+                <td style="font-weight:800;">${n+1}</td>
+                <td style="text-align:right;font-weight:800;color:#0f172a;">${e(t.name)}</td>
+                <td>${e(t.symbol||`-`)}</td>
+                <td style="font-weight:900;font-size:13px;color:#102a43;">${t.votes}</td>
+                <td style="${r}">${t.invalidVotes}</td>
+                <td style="font-weight:700;">${t.pctValid}%</td>
+              </tr>`}).join(``);return`
+            <div style="margin-top:12px;page-break-inside:avoid;break-inside:avoid;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;background:#f8fafc;border:1px solid #cbd5e1;border-bottom:none;padding:6px 10px;border-radius:6px 6px 0 0;">
+                <span style="font-weight:900;color:#102a43;font-size:12.5px;">نتائج وترتيب المرشحين في: ${e(n.name)}</span>
+                <span style="font-size:11px;color:#475569;font-weight:700;">إجمالي الأوراق: ${r.totalBallots} | صحيح: ${r.validBallots} | فارغ: ${r.blankBallots} | باطل: ${r.invalidBallots}</span>
+              </div>
+              <table style="margin-top:0;">
+                <thead>
+                  <tr>
+                    <th style="width:9%;">الترتيب</th>
+                    <th style="text-align:right;">اسم المرشح</th>
+                    <th style="width:16%;">الرمز / الرقم</th>
+                    <th style="width:15%;">أصوات صحيحة</th>
+                    <th style="width:16%;">أصوات غير صحيحة</th>
+                    <th style="width:15%;">النسبة (من الصحيحة)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${i}
+                  <tr style="background:#f1f5f9;">
+                    <td colspan="3" style="text-align:right;font-weight:800;color:#0f172a;">إجمالي الأصوات الممنوحة للمرشحين في الصندوق</td>
+                    <td style="font-weight:900;color:#102a43;">${r.totalValidVotes}</td>
+                    <td style="${r.totalInvalidVotes>0?`font-weight:800;color:#9f1239;background:#fff1f2;`:`color:#94a3b8;`}">${r.totalInvalidVotes}</td>
+                    <td style="color:#64748b;">—</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>`}).join(``)})():``,u=`
+        <h3>توقيعات رئيس وأعضاء لجنة الفرز</h3>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:7%;">م</th>
+              <th style="width:35%;">الاسم</th>
+              <th style="width:26%;">الصفة في اللجنة</th>
+              <th style="width:32%;">التوقيع</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${(B.committeeMembers.length>0?B.committeeMembers:[{name:``,role:`رئيس لجنة الفرز`},{name:``,role:`عضو لجنة الفرز`},{name:``,role:`عضو لجنة الفرز`}]).map((t,n)=>`
+              <tr>
+                <td>${n+1}</td>
+                <td style="text-align:right;font-weight:700;height:34px;">${e(t.name)}</td>
+                <td style="font-weight:700;color:#102a43;">${e(t.role)}</td>
+                <td style="height:34px;"></td>
+              </tr>`).join(``)}
+          </tbody>
+        </table>
+      `,d=B.observers.length>0?`
+        <h3>توقيعات الحضور (المراقبون وممثلو المرشحين والمرشحون)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:6%;">م</th>
+              <th style="width:30%;">الاسم</th>
+              <th style="width:22%;">الصفة</th>
+              <th style="width:20%;">البيان / التوكيل</th>
+              <th style="width:22%;">التوقيع</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${B.observers.map((t,n)=>`
+              <tr>
+                <td>${n+1}</td>
+                <td style="text-align:right;font-weight:700;">${e(t.name)}</td>
+                <td>${e(t.role)}</td>
+                <td>${e(t.note||`-`)}</td>
+                <td style="height:32px;"></td>
+              </tr>`).join(``)}
+          </tbody>
+        </table>
+      `:``,f=yr(),p=f.length>0?`
+        <h3>مطابقة العدد الورقي الفعلي للصناديق</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>الصندوق</th>
+              <th>العدد الإلكتروني</th>
+              <th>العدد الورقي الفعلي</th>
+              <th>الفرق</th>
+              <th>الحالة</th>
+              <th>مبرر التجاوز (إن وجد)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${f.map(t=>`
+              <tr>
+                <td style="text-align:right;font-weight:700;">${e(t.boxName)}</td>
+                <td>${t.recordedCount}</td>
+                <td>${t.physicalCount===null?`غير مُدخل`:t.physicalCount}</td>
+                <td style="font-weight:700;${t.diff&&t.diff!==0?`color:#9f1239;`:``}">${t.diff===null?`-`:t.diff>0?`+${t.diff}`:t.diff}</td>
+                <td style="font-weight:800;">${e(t.statusLabel)}</td>
+                <td style="text-align:right;">${e(t.overrideReason||`-`)}</td>
+              </tr>`).join(``)}
+          </tbody>
+        </table>
+      `:``,m=br(),h=m.length>0?`
+        <h3>تعديلات حالة المرشحين اليدوية (STATUS_OVERRIDE)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:6%;">م</th>
+              <th style="width:24%;">المرشح</th>
+              <th style="width:15%;">الحالة السابقة</th>
+              <th style="width:15%;">الحالة الجديدة</th>
+              <th style="width:26%;">السبب الموثق</th>
+              <th style="width:14%;">التوقيت</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${m.map((t,n)=>`
+              <tr>
+                <td>${n+1}</td>
+                <td style="text-align:right;font-weight:700;">${e(t.candidateName)}</td>
+                <td>${e(t.prevStatus)}</td>
+                <td style="font-weight:800;">${e(t.newStatus)}</td>
+                <td style="text-align:right;">${e(t.reason)}</td>
+                <td style="font-size:10px;">${e(t.ts)}</td>
+              </tr>`).join(``)}
+          </tbody>
+        </table>
+      `:``,g=Array.isArray(B.pauseLogs)&&B.pauseLogs.length>0?`
+        <h3>سجل إيقاف واستئناف عملية الفرز</h3>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:7%;">م</th>
+              <th style="width:41%;">سبب الإيقاف</th>
+              <th style="width:26%;">وقت الإيقاف</th>
+              <th style="width:26%;">وقت الاستئناف</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${B.pauseLogs.map((t,n)=>`
+              <tr>
+                <td>${n+1}</td>
+                <td style="text-align:right;font-weight:700;">${e(t.reason||`-`)}</td>
+                <td>${e([t.pausedDate,t.pausedAt].filter(Boolean).join(` `)||`-`)}</td>
+                <td>${e([t.resumedDate,t.resumedAt].filter(Boolean).join(` `)||`متوقف حالياً`)}</td>
+              </tr>`).join(``)}
+          </tbody>
+        </table>
+      `:``,_=n.quorumMet?``:`
+        <div class="alert-box">
+          ⚠️ تنبيه عدم اكتمال النصاب القانوني: إجمالي الحضور الفعلي (${n.totalBallots} ورقة) أقل من الحد الأدنى المطلوب للنصاب (${n.quorumMin} ورقة)، لذا لم يتم إعلان فائزين وتُعرض نتيجة الفرز لقرار اللجنة.
+        </div>
+      `,v=r.committeeDecisionType||`اعتماد النتيجة وإعلانها`,y=r.committeeDecision&&r.committeeDecision.trim()?`<p style="margin:6px 0 0;white-space:pre-line;font-weight:600;">${e(r.committeeDecision.trim())}</p>`:`<p style="margin:6px 0 0;color:#475569;font-weight:600;">لا توجد ملاحظات او قرارات اضافية</p>`,b=`<p style="margin:6px 0 0;font-weight:900;color:#102a43;">القرار: ${e(v)}</p>${y}`,x=[];if(i.electionDateStr&&i.electionDateStr.trim()&&i.electionDateStr!==`غير محدد`&&x.push({label:`تاريخ الانتخابات`,html:`<strong>${e(i.electionDateStr)}</strong>`}),i.votingHoursStr&&x.push({label:`مواعيد التصويت باللجان`,html:`<strong>${e(i.votingHoursStr)}</strong>`}),x.push({label:`عدد المرشحين / المقاعد`,html:`<strong>${B.candidates.length}</strong> مرشح — <strong>${r.winnersCount||1}</strong> ${(r.winnersCount||1)===1?`مقعد مطلوب`:`مقاعد مطلوبة`}`}),i.startStr&&i.startStr.trim()&&i.startStr!==`غير محدد`&&x.push({label:`بدء عملية الفرز`,html:`<strong>${e(i.startStr)}</strong>`}),i.endStr&&i.endStr.trim()&&i.endStr!==`غير محدد`&&x.push({label:`نهاية عملية الفرز`,html:`<strong>${e(i.endStr)}</strong>`}),n.quorumEnabled&&n.quorumMin>0&&x.push({label:`الحد الأدنى للنصاب`,html:`<strong>${n.quorumMin}</strong> ورقة / ناخب <span style="font-weight:800;color:${n.quorumMet?`#065f46`:`#9f1239`};">(${n.quorumMet?`مكتمل ✓`:`غير مكتمل ✗`})</span>`}),r.minVotesType&&r.minVotesType!==`none`&&n.requiredMinVotes>0){let t=``;r.minVotesType===`fixed`?t=`<strong>${n.requiredMinVotes}</strong> صوت (رقم ثابت)`:r.minVotesType===`pct_valid`?t=`<strong>${n.requiredMinVotes}</strong> صوت (${e(String(r.minVotesValue||0))}% من الأصوات الصحيحة)`:r.minVotesType===`pct_attendees`?t=`<strong>${n.requiredMinVotes}</strong> صوت (${e(String(r.minVotesValue||0))}% من إجمالي الحضور)`:r.minVotesType===`pct_eligible`&&n.eligible>0&&(t=`<strong>${n.requiredMinVotes}</strong> صوت (${e(String(r.minVotesValue||0))}% ممن لهم حق التصويت)`),t&&x.push({label:`عدد الأصوات اللازمة للفوز`,html:t})}let S=Sn();S&&x.push({label:`ضابط الاختيارات بالورقة`,html:`<strong>${e(S)}</strong>`});let C=r.boxMode===`multiple`?`صناديق متعددة (${B.boxes.length} ${B.boxes.length===1?`صندوق`:`صناديق`})`:`صندوق واحد`;x.push({label:`نظام صناديق الاقتراع`,html:`<strong>${e(C)}</strong>`}),n.eligible>0&&x.push({label:`من لهم حق التصويت`,html:`<strong>${n.eligible}</strong> ناخب`}),n.turnoutPct!==null&&x.push({label:`نسبة الحضور (المشاركة)`,html:`<strong>${n.turnoutPct}%</strong> (${n.totalBallots} من ${n.eligible})`});let w=Array.isArray(B.events)?B.events.length:0,T=await ve({chainHead:w>0?B.events[w-1].hash:`0`.repeat(64),eventCount:w});x.push({label:`إيصال إغلاق السجل`,html:`<strong style="font-family:monospace;">${e(T.checksum)}</strong> (${T.eventCount} حدث • <span style="font-family:monospace;">${e(T.chainHead.slice(0,16))}…</span>)`});let E=``;for(let e=0;e<x.length;e+=2){let t=x[e],n=x[e+1];E+=n?`
+        <tr>
+          <td class="lbl">${t.label}</td>
+          <td>${t.html}</td>
+          <td class="lbl">${n.label}</td>
+          <td>${n.html}</td>
+        </tr>`:`
+        <tr>
+          <td class="lbl">${t.label}</td>
+          <td colspan="3">${t.html}</td>
+        </tr>`}let ee=t?`<script>window.onload = function () { setTimeout(function () { window.print(); }, 350); };<\/script>`:``;return`<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>محضر فرز - ${e(r.title||`الانتخابات`)}</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    body {
+      font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+      direction: rtl;
+      color: #0f172a;
+      background: #cbd5e1;
+      margin: 0;
+      padding: 18px 12px;
+      line-height: 1.55;
+    }
+    .a4-sheet {
+      max-width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 13mm 15mm;
+      border-radius: 4px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .doc-header {
+      border: 2px solid #102a43;
+      border-radius: 10px;
+      padding: 12px 16px;
+      text-align: center;
+      background: #f8fafc;
+      margin-bottom: 12px;
+    }
+    .doc-header .doc-badge {
+      display: inline-block;
+      background: #102a43;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 14px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .doc-header h1 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      font-weight: 900;
+      color: #102a43;
+    }
+    .meta-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 12px;
+      font-size: 12px;
+    }
+    .meta-table td {
+      border: 1px solid #cbd5e1;
+      padding: 5px 9px;
+      text-align: right;
+      background: #ffffff;
+    }
+    .meta-table td.lbl {
+      background: #f1f5f9;
+      font-weight: 800;
+      color: #102a43;
+      width: 22%;
+    }
+    .preamble {
+      font-size: 12.5px;
+      color: #1e293b;
+      margin: 0 0 12px;
+      text-align: justify;
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+    .summary-box {
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 7px 6px;
+      text-align: center;
+      background: #f8fafc;
+    }
+    .summary-box span {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+    }
+    .summary-box strong {
+      display: block;
+      font-size: 18px;
+      font-weight: 900;
+      color: #102a43;
+      margin-top: 2px;
+    }
+    .summary-box.valid { background: #ecfdf5; border-color: #6ee7b7; }
+    .summary-box.valid strong { color: #065f46; }
+    .summary-box.blank { background: #fffbeb; border-color: #fcd34d; }
+    .summary-box.blank strong { color: #92400e; }
+    .summary-box.invalid { background: #fff1f2; border-color: #fda4af; }
+    .summary-box.invalid strong { color: #9f1239; }
+    .alert-box {
+      border: 1.5px solid #d97706;
+      background: #fffbeb;
+      color: #78350f;
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin: 10px 0;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    h3 {
+      font-size: 13.5px;
+      font-weight: 900;
+      color: #102a43;
+      margin: 14px 0 6px;
+      border-right: 4px solid #102a43;
+      padding-right: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+    th, td {
+      border: 1px solid #94a3b8;
+      padding: 6px 8px;
+      text-align: center;
+    }
+    th {
+      background: #e2e8f0;
+      color: #0f172a;
+      font-weight: 800;
+    }
+    tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+    tfoot td {
+      background: #f1f5f9 !important;
+      font-weight: 900;
+      color: #102a43;
+    }
+    .decision-box {
+      border: 1.5px solid #94a3b8;
+      background: #f8fafc;
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin: 10px 0;
+      font-size: 12px;
+    }
+    .ruled-lines div {
+      border-bottom: 1px dashed #94a3b8;
+      height: 22px;
+    }
+    .endorsement-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 0.95fr;
+      gap: 10px;
+      margin-top: 12px;
+      page-break-inside: avoid;
+    }
+    .endorsement-card {
+      border: 1.5px solid #64748b;
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #ffffff;
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-size: 11.5px;
+    }
+    .endorsement-card .card-title {
+      font-weight: 900;
+      color: #102a43;
+      border-bottom: 1px solid #cbd5e1;
+      padding-bottom: 4px;
+      margin-bottom: 6px;
+      text-align: center;
+      background: #f1f5f9;
+      margin: -8px -10px 6px;
+      padding: 5px 8px;
+      border-radius: 6px 6px 0 0;
+    }
+    .endorsement-field {
+      margin: 4px 0;
+      color: #334155;
+      font-weight: 700;
+    }
+    .stamp-card {
+      border: 1.5px dashed #475569;
+      border-radius: 8px;
+      padding: 8px;
+      background: #f8fafc;
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+    }
+    .stamp-circle {
+      width: 72px;
+      height: 72px;
+      border: 1.5px dashed #94a3b8;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: #64748b;
+      font-weight: 700;
+      margin: auto;
+    }
+    .footer-dev {
+      margin-top: 14px;
+      padding-top: 8px;
+      border-top: 1px solid #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 10.5px;
+      color: #475569;
+      text-align: center;
+    }
+    .footer-dev img {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid #cbd5e1;
+    }
+    .footer-dev a {
+      color: #102a43;
+      font-weight: 800;
+      text-decoration: underline;
+    }
+    table.print-layout-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0;
+      border: none;
+    }
+    table.print-layout-table > thead > tr > td.layout-cell,
+    table.print-layout-table > tbody > tr > td.layout-cell,
+    table.print-layout-table > tfoot > tr > td.layout-cell {
+      border: none !important;
+      padding: 0 !important;
+      background: transparent !important;
+      text-align: right;
+      vertical-align: top;
+      font-weight: normal;
+      color: inherit;
+    }
+    .running-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      border-bottom: 1.5px solid #102a43;
+      font-size: 11px;
+      color: #102a43;
+    }
+    .running-header .rh-title {
+      font-weight: 900;
+      font-size: 12px;
+      color: #102a43;
+    }
+    .running-header .rh-md5 {
+      font-size: 10px;
+      font-weight: 700;
+      color: #334155;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .running-header .rh-md5 code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      direction: ltr;
+      unicode-bidi: embed;
+      font-weight: 800;
+      color: #102a43;
+    }
+    .running-footer {
+      margin-top: 12px;
+      padding-top: 7px;
+      border-top: 1px solid #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 10px;
+      color: #475569;
+    }
+    .end-of-report-bar {
+      margin-top: 14px;
+      padding: 6px 12px;
+      border-top: 1.5px solid #102a43;
+      border-bottom: 1.5px solid #102a43;
+      background: #f8fafc;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: #102a43;
+      page-break-inside: avoid;
+    }
+    .running-footer .rf-credit {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      text-align: right;
+      gap: 6px;
+    }
+    .running-footer img {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid #cbd5e1;
+    }
+    .running-footer a {
+      color: #102a43;
+      font-weight: 800;
+      text-decoration: underline;
+    }
+    .screen-page-hint {
+      font-size: 10px;
+      font-weight: 800;
+      color: #102a43;
+      background: #f1f5f9;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+    }
+    @page {
+      size: A4 portrait;
+      margin: 10mm 10mm 16mm 10mm;
+      @bottom-right {
+        content: "تم تطوير تطبيق (فرز) بواسطة محمد فؤاد فخرالدين (fakhr.me/farz)، واتاحته مجانا للمؤسسات الغير هادفة للربح وذلك دون ادنى مسئولية عليه";
+        font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+        font-size: 8.5px;
+        font-weight: 700;
+        color: #475569;
+        border-top: 1px solid #cbd5e1;
+        padding-top: 4px;
+        vertical-align: top;
+        text-align: right;
+      }
+      @bottom-left {
+        content: "صفحة " counter(page) " من " counter(pages);
+        font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+        font-size: 9px;
+        font-weight: 800;
+        color: #102a43;
+        border-top: 1px solid #cbd5e1;
+        padding-top: 4px;
+        vertical-align: top;
+        text-align: left;
+        white-space: nowrap;
+      }
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .a4-sheet {
+        max-width: 100% !important;
+        width: 100% !important;
+        min-height: auto !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        display: block !important;
+      }
+      table.print-layout-table > tfoot {
+        display: none !important;
+      }
+      .screen-page-hint {
+        display: none !important;
+      }
+    }
+    @media (max-width: 640px) {
+      .a4-sheet { padding: 12px; }
+      .summary-grid { grid-template-columns: repeat(2, 1fr); }
+      .endorsement-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="a4-sheet">
+    <table class="print-layout-table">
+      <thead>
+        <tr>
+          <td class="layout-cell">
+            <div class="running-header">
+              <div class="rh-title">${e(r.title||`محضر فرز أصوات الانتخابات`)}</div>
+              <div class="rh-md5">بصمة SHA-256 للمحضر (${B.resultApproved?`محفوظة عند الاعتماد`:`أولية`}): <code>${s}</code></div>
+            </div>
+          </td>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="layout-cell">
+      <div class="doc-header">
+        ${B.resultApproved?`<span class="doc-badge">وثيقة رسمية — محضر فرز وإعلان نتيجة معتمدة</span>`:`<span class="doc-badge" style="background:#d97706;">نتيجة أولية — غير معتمدة نهائياً</span>`}
+        <h1>${e(r.title||`محضر فرز أصوات الانتخابات`)}</h1>
+      </div>
+
+      <table class="meta-table">${E}
+      </table>
+
+      <p class="preamble">
+        أُغلق باب التصويت وتم فتح صناديق الاقتراع ومراجعة أوراق التصويت ورقةً تلو الأخرى بحضور رئيس وأعضاء لجنة الفرز والحاضرين الموقّعين أدناه، وقد أسفرت أعمال الفرز والحصر العددي عن النتائج التالية:
+      </p>
+
+      ${_}
+
+      <div class="summary-grid" style="${n.turnoutPct===null?`grid-template-columns: repeat(4, 1fr);`:``}">
+        <div class="summary-box"><span>إجمالي الأوراق المفروزة</span><strong>${n.totalBallots}</strong></div>
+        <div class="summary-box valid"><span>الأصوات الصحيحة</span><strong>${n.validBallots}</strong></div>
+        <div class="summary-box blank"><span>الأوراق الفارغة</span><strong>${n.blankBallots}</strong></div>
+        <div class="summary-box invalid"><span>الأصوات الباطلة</span><strong>${n.invalidBallots}</strong></div>
+        ${n.turnoutPct===null?``:`<div class="summary-box"><span>نسبة الحضور</span><strong>${n.turnoutPct}%</strong></div>`}
+      </div>
+
+      <h3>أولاً: بيان نتائج فرز أصوات المرشحين</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:7%;">الترتيب</th>
+            <th style="width:32%;">اسم المرشح</th>
+            <th style="width:15%;">الرمز / الرقم</th>
+            <th style="width:11%;">أصوات صحيحة</th>
+            <th style="width:11%;">أصوات غير صحيحة</th>
+            <th style="width:10%;">النسبة</th>
+            <th style="width:14%;">النتيجة</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${c}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="3" style="text-align:right;">إجمالي الأصوات الممنوحة للمرشحين</td>
+            <td>${a}</td>
+            <td style="color:#9f1239;">${o}</td>
+            <td>100%</td>
+            <td>—</td>
+          </tr>
+        </tfoot>
+      </table>
+
+      ${l}
+      ${p}
+      ${h}
+      ${g}
+
+      <div class="decision-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-bottom:1px solid #cbd5e1;padding-bottom:5px;margin-bottom:4px;">
+          <strong style="color:#102a43;">قرار وملاحظات لجنة الفرز:</strong>
+          ${i.approvalStr?`<span style="font-size:11.5px;color:#334155;font-weight:700;">تاريخ وساعة الاعتماد والإعلان: <strong style="color:#102a43;">${e(i.approvalStr)}</strong></span>`:``}
+        </div>
+        ${b}
+      </div>
+
+      ${u}
+      ${d}
+
+      <h3>الاعتماد النهائي والأختام الرسمية</h3>
+      <div class="endorsement-grid">
+        <div class="endorsement-card">
+          <div class="card-title">اعتماد رئيس لجنة الفرز</div>
+          <div class="endorsement-field">يُعتمد، الصفة: ............................</div>
+          <div class="endorsement-field">الاسم: ....................................</div>
+          <div class="endorsement-field">التوقيع: ..................................</div>
+          <div class="endorsement-field">التاريخ: ........ / ........ / ........</div>
+        </div>
+
+        <div class="endorsement-card">
+          <div class="card-title">اعتماد اللجنة العليا / الجهة المشرفة</div>
+          <div class="endorsement-field">يُعتمد، الصفة: ............................</div>
+          <div class="endorsement-field">الاسم: ....................................</div>
+          <div class="endorsement-field">التوقيع: ..................................</div>
+          <div class="endorsement-field">التاريخ: ........ / ........ / ........</div>
+        </div>
+
+        <div class="stamp-card">
+          <div style="font-weight:900;font-size:11.5px;color:#102a43;">الختم الرسمي</div>
+          <div class="stamp-circle">مكان الختم<br/>الرسمي</div>
+          <div style="font-size:10px;color:#64748b;">خاتم اللجنة / الجهة</div>
+        </div>
+      </div>
+
+      <div class="end-of-report-bar">
+        نهاية محضر الفرز — أي محتوى أو إضافات أسفل هذا الخط لا تُعدّ جزءاً من المحضر النهائي
+      </div>
+          </td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td class="layout-cell">
+            <div class="running-footer">
+              <div class="rf-credit">
+                <div>
+                  تم تطوير تطبيق (<a href="https://fakhr.me/farz" target="_blank" rel="noopener noreferrer">فرز</a>) بواسطة
+                  <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer">محمد فؤاد فخرالدين</a>,
+                  واتاحته مجانا للمؤسسات الغير هادفة للربح وذلك دون ادنى مسئولية عليه
+                </div>
+              </div>
+              <span class="screen-page-hint">A4 — ترقيم الصفحات تلقائي عند الطباعة</span>
+            </div>
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  ${ee}
+</body>
+</html>`}async function Sr(){if(!B.tallyFinished&&!B.resultApproved){U(`يرجى الضغط على "إنهاء عملية الفرز" أولاً لتفعيل معاينة وطباعة المحضر.`,`warning`);return}let e=await xr(!1),t=document.getElementById(`printPreviewFrame`);if(document.getElementById(`printPreviewModal`).classList.remove(`hidden`),t)try{let n=t.contentWindow.document;n.open(),n.write(e),n.close()}catch{t.srcdoc=e}}function Cr(){document.getElementById(`printPreviewModal`).classList.add(`hidden`)}async function wr(){let e=document.getElementById(`printPreviewModal`),t=document.getElementById(`printPreviewFrame`);if(e&&!e.classList.contains(`hidden`)&&t&&t.contentWindow)try{t.contentWindow.focus(),t.contentWindow.print();return}catch{}let n=await xr(!1);try{let e=document.getElementById(`hiddenPrintFrame`),t=e.contentWindow.document;t.open(),t.write(n),t.close(),setTimeout(()=>{e.contentWindow.focus(),e.contentWindow.print()},350)}catch{Tr()}}async function Tr(){let e=await xr(!0),t=new Blob([e],{type:`text/html;charset=utf-8`}),n=URL.createObjectURL(t),r=document.createElement(`a`);r.href=n,r.download=tt(`official_minutes_html`,`html`),document.body.appendChild(r),r.click(),document.body.removeChild(r),setTimeout(()=>URL.revokeObjectURL(n),1e3),U(`تم تحميل ملف محضر الفرز؛ افتحه في المتصفح للطباعة أو الحفظ كـ PDF.`,`success`)}function Er(){let e=Hn(),t=B.settings,n=Yn(),r=[`محضر فرز أصوات: ${t.title||`الانتخابات`}`,`تاريخ الانتخابات: ${n.electionDateStr}`,...n.votingHoursStr?[`مواعيد التصويت: ${n.votingHoursStr}`]:[],`بدء الفرز: ${n.startStr} | نهاية الفرز: ${n.endStr}`,`----------------------------------------`,`إجمالي الأوراق المفروزة: ${e.totalBallots}`,`الأصوات الصحيحة: ${e.validBallots}`,`الأوراق الفارغة: ${e.blankBallots}`,`الأصوات الباطلة: ${e.invalidBallots}`,`----------------------------------------`,`نتائج المرشحين:`];e.ranked.forEach((e,t)=>{let n=(e.invalidVotes||0)>0?` | غير صحيح: ${e.invalidVotes}`:``;r.push(`${t+1}. ${e.name}${e.symbol?` (`+e.symbol+`)`:``}: ${e.votes} صوت صحيح (${e.pctValid}%)${n} - [${Jn(e.finalStatus)}]`)}),t.committeeDecision&&t.committeeDecision.trim()&&(r.push(`----------------------------------------`),r.push(`قرار اللجنة: ${t.committeeDecision.trim()}`)),r.push(`----------------------------------------`),r.push(`تم تطوير تطبيق (فرز) (https://fakhr.me/farz) بواسطة محمد فؤاد فخرالدين (https://fakhr.me), واتاحته مجانا للمؤسسات الغير هادفة للربح وذلك دون ادنى مسئولية عليه`);let i=r.join(`
+`),a=document.createElement(`textarea`);a.value=i,a.style.position=`fixed`,a.style.opacity=`0`,document.body.appendChild(a),a.select();try{document.execCommand(`copy`),U(`تم نسخ نص المحضر إلى الحافظة بنجاح`,`success`)}catch{U(`تعذر النسخ التلقائي، يمكنك تحديد النص يدوياً.`,`warning`)}document.body.removeChild(a)}async function Dr(){let e=Hn(),t=B.settings,n=Yn(),r=B.approvedReportSha256||await cr(),i=Array.isArray(B.events)?B.events.length:0,a=await ve({chainHead:i>0?B.events[i-1].hash:`0`.repeat(64),eventCount:i}),o=e.ranked.reduce((e,t)=>e+t.votes,0),s=e.ranked.reduce((e,t)=>e+(t.invalidVotes||0),0),c=e.totalBallots>0?(e.validBallots/e.totalBallots*100).toFixed(1)+`%`:`0%`,l=e.totalBallots>0?(e.blankBallots/e.totalBallots*100).toFixed(1)+`%`:`0%`,u=e.totalBallots>0?(e.invalidBallots/e.totalBallots*100).toFixed(1)+`%`:`0%`,d=[[`بيانات وضوابط محضر الفرز`,`القيمة`],[`اسم الانتخابات / اللجنة`,t.title||`الانتخابات`],[`تاريخ الانتخابات`,n.electionDateStr],...n.votingHoursStr?[[`مواعيد فتح وإغلاق اللجان للتصويت`,n.votingHoursStr]]:[],[`موعد بدء الفرز`,n.startStr],[`موعد نهاية الفرز`,n.endStr],[`حالة الفرز والاعتماد`,B.resultApproved?`معتمد نهائياً`:B.tallyFinished?`نتيجة أولية (تم إنهاء الفرز قبل الاعتماد)`:`جاري الفرز`],[`قرار لجنة الفرز`,t.committeeDecisionType||`اعتماد النتيجة وإعلانها`],[`عدد المرشحين`,B.candidates.length],[`عدد المقاعد / الفائزين المطلوبين`,t.winnersCount||1],[`نظام صناديق الاقتراع`,t.boxMode===`multiple`?`صناديق متعددة (${B.boxes.length})`:`صندوق واحد`]];n.approvalStr&&d.splice(6,0,[`تاريخ وساعة الاعتماد والإعلان`,n.approvalStr]);let f=Sn();if(f&&d.push([`ضابط الاختيارات بالورقة`,f]),e.quorumEnabled&&e.quorumMin>0&&d.push([`الحد الأدنى للنصاب القانوني`,`${e.quorumMin} (${e.quorumMet?`مكتمل`:`غير مكتمل`})`]),t.minVotesType&&t.minVotesType!==`none`&&e.requiredMinVotes>0){let n=`${e.requiredMinVotes} صوت`;t.minVotesType===`fixed`?n+=` (رقم ثابت)`:t.minVotesType===`pct_valid`?n+=` (${t.minVotesValue||0}% من الأصوات الصحيحة)`:t.minVotesType===`pct_attendees`?n+=` (${t.minVotesValue||0}% من إجمالي الحضور)`:t.minVotesType===`pct_eligible`&&(n+=` (${t.minVotesValue||0}% ممن لهم حق التصويت)`),d.push([`عدد الأصوات اللازمة للفوز`,n])}if(e.eligible>0&&d.push([`إجمالي من لهم حق التصويت`,e.eligible]),e.turnoutPct!==null&&d.push([`نسبة الحضور (المشاركة)`,`${e.turnoutPct}% (${e.totalBallots} من ${e.eligible})`]),d.push([`بصمة المحضر (SHA-256)`,`${r} (${B.resultApproved?`محفوظة عند الاعتماد`:`أولية`})`],[`رمز إغلاق السجل (Checksum)`,a.checksum],[`عدد الأحداث في السجل`,a.eventCount],[`رأس سلسلة الأحداث (chainHead)`,a.chainHead],[`معرّف الجهاز (deviceId)`,P]),d.push([],[`ملخص الأصوات`,`العدد`,`النسبة من الإجمالي`],[`إجمالي الأوراق المفروزة`,e.totalBallots,`100%`],[`الأصوات الصحيحة`,e.validBallots,c],[`الأوراق الفارغة`,e.blankBallots,l],[`الأصوات الباطلة`,e.invalidBallots,u],[],[`الترتيب`,`اسم المرشح`,`الرمز / الرقم`,`الأصوات الصحيحة`,`الأصوات غير الصحيحة`,`النسبة من الصحيحة`,`النتيجة`]),e.ranked.forEach((e,t)=>{d.push([t+1,e.name,e.symbol||`-`,e.votes,e.invalidVotes||0,`${e.pctValid}%`,Jn(e.finalStatus)])}),d.push([``,`إجمالي الأصوات الممنوحة للمرشحين`,``,o,s,`100%`,``]),t.boxMode===`multiple`&&B.boxes.length>1){let t=dr();d.push([]),d.push([`تفصيل صناديق الاقتراع`,`السعة التقديرية`,`إجمالي الأوراق`,`صحيح`,`فارغ`,`باطل`]),B.boxes.forEach(e=>{let n=t[e.id];d.push([e.name,Number(e.capacity)>0?Number(e.capacity):`-`,n.totalBallots,n.validBallots,n.blankBallots,n.invalidBallots])}),e.ranked.length>0&&B.boxes.forEach(e=>{let n=t[e.id];d.push([]),d.push([`نتائج وترتيب المرشحين في الصندوق`,e.name,`إجمالي الأوراق: ${n.totalBallots}`,`صحيح: ${n.validBallots}`,`فارغ: ${n.blankBallots}`,`باطل: ${n.invalidBallots}`]),d.push([`الترتيب في الصندوق`,`اسم المرشح`,`الرمز / الرقم`,`أصوات صحيحة`,`أصوات غير صحيحة`,`النسبة (من الصحيحة)`]),n.ranked.forEach((e,t)=>{d.push([t+1,e.name,e.symbol||`-`,e.votes,e.invalidVotes,`${e.pctValid}%`])}),d.push([``,`إجمالي الأصوات الممنوحة للمرشحين في الصندوق`,``,n.totalValidVotes,n.totalInvalidVotes,``])})}let p=yr();p.length>0&&(d.push([]),d.push([`مطابقة العدد الورقي الفعلي للصناديق`]),d.push([`الصندوق`,`العدد الإلكتروني`,`العدد الورقي الفعلي`,`الفرق`,`الحالة`,`مبرر التجاوز`]),p.forEach(e=>{d.push([e.boxName,e.recordedCount,e.physicalCount===null?`غير مُدخل`:e.physicalCount,e.diff===null?`-`:e.diff,e.statusLabel,e.overrideReason||`-`])}));let m=br();if(m.length>0&&(d.push([]),d.push([`تعديلات حالة المرشحين اليدوية (STATUS_OVERRIDE)`]),d.push([`م`,`المرشح`,`الحالة السابقة`,`الحالة الجديدة`,`السبب الموثق`,`التوقيت (ISO)`]),m.forEach((e,t)=>{d.push([t+1,e.candidateName,e.prevStatus,e.newStatus,e.reason,e.ts])})),d.push([]),d.push([`أعضاء اللجنة الانتخابية (لجنة الفرز)`]),d.push([`م`,`الاسم`,`الصفة في اللجنة`]),B.committeeMembers.length>0?B.committeeMembers.forEach((e,t)=>d.push([t+1,e.name,e.role])):d.push([`-`,`لم يتم تسجيل أعضاء لجنة الفرز`,`-`]),d.push([]),d.push([`المراقبون والحضور أثناء الفرز (مراقبون / ممثلو مرشحين / مرشحون)`]),d.push([`م`,`الاسم`,`الصفة`,`البيان / التوكيل`]),B.observers.length>0?B.observers.forEach((e,t)=>d.push([t+1,e.name,e.role,e.note||`-`])):d.push([`-`,`لم يتم تسجيل حضور مراقبين أو ممثلين`,`-`,`-`]),d.push([]),d.push([`قرار لجنة الفرز`,t.committeeDecisionType||`اعتماد النتيجة وإعلانها`]),d.push([`ملاحظات لجنة الفرز`,t.committeeDecision&&t.committeeDecision.trim()?t.committeeDecision.trim():`لا توجد ملاحظات او قرارات اضافية`]),Array.isArray(B.pauseLogs)&&B.pauseLogs.length>0&&(d.push([]),d.push([`سجل إيقاف واستئناف عملية الفرز`]),d.push([`م`,`سبب الإيقاف`,`تاريخ ووقت الإيقاف`,`تاريخ ووقت الاستئناف`,`الحالة`]),B.pauseLogs.forEach((e,t)=>{let n=[e.pausedDate,e.pausedAt].filter(Boolean).join(` `)||`-`,r=[e.resumedDate,e.resumedAt].filter(Boolean).join(` `)||`-`,i=e.resumedIso?`تم الاستئناف`:`متوقف حالياً`;d.push([t+1,e.reason||`-`,n,r,i])})),Array.isArray(B.workflowLogs)&&B.workflowLogs.length>0&&(d.push([]),d.push([`سجل مراحل إنهاء وإعادة فتح واعتماد الفرز`]),d.push([`م`,`الإجراء`,`السبب / البيان`,`التاريخ`,`الوقت`,`الطابع الزمني (ISO)`]),B.workflowLogs.forEach((e,t)=>{d.push([t+1,e.label||e.action||`-`,e.reason||`-`,e.date||`-`,e.time||`-`,e.iso||`-`])})),B.ballots.length>0){let e=new Map(B.boxes.map(e=>[e.id,e.name])),n=new Map(B.candidates.map(e=>[e.id,e.name+(e.symbol?` (${e.symbol})`:``)]));d.push([]),d.push([`سجل الأوراق المفروزة التفصيلي`]),d.push([`رقم الورقة`,`الصندوق`,`النوع`,`المرشحون المختارون`,`وقت التسجيل`]),B.ballots.forEach((r,i)=>{let a=r.type===`valid`?`صوت صحيح`:r.type===`blank`?`ورقة فارغة`:`صوت باطل`,o=Array.isArray(r.candidateIds)&&r.candidateIds.length>0?r.candidateIds.map(e=>n.get(e)||e).join(` + `):`-`,s=t.boxMode===`multiple`&&r.boxId?e.get(r.boxId)||r.boxId:`صندوق 1`;d.push([i+1,s,a,o,r.timestamp||`-`])})}let h=d.reduce((e,t)=>Math.max(e,t.length),0),g=Array(h).fill(``);g.push(`تم تطوير تطبيق (فرز) (https://fakhr.me/farz) بواسطة محمد فؤاد فخرالدين (https://fakhr.me), واتاحته مجانا للمؤسسات الغير هادفة للربح وذلك دون ادنى مسئولية عليه`),d.unshift(g,[]);let _=e=>{let t=String(e??``);return`"${(/^[=+@\t\r]/.test(t)||/^-/.test(t)&&!/^-[0-9]+(\.[0-9]+)?%?$/.test(t)&&t!==`-`?`'${t}`:t).replace(/"/g,`""`)}"`},v=`﻿`+d.map(e=>e.map(_).join(`,`)).join(`\r
+`),y=new Blob([v],{type:`text/csv;charset=utf-8;`}),b=URL.createObjectURL(y),x=document.createElement(`a`);x.href=b,x.download=tt(`results_csv`,`csv`),document.body.appendChild(x),x.click(),document.body.removeChild(x),setTimeout(()=>URL.revokeObjectURL(b),1e3),U(`تم تصدير ملف الإكسل (CSV) بكافة البيانات بنجاح`,`success`)}async function Or(){let e=await C();if(!e)return Ze=!0,U(`⛔ تعذر الوصول إلى مفتاح التوقيع الرقمي (IndexedDB / WebCrypto غير متاح) — التصدير معطّل.`,`error`),null;Ze=!1;let t=(Array.isArray(B.settings?.deviceKeyRegistry)?B.settings.deviceKeyRegistry:[]).find(e=>e.deviceId===P),n=!!(t&&t.thumbprint!==e.newThumbprint);return e.rotated||n?(Qe=!0,(B.events||[]).some(t=>t.type===`KEY_ROTATED`&&t.payload&&t.payload.newThumbprint===e.newThumbprint)||(nr(`key_rotated`,`🔑 إعادة توليد مفتاح التوقيع الرقمي`,`تم فقدان المفتاح السابق (${(e.previousThumbprint||t?.thumbprint||``).slice(0,12)}...) وتوليد مفتاح جديد`),V(),await L(`KEY_ROTATED`,null,{previousThumbprint:e.previousThumbprint||t?.thumbprint||``,newThumbprint:e.newThumbprint||``,reason:`indexeddb_key_lost`})),U(`تنبيه أمني: تغيّر مفتاح التوقيع الرقمي؛ يُحظر التصدير حتى إعادة تسجيل المفتاح الجديد لدى المنسق.`,`warning`)):Qe=!1,e}async function kr(){await Je;let e=await Or();if(!e||Ze){U(`⛔ لا يمكن التصدير بدون مفتاح توقيع رقمي صالح (IndexedDB / WebCrypto مطلوب).`,`error`);return}if(Qe){U(`⛔ تم تدوير مفتاح الجهاز؛ صدّر ملف تعريف الجهاز الجديد وأعد تسجيله لدى المنسق أولاً.`,`error`);return}let t=await ye({state:B,deviceId:P,appVersion:et(),keyPair:e});if(!t.signature||t.signature.status!==`signed`){U(`⛔ تعذر توقيع الحزمة رقمياً؛ تم إلغاء التصدير.`,`error`);return}let n=JSON.stringify(t,null,2),r=new Blob([n],{type:`application/json;charset=utf-8`}),i=URL.createObjectURL(r),a=document.createElement(`a`);a.href=i,a.download=tt(`full_export`,`json`,P.slice(0,8)),document.body.appendChild(a),a.click(),document.body.removeChild(a),setTimeout(()=>URL.revokeObjectURL(i),1e3),B.exportedOnce=!0,V(),U(`تم تصدير حزمة الجهاز موقّعة رقمياً (ECDSA P-256) بنجاح`,`success`)}function Ar(e,t,n=[]){B={...nt(),...e.mergedState,schemaVersion:2,deviceId:P},Array.isArray(n)&&n.length>0&&nr(`merge_receipt_warning_override`,`⚠️ متابعة الدمج بدون إيصال إغلاق لبعض الصناديق`,n.join(`، `)),I.clear(),ct(),V(),G(),e.warnings&&e.warnings.length>0?U(`تم دمج ${t} ملف بنجاح مع تنبيهات: ${e.warnings[0]}`,`warning`):U(`تم دمج ${t} ملف بنجاح والتحقق من التوقيعات وسلاسل الأحداث!`,`success`)}var $=[],jr=``,Mr=[];function Nr(){let e={},t=[];for(let n of Mr){let r=document.querySelector(`[data-receipt-checksum-box="${n.boxId}"]`),i=document.querySelector(`[data-receipt-count-box="${n.boxId}"]`),a=r?r.value.trim():``,o=i?i.value.trim():``;!a&&o===``?t.push(`${n.boxName} (${n.boxId})`):e[n.boxId]={...a?{checksum:a}:{},...o===``?{}:{eventCount:Number(o)}}}return{expectedBoxReceipts:e,missingReceiptBoxes:t}}async function Pr(){let t=document.getElementById(`mergeBoxReceiptsWrap`),n=document.getElementById(`mergeBoxReceiptsList`);if(Mr=[],!t||!n)return;if(jr!==`merge`||$.length===0){t.classList.add(`hidden`),n.innerHTML=``;return}let r=[],i=new Set;for(let e of $)if(!(!e||e.size>52428800))try{let t=Te(await e.text());if(!t.ok||!t.value||typeof t.value!=`object`)continue;let n=t.value,a=Array.isArray(n.boxes)?n.boxes:[],o=Array.isArray(n.boxIds)?n.boxIds:a.map(e=>e.id).filter(Boolean);for(let e of o){if(!e||i.has(e))continue;i.add(e);let t=a.find(t=>t&&t.id===e);r.push({boxId:String(e),boxName:t&&t.name?String(t.name):String(e)})}}catch{}Mr=r,r.length===0?(t.classList.add(`hidden`),n.innerHTML=``):(n.innerHTML=r.map(t=>`
+        <div class="p-2.5 rounded-lg bg-white border border-slate-200 space-y-1.5">
+          <div class="text-xs font-extrabold text-slate-800">${e(t.boxName)} <span class="text-[11px] font-mono text-slate-500">(${e(t.boxId)})</span></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input type="text" data-receipt-checksum-box="${e(t.boxId)}" placeholder="رمز التحقق (مثال: A1B2C3D4)" aria-label="رمز تحقق إغلاق ${e(t.boxName)}" class="w-full text-xs font-mono" dir="ltr">
+            <input type="number" min="0" data-receipt-count-box="${e(t.boxId)}" placeholder="عدد الأحداث (اختياري)" aria-label="عدد أحداث إغلاق ${e(t.boxName)}" class="w-full text-xs font-mono" dir="ltr">
+          </div>
+        </div>
+      `).join(``),t.classList.remove(`hidden`))}function Fr(){let e=document.getElementById(`dataSelectedFilesInfo`);e&&($.length===0?(e.classList.add(`hidden`),e.textContent=``):(e.classList.remove(`hidden`),e.textContent=`الملفات المختارة (${$.length}): ${$.map(e=>e.name).join(`، `)}`),Pr())}function Ir(e){jr=e,$=[];let t=document.getElementById(`dataActionModal`),n=document.getElementById(`dataActionModalTitle`),r=document.getElementById(`dataActionModalDesc`),i=document.getElementById(`dataActionMetaInfo`),a=document.getElementById(`dataDropzoneWrap`),o=document.getElementById(`dataDropzoneInput`),s=document.getElementById(`dataDropzoneTitle`),c=document.getElementById(`dataDropzoneHint`),l=document.getElementById(`dataActionPrimaryBtn`);if(t&&n&&r&&l){if(o&&(o.value=``),Fr(),e===`export`){if(n.textContent=`📤 تصدير بيانات الجهاز (JSON)`,Ze?(r.textContent=`⛔ التصدير معطّل: IndexedDB أو WebCrypto غير متاح لتوقيع الحزمة رقمياً. لا يُسمح بتصدير بيانات غير موقّعة بصمت.`,l.disabled=!0,l.className=`px-5 py-2 rounded-xl bg-slate-300 text-slate-600 text-xs sm:text-sm font-extrabold cursor-not-allowed`):Qe?(r.textContent=`⛔ التصدير متوقف: تغيّر مفتاح التوقيع الرقمي لهذا الجهاز. الخطوات المطلوبة: (1) انتقل إلى الإعداد ← الصناديق ← تصدير ملف تعريف هذا الجهاز الجديد، (2) سجّله لدى المنسق، ثم أعد التصدير.`,l.disabled=!0,l.className=`px-5 py-2 rounded-xl bg-slate-300 text-slate-600 text-xs sm:text-sm font-extrabold cursor-not-allowed`):(r.textContent=`يُصدر هذا الخيار ملف JSON يحتوي على الصناديق والأوراق وسجل الأحداث المتسلسل (SHA-256)، ويُوقَّع رقمياً بمفتاح الجهاز (ECDSA P-256) لنقله عبر USB أو الشبكة المحلية إلى جهاز المنسق.`,l.disabled=!1,l.className=`px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-extrabold`),i){i.classList.remove(`hidden`);let e=(B.events||[]).length,t=e>0?B.events[e-1].hash:`0`.repeat(64);i.textContent=`معرّف الجهاز: ${P.slice(0,8)}... | الصناديق: ${(B.boxes||[]).length} | الأوراق: ${(B.ballots||[]).length} | الأحداث: ${e} | سلسلة: ${t.slice(0,12)}...`,ve({chainHead:t,eventCount:e}).then(e=>{jr===`export`&&i&&(i.textContent=`معرّف الجهاز: ${P.slice(0,8)}... | الصناديق: ${(B.boxes||[]).length} | الأوراق: ${(B.ballots||[]).length} | الأحداث: ${e.eventCount} | رمز الإغلاق: ${e.checksum} (${e.chainHead.slice(0,12)}...)`)})}a&&a.classList.add(`hidden`),l.textContent=`📤 تنزيل ملف التصدير`,l.onclick=async()=>{Ze||Qe||(Lr(),await kr())}}else e===`merge`?(n.textContent=`🔀 دمج ملفات الأجهزة (جهاز المنسق)`,r.textContent=`ارفع ملفات التصدير (JSON) القادمة من عدة أجهزة عدّ؛ يتحقق التطبيق من تطابق الإعدادات وسلامة التوقيعات الرقمية وسلاسل الأحداث، ويرفض أي تعارض في أرقام الصناديق قبل حساب النتيجة المجمّعة.`,i&&i.classList.add(`hidden`),a&&a.classList.remove(`hidden`),o&&(o.multiple=!0),s&&(s.textContent=`اسحب ملفات الأجهزة (JSON) وأفلتها هنا، أو اضغط لاختيار عدة ملفات`),c&&(c.textContent=`يمكنك اختيار ملف واحد أو عدة ملفات معاً من أجهزة مختلفة`),l.textContent=`🔀 بدء الدمج والتحقق`,l.disabled=!1,l.className=`px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold`,l.onclick=async()=>{if($.length===0){U(`يرجى اختيار أو إفلات ملف JSON واحد على الأقل للدمج.`,`warning`);return}let e=[...$],{expectedBoxReceipts:t,missingReceiptBoxes:n}=Nr();Lr(),n.length>0?Vr(`⚠️ تنبيه: لم يُدخل إيصال إغلاق لبعض الصناديق`,`لم يتم إدخال إيصال إغلاق الصندوق المطبوع للصناديق التالية:\n• ${n.join(`
+• `)}\n\nهل تريد المتابعة في الدمج بدون التحقق من إيصالات هذه الصناديق؟ (سيتم تسجيل هذا الاختيار في سجل المراحل).`,async()=>{await zr(e,t,n)}):await zr(e,t,[])}):e===`restore`&&(n.textContent=`📥 استعادة نسخة احتياطية (إعادة ضبط)`,r.textContent=`يستعيد هذا الخيار نسخة احتياطية كاملة (JSON) من هذا الإصدار أو من الإصدار السابق (v3). تنبيه: ستُستبدل البيانات الحالية على هذا الجهاز بعد خطوة التأكيد.`,i&&i.classList.add(`hidden`),a&&a.classList.remove(`hidden`),o&&(o.multiple=!1),s&&(s.textContent=`اسحب ملف النسخة الاحتياطية (JSON) وأفلته هنا، أو اضغط للاختيار`),c&&(c.textContent=`يتم التحقق من صحة جميع الحقول قبل استبدال البيانات`),l.textContent=`📥 استعادة النسخة`,l.disabled=!1,l.className=`px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold`,l.onclick=()=>{if($.length===0){U(`يرجى اختيار أو إفلات ملف النسخة الاحتياطية (JSON).`,`warning`);return}let e=$[0];Lr(),Br(e)});t.classList.remove(`hidden`)}}function Lr(){let e=document.getElementById(`dataActionModal`);e&&e.classList.add(`hidden`),$=[],jr=``}function Rr(){let e=document.getElementById(`dataDropzone`),t=document.getElementById(`dataDropzoneInput`);e&&t&&(t.addEventListener(`change`,e=>{$=Array.from(e.target&&e.target.files||[]),Fr()}),e.addEventListener(`dragover`,t=>{t.preventDefault(),e.classList.add(`border-civic-600`,`bg-civic-100`)}),e.addEventListener(`dragleave`,()=>{e.classList.remove(`border-civic-600`,`bg-civic-100`)}),e.addEventListener(`drop`,t=>{t.preventDefault(),e.classList.remove(`border-civic-600`,`bg-civic-100`);let n=Array.from(t.dataTransfer&&t.dataTransfer.files||[]);n.length!==0&&($=jr===`restore`?[n[0]]:n,Fr())}))}async function zr(e,t=null,n=[]){let r=e&&e.target,i=r?Array.from(e.target.files||[]):Array.from(e||[]);if(i.length!==0){try{for(let t of i)if(t.size>52428800){U(`الملف "${t.name}" يتجاوز الحد الأقصى المسموح به (50 ميجابايت).`,`error`),r&&(e.target.value=``);return}let a=[];for(let t of i){let n=Te(await t.text());if(!n.ok){U(`${t.name}: ${n.error}`,`error`),r&&(e.target.value=``);return}a.push(n.value)}let o={deviceKeyRegistry:Array.isArray(B.settings?.deviceKeyRegistry)?B.settings.deviceKeyRegistry:[],...t&&Object.keys(t).length>0?{expectedBoxReceipts:t}:{}},s=await ke(a,o);if(!s.ok&&s.needsConfirmation){Vr(`تحذير: استبدال تصدير أقدم لنفس الجهاز`,s.errors.join(`
+`),async()=>{let e=await ke(a,{allowSameDeviceReplace:!0,...o});e.ok?Ar(e,i.length,n):U(e.errors[0]||`فشل دمج الملفات.`,`error`)}),r&&(e.target.value=``);return}if(!s.ok){U(s.errors[0]||`فشل دمج الملفات؛ راجع التفاصيل.`,`error`),Vr(`فشل دمج ملفات الأجهزة`,s.errors.join(`
+`),()=>{}),r&&(e.target.value=``);return}Ar(s,i.length,n)}catch{U(`تعذر قراءة أحد ملفات JSON المختارة للدمج.`,`error`)}r&&(e.target.value=``)}}function Br(e){let t=e&&e.target,n=t?e.target.files&&e.target.files[0]:e;if(!n)return;if(n.size>52428800){U(`حجم الملف يتجاوز الحد الأقصى المسموح به (50 ميجابايت).`,`error`),t&&(e.target.value=``);return}let r=new FileReader;r.onload=async n=>{try{let r=Te(n.target.result);if(!r.ok){U(r.error||`ملف JSON غير صالح.`,`error`),t&&(e.target.value=``);return}let i=r.value,a=Oe(i);if(!a.valid){U(a.errors[0]||`ملف JSON غير صالح.`,`error`),t&&(e.target.value=``);return}let o=a.format===`legacy`&&i.data&&typeof i.data==`object`?i.data:i;if(Array.isArray(o.events)&&o.events.length>0){let n=await ie(o.events);if(!n.valid){U(`فشل استعادة النسخة: سلسلة الأحداث تالفة أو تم التلاعب بها (${n.error}).`,`error`),t&&(e.target.value=``);return}if(i.chainHead&&n.chainHead!==i.chainHead){U(`فشل استعادة النسخة: رأس سلسلة الأحداث (chainHead) لا يطابق نهاية السجل.`,`error`),t&&(e.target.value=``);return}}Vr(`تأكيد استعادة نسخة كاملة (إعادة ضبط)`,`تنبيه: استعادة النسخة ستستبدل كافة البيانات الحالية على هذا الجهاز. إذا كنت تريد دمج صناديق عدة أجهزة، استخدم زر «دمج ملفات الأجهزة». هل تريد المتابعة؟`,()=>{let e=nt(),t=Array.isArray(o.boxes)&&o.boxes.length?o.boxes:e.boxes;B={...e,...o,schemaVersion:2,deviceId:P,settings:{...e.settings,...o.settings||{}},boxes:t,activeBoxId:o.activeBoxId&&t.some(e=>e.id===o.activeBoxId)?o.activeBoxId:t[0].id,candidates:Array.isArray(o.candidates)?o.candidates:[],committeeMembers:Array.isArray(o.committeeMembers)?o.committeeMembers:[],observers:Array.isArray(o.observers)?o.observers:[],ballots:Array.isArray(o.ballots)?o.ballots:[],statusOverrides:o.statusOverrides&&typeof o.statusOverrides==`object`?o.statusOverrides:{},tallyPaused:!!o.tallyPaused,pauseLogs:Array.isArray(o.pauseLogs)?o.pauseLogs:[],tallyFinished:!!(o.tallyFinished||o.resultApproved),tallyFinishedIso:o.tallyFinishedIso||``,resultApproved:!!o.resultApproved,approvedIso:o.approvedIso||``,approvedReportSha256:o.approvedReportSha256||``,workflowLogs:Array.isArray(o.workflowLogs)?o.workflowLogs:[],reconciliation:o.reconciliation&&typeof o.reconciliation==`object`?o.reconciliation:{},events:Array.isArray(o.events)?o.events:[],mergedFromSources:Array.isArray(o.mergedFromSources)?o.mergedFromSources:null},I.clear(),ct(),V(),G(),U(`تمت استعادة النسخة بنجاح`,`success`)})}catch{U(`تعذر قراءة الملف؛ تأكد أنه ملف JSON صحيح تم تصديره من تطبيق فرز.`,`error`)}t&&(e.target.value=``)},r.readAsText(n)}function Vr(e,t,n){document.getElementById(`confirmModalTitle`).textContent=e,document.getElementById(`confirmModalMessage`).textContent=t,qe=n,document.getElementById(`confirmModal`).classList.remove(`hidden`)}function Hr(){document.getElementById(`confirmModal`).classList.add(`hidden`),qe=null}document.getElementById(`confirmModalActionBtn`).addEventListener(`click`,()=>{typeof qe==`function`&&qe(),Hr()});function Ur(){Vr(`تأكيد أول: مسح كافة النتائج والبدء من جديد`,`سيتم مسح جميع النتائج والمرشحين والأصوات وكافة البيانات المخزنة محلياً على جهازك والبدء من جديد. هل تريد المتابعة للخطوة الثانية؟`,()=>{Wr()})}function Wr(){let e=document.getElementById(`resetConfirmWordInput`);e&&(e.value=``,e.dataset.enterBound||(e.dataset.enterBound=`1`,e.addEventListener(`keydown`,e=>{e.key===`Enter`&&(e.preventDefault(),Jr())}))),qr();let t=document.getElementById(`resetWordConfirmModal`);t&&t.classList.remove(`hidden`),setTimeout(()=>{e&&e.focus()},60)}function Gr(){let e=document.getElementById(`resetWordConfirmModal`);e&&e.classList.add(`hidden`)}function Kr(e){let t=String(e||``).trim();return t===`تأكيد`||t===`تاكيد`}function qr(){let e=document.getElementById(`resetConfirmWordInput`),t=document.getElementById(`resetConfirmWordBtn`),n=e?Kr(e.value):!1;return t&&(t.disabled=!n,t.style.opacity=n?``:`0.45`,t.style.cursor=n?`pointer`:`not-allowed`),n}function Jr(){if(!qr()){U(`يرجى كتابة كلمة (تأكيد) بشكل صحيح لإتمام المسح.`,`warning`);let e=document.getElementById(`resetConfirmWordInput`);e&&e.focus();return}Gr();try{localStorage.removeItem(He)}catch{}typeof indexedDB<`u`&&(Be().catch(()=>{}),w().catch(()=>{})),Xe=!1,Qe=!1;let e=document.getElementById(`storageBlockedBanner`);e&&e.classList.add(`hidden`),I.clear(),B=nt(),ct(),V(),G(),window.scrollTo({top:0,behavior:`smooth`}),U(`تم مسح كافة البيانات المخزنة محلياً والبدء من جديد`,`info`)}function Yr(){let e=document.getElementById(`helpGuideModal`);e&&e.classList.remove(`hidden`)}function Xr(){let e=document.getElementById(`helpGuideModal`);e&&e.classList.add(`hidden`)}function Zr(){let e=document.getElementById(`aboutFarzModal`);e&&e.classList.remove(`hidden`)}function Qr(){let e=document.getElementById(`aboutFarzModal`);e&&e.classList.add(`hidden`)}function $r(){let e=document.getElementById(`licenseModal`);e&&e.classList.remove(`hidden`)}function ei(){let e=document.getElementById(`licenseModal`);e&&e.classList.add(`hidden`)}function ti(){for(let e of[`bulkModal`,`editCandidateModal`,`printPreviewModal`,`dataActionModal`,`confirmModal`,`pauseTallyModal`,`reopenTallyModal`,`resetWordConfirmModal`,`helpGuideModal`,`aboutFarzModal`,`licenseModal`,`installPwaModal`,`zipPackageModal`]){let t=document.getElementById(e);if(t&&!t.classList.contains(`hidden`))return t}return null}function ni(){return ti()!==null}document.addEventListener(`keydown`,e=>{if(e.key===`Tab`){let t=ti();if(t){let n=Array.from(t.querySelectorAll(`button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])`)).filter(e=>e.offsetParent!==null);if(n.length>0){let t=n[0],r=n[n.length-1];e.shiftKey&&document.activeElement===t?(e.preventDefault(),r.focus()):!e.shiftKey&&document.activeElement===r&&(e.preventDefault(),t.focus())}return}}if(e.key===`Escape`){qt(),Zt(),Cr(),Lr(),Hr(),Pn(),ar(),Gr(),Xr(),Qr(),ei(),ui(),_i();return}if(e.repeat||ni()||B.stage!==`tally`)return;let t=e.target&&e.target.tagName?e.target.tagName.toUpperCase():``;if(t!==`INPUT`&&t!==`TEXTAREA`&&t!==`SELECT`){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()===`z`)e.preventDefault(),Ln();else if((e.ctrlKey||e.metaKey)&&e.key===`Enter`)e.preventDefault(),Vr(`الانتقال إلى شاشة النتيجة`,`هل تريد إنهاء الفرز المباشر والانتقال إلى شاشة النتيجة؟`,()=>Vn());else if(!(e.ctrlKey||e.metaKey||e.altKey)&&!(B.tallyPaused||B.tallyFinished||B.resultApproved)){if(e.key===`0`||e.key===`٠`||e.code===`Digit0`||e.code===`Numpad0`)e.preventDefault(),An();else if(e.key>=`1`&&e.key<=`9`){if(B.candidates.length<=9){let t=parseInt(e.key,10)-1;B.candidates[t]&&(e.preventDefault(),bn(B.candidates[t].id))}}else e.key===`Enter`?(e.preventDefault(),kn()):(e.key.toLowerCase()===`x`||e.key===`ء`||e.code===`KeyX`)&&(e.preventDefault(),jn())}}});function ri(e){return new Promise(t=>{try{let n=document.createElement(`canvas`);n.width=e,n.height=e;let r=n.getContext(`2d`);r.fillStyle=`#102a43`,r.fillRect(0,0,e,e),r.fillStyle=`#10b981`,r.font=`bold ${Math.round(e*.42)}px Cairo, sans-serif`,r.textAlign=`center`,r.textBaseline=`middle`,r.fillText(`فرز`,e/2,e/2),n.toBlob(e=>t(e),`image/png`)}catch{t(null)}})}async function ii(){try{if((window.location.protocol===`http:`||window.location.protocol===`https:`)&&window.location.href!==`about:srcdoc`){let e=document.getElementById(`pwaManifestLink`);e&&e.getAttribute(`href`)!==`./manifest.json`&&e.setAttribute(`href`,`./manifest.json`),`serviceWorker`in navigator&&navigator.serviceWorker.register(`./sw.js`,{scope:`./`}).catch(e=>{console.warn(`تعذر تسجيل Service Worker:`,e)});return}let e=document.getElementById(`appleTouchIconLink`),t=document.getElementById(`faviconLink`);e&&(e.href=Ge),t&&(t.href=Ge);let n=await new Promise(e=>{let t=new Image;t.onload=()=>e(!0),t.onerror=()=>e(!1),t.src=Ge}),r=[];if(n)r=[{src:Ge,sizes:`192x192`,type:`image/jpeg`,purpose:`any`},{src:Ge,sizes:`512x512`,type:`image/jpeg`,purpose:`any maskable`}];else{let[e,t]=await Promise.all([ri(192),ri(512)]);e&&r.push({src:URL.createObjectURL(e),sizes:`192x192`,type:`image/png`,purpose:`any`}),t&&r.push({src:URL.createObjectURL(t),sizes:`512x512`,type:`image/png`,purpose:`any maskable`})}let i={name:`فرز | تطبيق فرز أصوات الانتخابات الإلكتروني`,short_name:`فرز`,description:`تطبيق الفرز الإلكتروني للأصوات الورقية في الانتخابات واللجان - يعمل بدون إنترنت`,start_url:window.location.href,display:`standalone`,orientation:`any`,dir:`rtl`,lang:`ar`,background_color:`#f8fafc`,theme_color:`#102a43`,icons:r},a=`data:application/manifest+json;charset=utf-8,`+encodeURIComponent(JSON.stringify(i)),o=document.getElementById(`pwaManifestLink`);o&&o.setAttribute(`href`,a)}catch(e){console.warn(`تعذر إعداد ملف تعريف PWA الديناميكي:`,e)}}function ai(){return window.matchMedia(`(display-mode: standalone)`).matches||window.navigator.standalone===!0}function oi(){let e=navigator.userAgent||``,t=`desktop`;/iPad|iPhone|iPod/.test(e)||navigator.platform===`MacIntel`&&navigator.maxTouchPoints>1?t=`ios`:/Android/i.test(e)&&(t=`android`);let n={android:document.getElementById(`pwaGuideAndroid`),ios:document.getElementById(`pwaGuideIos`),desktop:document.getElementById(`pwaGuideDesktop`)};Object.entries(n).forEach(([e,n])=>{if(!n)return;let r=n.querySelector(`.device-current-badge`);e===t?(n.classList.add(`border-emerald-500`,`bg-emerald-50`),r&&r.classList.remove(`hidden`)):(n.classList.remove(`border-emerald-500`,`bg-emerald-50`),r&&r.classList.add(`hidden`))})}function si(){let e=document.getElementById(`pwaConnectionBadge`);e&&(navigator.onLine?(e.className=`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200/80`,e.innerHTML=`<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>جاهز للعمل بدون إنترنت</span>`):(e.className=`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-50 text-amber-800 border border-amber-200`,e.innerHTML=`<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>وضع الأوفلاين (محفوظ محلياً)</span>`))}function ci(){let e=ai(),t=document.getElementById(`nativeInstallPromptBox`),n=document.getElementById(`alreadyInstalledBox`),r=document.getElementById(`installPwaBtnLabel`),i=document.getElementById(`pwaSwStatusTitle`),a=document.getElementById(`pwaSwStatusSub`),o=document.getElementById(`pwaPromoBanner`);if(n&&n.classList.toggle(`hidden`,!e),t&&t.classList.toggle(`hidden`,e||!F),r&&(r.textContent=e?`مثبّت ✓`:F?`تثبيت التطبيق الآن`:`تثبيت التطبيق`),i&&a&&(e?(i.textContent=`✓ مُثبّت ويعمل`,a.textContent=`وضع التطبيق المستقل`):(i.textContent=`جاهز للتثبيت`,a.textContent=`Standalone PWA`)),o){let t=localStorage.getItem(We)===`1`;o.classList.toggle(`hidden`,e||t)}}function li(){oi(),ci();let e=document.getElementById(`installPwaModal`);e&&e.classList.remove(`hidden`)}function ui(){let e=document.getElementById(`installPwaModal`);e&&e.classList.add(`hidden`);try{localStorage.setItem(Ue,`1`)}catch{}}function di(){let e=document.getElementById(`pwaPromoBanner`);e&&e.classList.add(`hidden`);try{localStorage.setItem(We,`1`)}catch{}}async function fi(){if(!F)li();else try{F.prompt();let e=await F.userChoice;e&&e.outcome===`accepted`&&(U(`جاري تثبيت تطبيق (فرز) على جهازك...`,`success`),ui())}catch(e){console.warn(`تعذر تشغيل مطالبة التثبيت:`,e)}finally{F=null,ci()}}function pi(){F?fi():li()}window.addEventListener(`beforeinstallprompt`,e=>{e.preventDefault(),F=e,ci()}),window.addEventListener(`appinstalled`,()=>{F=null,ci(),ui(),U(`تم تثبيت تطبيق (فرز) على جهازك بنجاح!`,`success`)}),window.addEventListener(`online`,si),window.addEventListener(`offline`,si);function mi(e){let t=new TextEncoder,n=new Uint32Array(256);for(let e=0;e<256;e++){let t=e;for(let e=0;e<8;e++)t=t&1?0xedb88320^t>>>1:t>>>1;n[e]=t>>>0}function r(e){let t=0xffffffff;for(let r=0;r<e.length;r++)t=n[(t^e[r])&255]^t>>>8;return(t^0xffffffff)>>>0}let i=new Date,a=(i.getHours()&31)<<11|(i.getMinutes()&63)<<5|Math.floor(i.getSeconds()/2)&31,o=(Math.max(1980,i.getFullYear())-1980&127)<<9|(i.getMonth()+1&15)<<5|i.getDate()&31,s=[],c=[],l=0;for(let n of e){let e=t.encode(n.name),i=t.encode(n.content),u=r(i),d=i.length,f=new Uint8Array(30+e.length),p=new DataView(f.buffer);p.setUint32(0,67324752,!0),p.setUint16(4,20,!0),p.setUint16(6,2048,!0),p.setUint16(8,0,!0),p.setUint16(10,a,!0),p.setUint16(12,o,!0),p.setUint32(14,u,!0),p.setUint32(18,d,!0),p.setUint32(22,d,!0),p.setUint16(26,e.length,!0),p.setUint16(28,0,!0),f.set(e,30),s.push(f,i);let m=new Uint8Array(46+e.length),h=new DataView(m.buffer);h.setUint32(0,33639248,!0),h.setUint16(4,20,!0),h.setUint16(6,20,!0),h.setUint16(8,2048,!0),h.setUint16(10,0,!0),h.setUint16(12,a,!0),h.setUint16(14,o,!0),h.setUint32(16,u,!0),h.setUint32(20,d,!0),h.setUint32(24,d,!0),h.setUint16(28,e.length,!0),h.setUint16(30,0,!0),h.setUint16(32,0,!0),h.setUint16(34,0,!0),h.setUint16(36,0,!0),h.setUint32(38,0,!0),h.setUint32(42,l,!0),m.set(e,46),c.push(m),l+=f.length+i.length}let u=c.reduce((e,t)=>e+t.length,0),d=new Uint8Array(22),f=new DataView(d.buffer);return f.setUint32(0,0x6054b50,!0),f.setUint16(4,0,!0),f.setUint16(6,0,!0),f.setUint16(8,e.length,!0),f.setUint16(10,e.length,!0),f.setUint32(12,u,!0),f.setUint32(16,l,!0),f.setUint16(20,0,!0),new Blob([...s,...c,d],{type:`application/zip`})}function hi(){let e=document.documentElement.cloneNode(!0);[`bulkModal`,`editModal`,`printPreviewModal`,`confirmModal`,`installPwaModal`,`zipPackageModal`].forEach(t=>{let n=e.querySelector(`#`+t);n&&n.classList.add(`hidden`)});let t=e.querySelector(`#pwaManifestLink`);t&&t.setAttribute(`href`,`./manifest.json`);let n=e.querySelector(`#toastContainer`);return n&&(n.innerHTML=``),`<!DOCTYPE html>
+`+e.outerHTML}var gi=[];function _i(){let e=document.getElementById(`zipPackageModal`);e&&e.classList.add(`hidden`)}function vi(e){let t=gi[e];if(!t)return;let n=new Blob([t.content],{type:`text/plain;charset=utf-8`}),r=URL.createObjectURL(n),i=document.createElement(`a`);i.href=r,i.download=t.shortName,document.body.appendChild(i),i.click(),document.body.removeChild(i),setTimeout(()=>URL.revokeObjectURL(r),1e3),U(`تم تنزيل ${t.shortName}`,`success`)}function yi(e){let t=gi[e];if(!t)return;let n=document.createElement(`textarea`);n.value=t.content,n.style.position=`fixed`,n.style.opacity=`0`,document.body.appendChild(n),n.select();try{document.execCommand(`copy`),U(`تم نسخ محتوى ${t.shortName} إلى الحافظة`,`success`)}catch{U(`تعذر النسخ التلقائي.`,`warning`)}document.body.removeChild(n)}function bi(e){return new Promise(t=>{let n=new FileReader;n.onloadend=()=>t(n.result||`#`),n.onerror=()=>t(`#`),n.readAsDataURL(e)})}async function xi(){let t=`const CACHE_NAME = 'farz-pwa-v3';
+const CORE_ASSETS = [
+  './',
+  './index.html',
+  './manifest.json',
+  '${Ge}'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(CORE_ASSETS))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      const networkFetch = fetch(event.request).then((response) => {
+        if (response && (response.status === 200 || response.type === 'opaque')) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return response;
+      }).catch(() => cached || caches.match('./index.html'));
+      return cached || networkFetch;
+    })
+  );
+});
+`,n=JSON.stringify({name:`فرز | تطبيق فرز أصوات الانتخابات الإلكتروني`,short_name:`فرز`,description:`تطبيق الفرز الإلكتروني للأصوات الورقية في الانتخابات واللجان - يعمل بدون إنترنت`,start_url:`./index.html`,scope:`./`,display:`standalone`,orientation:`any`,dir:`rtl`,lang:`ar`,background_color:`#f8fafc`,theme_color:`#102a43`,categories:[`utilities`,`productivity`],icons:[{src:Ge,sizes:`192x192`,type:`image/jpeg`,purpose:`any`},{src:Ge,sizes:`512x512`,type:`image/jpeg`,purpose:`any maskable`}]},null,2);try{gi=[{name:`farz-app/index.html`,shortName:`index.html`,desc:`الصفحة الرئيسية والتطبيق الكامل`,content:hi()},{name:`farz-app/manifest.json`,shortName:`manifest.json`,desc:`ملف تعريف PWA وأيقونة التطبيق`,content:n},{name:`farz-app/sw.js`,shortName:`sw.js`,desc:`ملف العمل بدون إنترنت (Service Worker)`,content:t},{name:`farz-app/README.md`,shortName:`README.md`,desc:`دليل التشغيل والرفع على الاستضافة`,content:`# تطبيق (فرز) — نظام فرز أصوات الانتخابات الإلكتروني (PWA)
+
+## محتويات الحزمة:
+1. index.html : الواجهة والمنطق البرمجي الكامل للتطبيق.
+2. manifest.json : ملف تعريف التطبيق التقدمي (PWA Manifest) والأيقونات.
+3. sw.js : ملف Service Worker لتخزين الملفات والعمل بدون إنترنت (Offline).
+
+## طريقة التشغيل والاستضافة:
+- للتشغيل المحلي المباشر: افتح ملف index.html في أي متصفح حديث.
+- للنشر كتطبيق ويب تقدمي (PWA) قابل للتثبيت على الهواتف والكمبيوتر:
+  ارفع جميع الملفات الموجودة في هذا المجلد إلى أي استضافة تدعم HTTPS (مثل GitHub Pages أو Netlify أو Vercel أو استضافة موقعك).
+
+---
+تم تطوير تطبيق (فرز) (https://fakhr.me/farz) بواسطة محمد فؤاد فخرالدين (https://fakhr.me)، وإتاحته مجاناً للمؤسسات غير الهادفة للربح وذلك دون أدنى مسؤولية عليه.
+`}];let r=mi(gi),i=URL.createObjectURL(r),a=await bi(r),o=document.getElementById(`directZipBlobLink`),s=document.getElementById(`directZipDataLink`);o&&(i?(o.href=i,o.classList.remove(`hidden`)):(o.removeAttribute(`href`),o.classList.add(`hidden`))),s&&(a?(s.href=a,s.classList.remove(`hidden`)):(s.removeAttribute(`href`),s.classList.add(`hidden`)));let c=document.getElementById(`zipFilesListContainer`);c&&(c.innerHTML=gi.map((t,n)=>`
+            <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="min-w-0">
+                <span class="text-xs sm:text-sm font-black text-civic-900" dir="ltr">${e(t.shortName)}</span>
+                <span class="block text-[11px] text-slate-500">${e(t.desc)}</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-ev="click" data-fn="downloadSinglePackageFile" data-arg="${n}"
+                  class="px-2.5 py-1.5 rounded-lg bg-civic-900 hover:bg-civic-800 text-white text-xs font-bold">
+                  ⬇️ تنزيل
+                </button>
+                <button type="button" data-ev="click" data-fn="copySinglePackageFile" data-arg="${n}"
+                  class="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">
+                  📋 نسخ
+                </button>
+              </div>
+            </div>
+          `).join(``));let l=document.getElementById(`zipPackageModal`);l&&l.classList.remove(`hidden`);let u=document.createElement(`a`);u.href=i,u.download=`farz-pwa-app.zip`,document.body.appendChild(u),u.click(),document.body.removeChild(u),U(`تم تجهيز حزمة التطبيق المضغوطة (farz-pwa-app.zip)!`,`success`)}catch(e){console.error(`خطأ أثناء إنشاء ملف ZIP:`,e),U(`حدث خطأ أثناء تجهيز الملف المضغوط.`,`error`)}}async function Si(){let e=document.getElementById(`storagePersistBadge`);if(!navigator.storage||typeof navigator.storage.persist!=`function`)e&&(e.textContent=`تخزين محلي (يُنصح بالتصدير)`);else try{let t=await navigator.storage.persisted()||await navigator.storage.persist();e&&(e.textContent=t?`🔒 تخزين محمي`:`⚠️ تخزين مؤقت — صدّر دورياً`)}catch{e&&(e.textContent=`تخزين محلي`)}}async function Ci(){if(!Array.isArray(B.events)||B.events.length===0)return;let e=await ie(B.events);if(!e.valid){U(`تحذير أمني: ${e.error}`,`error`);return}let t=ae(B.events);t.ballots.length!==B.ballots.length&&(U(`تنبيه: تم اكتشاف اختلاف بين سجل الأحداث وقائمة الأوراق؛ تمت المزامنة من سجل الأحداث.`,`warning`),B.ballots=t.ballots,V(),G())}var wi=`farz_legal_consent_v1`;function Ti(){try{let e=localStorage.getItem(wi);if(!e)return!1;let t=JSON.parse(e);return!!(t&&t.accepted===!0)}catch{return!1}}function Ei(){let e=document.getElementById(`consentTermsLicenseCheck`),t=document.getElementById(`consentPrivacyCookiesCheck`),n=document.getElementById(`acceptLegalConsentBtn`);n&&(n.disabled=!(e&&e.checked&&t&&t.checked))}function Di(){let e=document.getElementById(`consentTermsLicenseCheck`),t=document.getElementById(`consentPrivacyCookiesCheck`);if(!(e&&e.checked&&t&&t.checked)){U(`يرجى الموافقة على الشروط والرخصة وسياسات الخصوصية للمتابعة.`,`warning`);return}try{localStorage.setItem(wi,JSON.stringify({accepted:!0,version:`2026-12-14`,ts:new Date().toISOString()}))}catch{}let n=document.getElementById(`legalConsentModal`);n&&n.classList.add(`hidden`)}function Oi(){window.location.assign(`https://fakhr.me`)}function ki(){if(Ti())return;let e=document.getElementById(`legalConsentModal`);e&&(e.classList.remove(`hidden`),Ei())}function Ai(e){[{id:`privacy`,btnId:`legalTabPrivacy`,panelId:`legalPanelPrivacy`},{id:`terms`,btnId:`legalTabTerms`,panelId:`legalPanelTerms`},{id:`cookies`,btnId:`legalTabCookies`,panelId:`legalPanelCookies`}].forEach(t=>{let n=document.getElementById(t.btnId),r=document.getElementById(t.panelId),i=t.id===e;r&&r.classList.toggle(`hidden`,!i),n&&(n.className=i?`px-3 py-1.5 rounded-xl text-xs font-extrabold transition bg-civic-900 text-white`:`px-3 py-1.5 rounded-xl text-xs font-extrabold transition bg-white text-slate-700 border border-slate-200 hover:bg-slate-100`)})}function ji(e=`privacy`){Ai(e);let t=document.getElementById(`legalDocsModal`);t&&t.classList.remove(`hidden`)}function Mi(){let e=document.getElementById(`legalDocsModal`);e&&e.classList.add(`hidden`)}function Ni(e){let t=document.getElementById(`recPhysical_${e}`);t&&hr(e,t.value)}function Pi(){Xr(),Zr()}function Fi(){let e=(e,t)=>{let n=e.dataset.val;if(n===`this`)return e;if(n===`value`)return e.value;if(n===`checked`)return e.checked;if(n===`int0`)return parseInt(e.value,10)||0;if(n===`int1`)return Math.max(1,parseInt(e.value,10)||1);if(n===`float0`)return Math.max(0,parseFloat(e.value)||0);if(n===`event`)return t};[`click`,`change`,`input`,`submit`].forEach(t=>{document.addEventListener(t,n=>{if(t===`click`&&n.target&&n.target.hasAttribute&&n.target.hasAttribute(`data-backdrop-close`)){let e=n.target.getAttribute(`data-backdrop-close`),t=window[e];typeof t==`function`&&t();return}let r=n.target&&n.target.closest?n.target.closest(`[data-ev="${t}"][data-fn]`):null;if(!r)return;let i=r.dataset.fn,a=window[i];if(typeof a!=`function`)return;t===`submit`&&n.preventDefault();let o=r.dataset.arg!==void 0,s=r.dataset.arg2!==void 0,c=r.dataset.val!==void 0;o&&s?a(Number(r.dataset.arg),Number(r.dataset.arg2)):o&&c?a(r.dataset.arg,e(r,n)):o?a(i===`downloadSinglePackageFile`||i===`copySinglePackageFile`?Number(r.dataset.arg):r.dataset.arg):c?a(e(r,n)):a()})}),document.addEventListener(`error`,e=>{let t=e.target;t&&t.dataset&&t.dataset.imgFallback&&(t.dataset.imgFallback===`next`?(t.classList.add(`hidden`),t.nextElementSibling&&t.nextElementSibling.classList.remove(`hidden`)):t.dataset.imgFallback===`hide`&&(t.style.display=`none`))},!0)}async function Ii(){if(typeof indexedDB>`u`)Ze=!0;else try{let e=await ze();if(e){let t=nt();B={...t,...e,settings:{...t.settings,...e.settings||{}},boxes:Array.isArray(e.boxes)&&e.boxes.length?e.boxes:t.boxes,candidates:Array.isArray(e.candidates)?e.candidates:[],committeeMembers:Array.isArray(e.committeeMembers)?e.committeeMembers:[],observers:Array.isArray(e.observers)?e.observers:[],ballots:Array.isArray(e.ballots)?e.ballots:[],events:Array.isArray(e.events)?e.events:[]},B.statusOverrides=oe(B.events),B.tieDecisions=k(B.events),G()}else{let e=localStorage.getItem(He);if(e){try{localStorage.setItem(`${He}_migrated_backup`,e)}catch{}let t=await Ve(B);t.migrated&&t.eventCount>0&&U(`تم ترحيل البيانات (${t.eventCount} حدثاً) إلى IndexedDB بنجاح مع الاحتفاظ بنسخة احتياطية.`,`info`)}}}catch(e){console.error(`فشل تهيئة أو ترحيل IndexedDB:`,e),$e(e&&e.message?e.message:`تعذر فتح قاعدة بيانات IndexedDB`)}}window.addEventListener(`DOMContentLoaded`,()=>{Fi();{let e=document.getElementById(`loadSampleDataBtn`);e&&e.remove()}ct(),si(),ii(),ci(),Si(),Rr(),Ii().then(()=>Ci()).then(()=>Or()),G(),ki(),rt&&U(`تحذير: تعذر قراءة البيانات المحفوظة السابقة (تم حفظ نسخة احتياطية خام منها في المتصفح) — بدأ التطبيق بحالة جديدة.`,`error`)}),window.__FARZ_SIMULATE_IDB_FAIL__=e=>Ne(e),Object.assign(window,{acceptLegalConsent:Di,addBox:St,addSampleCandidates:Yt,clearCurrentSelection:xn,closeBulkModal:qt,closeAboutModal:Qr,closeConfirmModal:Hr,closeDataActionModal:Lr,closeEditModal:Zt,closeHelpModal:Xr,closeInstallPwaModal:ui,closeKeyBackupModal:kt,closeLegalDocsModal:Mi,closeLicenseModal:ei,closePauseTallyModal:Pn,closePrintPreviewModal:Cr,closeReopenTallyModal:ar,closeResetWordConfirmModal:Gr,closeStatusOverrideModal:Gn,closeZipPackageModal:_i,addListFromForm:Bt,addOfficeFromForm:Lt,assignCandidateToList:Ht,confirmApproveResults:sr,handleOfficeVoteMethodUi:Ft,moveOffice:zt,removeList:Vt,removeOffice:Rt,resolveTieDecision:fr,setActiveTallyOffice:Dn,toggleTallyListSelection:On,confirmBoxPhysicalCount:Ni,confirmPauseTally:Fn,confirmReopenTally:or,confirmResetAll:Ur,confirmStatusOverride:Kn,copyReportText:Er,copySinglePackageFile:yi,declineLegalConsent:Oi,deleteBallotById:Rn,dismissPwaBanner:di,downloadFullAppZip:xi,downloadPrintHtml:Tr,downloadSinglePackageFile:vi,executeResetAll:Jr,exportBackupJson:kr,exportDeviceEnrollment:jt,exportCsv:Dr,finishTallyAndShowResults:Vn,finishTallyProcess:rr,generateQuickBoxes:Ct,goToNextBox:Bn,handleAddCandidate:Gt,handleAddCommitteeMember:nn,handleAddObserver:cn,handleCoordinatorMergeFiles:zr,handleEnrollmentFilesImport:Mt,handleObserverCandidateSelectChange:sn,handleObserverRoleChange:on,handlePauseResumeClick:Mn,handleSmartPwaInstallClick:pi,importBackupJson:Br,importResultsApprovalFromSetup:er,importResultsTallyEndFromSetup:Zn,moveBox:Tt,moveCandidate:$t,nextSetupStep:mn,openBulkModal:Kt,openAboutFromHelp:Pi,openAboutModal:Zr,openDataActionModal:Ir,openEditModal:Xt,openHelpModal:Yr,openInstallPwaModal:li,openKeyBackupModal:Ot,openLegalDocsModal:ji,openLicenseModal:$r,openPrintPreviewModal:Sr,openReopenTallyModal:ir,prevSetupStep:hn,printOfficialReportNow:wr,recordBlankBallot:An,recordInvalidBallot:jn,recordValidBallot:kn,removeBox:wt,removeCandidate:en,removeCommitteeMember:rn,removeEnrolledDevice:Nt,removeObserver:ln,resumeTally:In,saveBulkCandidates:Jt,saveEditCandidate:Qt,saveReconciliationOverride:gr,selectActiveBox:zn,setBoxMode:xt,setCandidateStatusOverride:Wn,setElectionDurationMode:vt,setResultsApprovalNow:$n,setResultsTallyEndNow:Xn,setSetupStep:pn,startTallyStage:ut,submitKeyBackupAction:At,switchLegalDocTab:Ai,switchStage:lt,toggleCandidateSelection:bn,toggleQuorumSetting:mt,toggleSound:st,toggleTallyEndAuto:bt,triggerNativePwaInstall:fi,undoLastBallot:Ln,updateBallotChoicesMode:dn,updateBoxPhysicalCount:hr,updateCandidateListSelect:Wt,updateLegalConsentButtonState:Ei,updateMinVotesType:gt,updateResultsApprovalManual:tr,updateResultsTallyEndManual:Qn,updateSetting:pt,validateResetConfirmWord:qr});

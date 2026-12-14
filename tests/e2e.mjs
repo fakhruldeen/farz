@@ -463,7 +463,7 @@ async function main() {
     await multiPage.check('#consentTermsLicenseCheck');
     await multiPage.check('#consentPrivacyCookiesCheck');
     await multiPage.click('#acceptLegalConsentBtn');
-    await multiPage.click('[data-setup-step="candidates"]');
+    await multiPage.click('[data-setup-step="offices"]');
 
     // Add Office 1 (individual, 1 seat)
     await multiPage.fill('#officeNameInput', 'النقيب');
@@ -483,7 +483,8 @@ async function main() {
     await multiPage.fill('#listNameInput', 'قائمة ب');
     await multiPage.click('#listsConfigPanel button:has-text("+ إضافة قائمة")');
 
-    // Add 2 candidates to Office 1 (النقيب)
+    // Switch to Candidates page (Step 5) and add 2 candidates to Office 1 (النقيب)
+    await multiPage.click('[data-setup-step="candidates"]');
     await multiPage.fill('#candidateNameInput', 'أحمد');
     await multiPage.click('#candidatesCard form button[type="submit"]');
     await multiPage.fill('#candidateNameInput', 'سارة');

@@ -1045,6 +1045,25 @@
             </div>`;
         }).join('');
       }
+      updateCandidateListSelect();
+      updateSetupSidebarSummaries();
+    }
+
+    function updateCandidateListSelect() {
+      const candListSel = document.getElementById('candidateListSelect');
+      const candOffSel = document.getElementById('candidateOfficeSelect');
+      if (!candListSel) return;
+      const offices = Array.isArray(state.offices) ? state.offices : [];
+      const lists = Array.isArray(state.lists) ? state.lists : [];
+      const selectedOffId = (offices.length > 0 && candOffSel && candOffSel.value)
+        ? candOffSel.value
+        : (offices[0]?.id || 'office_default');
+      const offLists = lists.filter((l) => (l.officeId || 'office_default') === selectedOffId);
+      candListSel.classList.toggle('hidden', offLists.length === 0);
+      candListSel.innerHTML = [
+        '<option value="">فردي (بدون قائمة)</option>',
+        ...offLists.map((l) => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.nameAr)}</option>`)
+      ].join('');
     }
 
     // إدارة المرشحين
@@ -1054,10 +1073,12 @@
       const nameInput = document.getElementById('candidateNameInput');
       const symbolInput = document.getElementById('candidateSymbolInput');
       const officeSelect = document.getElementById('candidateOfficeSelect');
+      const listSelect = document.getElementById('candidateListSelect');
       const groupSelect = document.getElementById('candidateGroupSelect');
       const name = nameInput.value.trim();
       const symbol = symbolInput.value.trim();
       const officeId = (state.offices && state.offices.length > 0 && officeSelect) ? officeSelect.value : '';
+      const selectedListId = listSelect ? listSelect.value : '';
       const group = groupSelect ? groupSelect.value.trim() : '';
       if (!name) {
         showToast('يرجى إدخال اسم المرشح أولاً.', 'warning');
@@ -1080,10 +1101,20 @@
         return;
       }
       state.candidates.push(candObj);
+      if (selectedListId) {
+        const targetList = (state.lists || []).find((l) => l.id === selectedListId);
+        if (targetList) {
+          if (!Array.isArray(targetList.candidateIds)) targetList.candidateIds = [];
+          targetList.candidateIds.push(candObj.id);
+          syncSettingsOfficesListsMirror();
+        }
+      }
       nameInput.value = '';
       symbolInput.value = '';
+      if (listSelect) listSelect.value = '';
       if (groupSelect) groupSelect.value = '';
       saveState();
+      renderOfficesAndListsSetup();
       renderCandidatesList();
       refreshObserverCandidateDropdown();
       playTone(620, 0.07);
@@ -1712,6 +1743,7 @@
       { id: 'rules', cardId: 'votingRulesCard' },
       { id: 'schedule', cardId: 'scheduleCard' },
       { id: 'boxes', cardId: 'boxesCard' },
+      { id: 'offices', cardId: 'officesCard' },
       { id: 'candidates', cardId: 'candidatesCard' },
       { id: 'committee', cardId: 'committeeCard' }
     ];
@@ -1756,6 +1788,14 @@
         boxesSum.textContent = s.boxMode === 'multiple'
           ? `${state.boxes.length} صناديق`
           : 'صندوق واحد';
+      }
+      const offSum = document.getElementById('setupSummaryOffices');
+      if (offSum) {
+        const offCount = (state.offices || []).length;
+        const listCount = (state.lists || []).length;
+        offSum.textContent = offCount > 0
+          ? `${offCount} منصب${listCount > 0 ? ` • ${listCount} قائمة` : ''}`
+          : 'منصب واحد (افتراضي)';
       }
       const candSum = document.getElementById('setupSummaryCandidates');
       if (candSum) {
@@ -3027,6 +3067,18 @@
       }
       const candBadge = document.getElementById('candidatesLockedBadge');
       if (candBadge) candBadge.classList.toggle('hidden', !tallyLocked);
+
+      const officesCard = document.getElementById('officesCard');
+      if (officesCard) {
+        const isLocked = locked || tallyLocked;
+        officesCard.querySelectorAll('input, select, button').forEach((el) => {
+          el.disabled = isLocked;
+          el.style.opacity = isLocked ? '0.6' : '';
+          el.style.cursor = isLocked ? 'not-allowed' : '';
+        });
+      }
+      const officesBadge = document.getElementById('officesLockedBadge');
+      if (officesBadge) officesBadge.classList.toggle('hidden', !tallyLocked);
 
       // قفل تواريخ ومواعيد الانتخابات والفرز بمجرد البدء في عملية الفرز
       const scheduleCard = document.getElementById('scheduleCard');
@@ -6525,6 +6577,7 @@ self.addEventListener('fetch', (event) => {
       undoLastBallot,
       updateBallotChoicesMode,
       updateBoxPhysicalCount,
+      updateCandidateListSelect,
       updateLegalConsentButtonState,
       updateMinVotesType,
       updateResultsApprovalManual,

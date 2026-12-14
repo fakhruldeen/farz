@@ -54,10 +54,10 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="./icon-192.png">
   <link id="faviconLink" rel="icon" type="image/png" href="./icon-192.png">
 
-  <meta name="farz-app-version" content="b8a95fc8861b">
+  <meta name="farz-app-version" content="a22e8dc4679d">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
-  <script type="module" crossorigin src="./assets/index-1dj5TOn_.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BV4ObiYz.css">
+  <script type="module" crossorigin src="./assets/index-kn_9FGDX.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DOPf_GaN.css">
 </head>
 <body class="bg-slate-50 text-slate-900">
 
@@ -416,20 +416,13 @@
             </div>
           </div>
 
-          <!-- بطاقة 4: قائمة المرشحين -->
-          <div id="candidatesCard" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-              <h3 class="text-base font-black text-civic-900 flex flex-wrap items-center gap-2">
-                <span>👥</span>
-                <span>قائمة المرشحين (<span id="candidatesCountBadge">0</span>)</span>
-                <span id="candidatesLockedBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-extrabold">🔒 مقفل بعد بدء الفرز</span>
-              </h3>
-              <div class="flex items-center gap-1.5">
-                <button type="button" data-ev="click" data-fn="openBulkModal" class="px-2.5 py-1.5 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 border border-civic-200 text-xs font-extrabold">
-                  📋 إضافة دفعة
-                </button>
-              </div>
-            </div>
+          <!-- بطاقة 4: المناصب والقوائم والكوتا (صفحة مستقلة قبل المرشحين) -->
+          <div id="officesCard" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <h3 class="text-base font-black text-civic-900 border-b border-slate-100 pb-3 flex flex-wrap items-center gap-2">
+              <span>🏛️</span>
+              <span>المناصب والقوائم والكوتا (اختياري)</span>
+              <span id="officesLockedBadge" class="hidden mr-auto px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-extrabold">🔒 مقفل بعد بدء الفرز</span>
+            </h3>
 
             <!-- لوحة المناصب والقوائم والكوتا والتزكية (اختياري) -->
             <div id="officesListsConfigWrap" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-4">
@@ -519,11 +512,33 @@
                 <div id="listsListContainer" class="space-y-1.5"></div>
               </div>
             </div>
+          </div>
+
+          <!-- بطاقة 5: قائمة المرشحين (أفراد أو قوائم) -->
+          <div id="candidatesCard" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="text-base font-black text-civic-900 flex flex-wrap items-center gap-2">
+                  <span>👥</span>
+                  <span>قائمة المرشحين (<span id="candidatesCountBadge">0</span>)</span>
+                  <span id="candidatesLockedBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-extrabold">🔒 مقفل بعد بدء الفرز</span>
+                </h3>
+                <p class="text-[11px] text-slate-600 mt-0.5">يمكن تسجيل المرشحين كأفراد (نظام فردي) أو إلحاقهم بقوائم انتخابية عند تفعيل نظام القوائم.</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-ev="click" data-fn="openBulkModal" class="px-2.5 py-1.5 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 border border-civic-200 text-xs font-extrabold">
+                  📋 إضافة دفعة
+                </button>
+              </div>
+            </div>
 
             <form data-ev="submit" data-fn="handleAddCandidate" data-val="event" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-              <input type="text" id="candidateNameInput" aria-label="اسم المرشح" placeholder="اسم المرشح كاملاً..." class="sm:col-span-5 text-sm font-semibold">
+              <input type="text" id="candidateNameInput" aria-label="اسم المرشح" placeholder="اسم المرشح كاملاً..." class="sm:col-span-4 text-sm font-semibold">
               <input type="text" id="candidateSymbolInput" aria-label="رمز أو رقم المرشح" placeholder="الرمز / الرقم (اختياري)" class="sm:col-span-2 text-sm font-semibold">
-              <select id="candidateOfficeSelect" aria-label="منصب المرشح" class="hidden sm:col-span-2 text-xs font-semibold"></select>
+              <select id="candidateOfficeSelect" aria-label="منصب المرشح" data-ev="change" data-fn="updateCandidateListSelect" class="hidden sm:col-span-2 text-xs font-semibold"></select>
+              <select id="candidateListSelect" aria-label="ترشح المرشح فردي أو ضمن قائمة" class="hidden sm:col-span-2 text-xs font-semibold">
+                <option value="">فردي (بدون قائمة)</option>
+              </select>
               <select id="candidateGroupSelect" aria-label="فئة الكوتا للمرشح" class="hidden sm:col-span-2 text-xs font-semibold">
                 <option value="">عامة (بدون كوتا محددة)</option>
               </select>
@@ -649,8 +664,16 @@
                 </span>
               </button>
 
-              <button type="button" data-setup-step="candidates" data-ev="click" data-fn="setSetupStep" data-arg="candidates" class="setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5">
+              <button type="button" data-setup-step="offices" data-ev="click" data-fn="setSetupStep" data-arg="offices" class="setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5">
                 <span class="setup-step-num w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0">4</span>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-xs font-black truncate">المناصب والقوائم والكوتا</span>
+                  <span id="setupSummaryOffices" class="setup-step-sub block text-[11px] truncate mt-0.5">منصب واحد (افتراضي)</span>
+                </span>
+              </button>
+
+              <button type="button" data-setup-step="candidates" data-ev="click" data-fn="setSetupStep" data-arg="candidates" class="setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5">
+                <span class="setup-step-num w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0">5</span>
                 <span class="min-w-0 flex-1">
                   <span class="block text-xs font-black truncate">قائمة المرشحين</span>
                   <span id="setupSummaryCandidates" class="setup-step-sub block text-[11px] truncate mt-0.5">0 مرشح</span>
@@ -658,7 +681,7 @@
               </button>
 
               <button type="button" data-setup-step="committee" data-ev="click" data-fn="setSetupStep" data-arg="committee" class="setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5">
-                <span class="setup-step-num w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0">5</span>
+                <span class="setup-step-num w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0">6</span>
                 <span class="min-w-0 flex-1">
                   <span class="block text-xs font-black truncate">لجنة الفرز والحضور</span>
                   <span id="setupSummaryCommittee" class="setup-step-sub block text-[11px] truncate mt-0.5">الأعضاء والمراقبون</span>

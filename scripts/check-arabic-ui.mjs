@@ -7,7 +7,7 @@ import path from 'node:path';
  * contains no Latin letters ([A-Za-z]).
  */
 const html = fs.readFileSync(path.resolve('src/index.html'), 'utf8');
-const startMarker = '<!-- لوحة المناصب والقوائم والكوتا والتزكية (اختياري) -->';
+const startMarker = '<!-- بطاقة 4: المناصب والقوائم والكوتا (صفحة مستقلة قبل المرشحين) -->';
 const endMarker = '<form data-ev="submit" data-fn="handleAddCandidate"';
 const sIdx = html.indexOf(startMarker);
 const eIdx = html.indexOf(endMarker);
