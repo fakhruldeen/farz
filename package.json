@@ -10,6 +10,7 @@
     "dev": "vite",
     "build": "vite build && rm -rf assets && cp -r dist/assets dist/index.html dist/sw.js .",
     "preview": "vite preview",
+    "pretest": "vite build",
     "test": "vitest run",
     "test:e2e": "node tests/e2e.mjs",
     "lint": "eslint src tests"
