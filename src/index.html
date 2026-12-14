@@ -459,21 +459,48 @@
 
               <!-- إعدادات القائمة النسبية والكوتا للمنصب الجديد -->
               <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                <select id="officePrMethodSelect" aria-label="طريقة التوزيع النسبي" class="hidden sm:col-span-4 text-xs font-semibold">
-                  <option value="dhondt">طريقة القواسم المتتالية (١، ٢، ٣...)</option>
-                  <option value="sainte_lague">طريقة القواسم الفردية (١، ٣، ٥...)</option>
-                  <option value="hare_largest_remainder">طريقة القاسم البسيط — أكبر البواقي (الأصوات ÷ المقاعد)</option>
-                  <option value="droop">طريقة القاسم المعدّل — أكبر البواقي (الأصوات ÷ [المقاعد + ١] + ١)</option>
-                </select>
-                <input type="number" id="officeThresholdInput" min="0" max="100" step="0.1" value="0" aria-label="نسبة العتبة الانتخابية" placeholder="العتبة % (0 - 100)" class="hidden sm:col-span-2 text-xs font-semibold">
-                <input type="text" id="officeQuotaGroupInput" aria-label="وسم فئة الكوتا" placeholder="فئة الكوتا (اختياري، مثال: سيدات / شباب)" class="sm:col-span-3 text-xs font-semibold">
-                <input type="number" id="officeReservedSeatsInput" min="0" value="0" aria-label="مقاعد محجوزة للكوتا" placeholder="مقاعد محجوزة" class="sm:col-span-2 text-xs font-semibold">
-                <input type="number" id="officeResultMinSeatsInput" min="0" value="0" aria-label="الحد الأدنى لمقاعد الكوتا" placeholder="حد أدنى نتائج" class="sm:col-span-2 text-xs font-semibold">
-                <input type="number" id="officeCandidateMinPctInput" min="0" max="100" value="0" aria-label="الحد الأدنى لنسبة مرشحي الكوتا" placeholder="حد أدنى مرشحين %" class="sm:col-span-2 text-xs font-semibold">
-                <select id="officePlacementModeSelect" aria-label="آلية توزيع مقاعد الكوتا" class="sm:col-span-3 text-xs font-semibold">
-                  <option value="by_votes">توزيع الكوتا: حسب الأعلى أصواتاً</option>
-                  <option value="alternating">توزيع الكوتا: بالتناوب وفق النمط</option>
-                </select>
+                <div id="officePrMethodWrap" class="hidden sm:col-span-8">
+                  <label for="officePrMethodSelect" class="block text-[11px] font-extrabold text-slate-700 mb-1">طريقة التوزيع النسبي للقائمة</label>
+                  <select id="officePrMethodSelect" aria-label="طريقة التوزيع النسبي" class="w-full text-xs font-semibold">
+                    <option value="dhondt">طريقة القواسم المتتالية (١، ٢، ٣...)</option>
+                    <option value="sainte_lague">طريقة القواسم الفردية (١، ٣، ٥...)</option>
+                    <option value="hare_largest_remainder">طريقة القاسم البسيط — أكبر البواقي (الأصوات ÷ المقاعد)</option>
+                    <option value="droop">طريقة القاسم المعدّل — أكبر البواقي (الأصوات ÷ [المقاعد + ١] + ١)</option>
+                  </select>
+                </div>
+                <div id="officeThresholdWrap" class="hidden sm:col-span-4">
+                  <label for="officeThresholdInput" class="block text-[11px] font-extrabold text-slate-700 mb-1">العتبة الانتخابية % (من ٠ إلى ١٠٠)</label>
+                  <input type="number" id="officeThresholdInput" min="0" max="100" step="0.1" value="0" aria-label="نسبة العتبة الانتخابية" class="w-full text-xs font-semibold">
+                </div>
+              </div>
+
+              <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
+                <div class="text-[11px] font-black text-civic-900">⚖️ ضوابط الكوتا للمنصب (اختياري — أي مرشح خارج الكوتا يُصنَّف تلقائياً كفئة «عامة»)</div>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                  <div class="sm:col-span-3">
+                    <label for="officeQuotaGroupInput" class="block text-[11px] font-extrabold text-slate-700 mb-1">اسم فئة الكوتا</label>
+                    <input type="text" id="officeQuotaGroupInput" aria-label="اسم فئة الكوتا" placeholder="مثال: سيدات، شباب..." class="w-full text-xs font-semibold">
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label for="officeReservedSeatsInput" class="block text-[11px] font-extrabold text-slate-700 mb-1" title="عدد المقاعد المحجوزة حصرياً لأعضاء هذه الفئة">مقاعد محجوزة للفئة</label>
+                    <input type="number" id="officeReservedSeatsInput" min="0" value="0" aria-label="مقاعد محجوزة للفئة" class="w-full text-xs font-semibold">
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label for="officeResultMinSeatsInput" class="block text-[11px] font-extrabold text-slate-700 mb-1" title="أقل عدد مقاعد يجب أن تفوز به الفئة في النتيجة النهائية">حد أدنى مقاعد النتيجة</label>
+                    <input type="number" id="officeResultMinSeatsInput" min="0" value="0" aria-label="الحد الأدنى لمقاعد الفئة في النتيجة" class="w-full text-xs font-semibold">
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label for="officeCandidateMinPctInput" class="block text-[11px] font-extrabold text-slate-700 mb-1" title="أقل نسبة مئوية مطلوبة لمرشحي هذه الفئة عند الترشح">حد أدنى مرشحين %</label>
+                    <input type="number" id="officeCandidateMinPctInput" min="0" max="100" value="0" aria-label="الحد الأدنى لنسبة مرشحي الفئة" class="w-full text-xs font-semibold">
+                  </div>
+                  <div class="sm:col-span-3">
+                    <label for="officePlacementModeSelect" class="block text-[11px] font-extrabold text-slate-700 mb-1">آلية توزيع مقاعد الكوتا</label>
+                    <select id="officePlacementModeSelect" aria-label="آلية توزيع مقاعد الكوتا" class="w-full text-xs font-semibold">
+                      <option value="by_votes">حسب الأعلى أصواتاً</option>
+                      <option value="alternating">بالتناوب وفق النمط</option>
+                    </select>
+                  </div>
+                </div>
               </div>
 
               <div id="officesListContainer" class="space-y-1.5"></div>
@@ -496,7 +523,9 @@
               <input type="text" id="candidateNameInput" aria-label="اسم المرشح" placeholder="اسم المرشح كاملاً..." class="sm:col-span-5 text-sm font-semibold">
               <input type="text" id="candidateSymbolInput" aria-label="رمز أو رقم المرشح" placeholder="الرمز / الرقم (اختياري)" class="sm:col-span-2 text-sm font-semibold">
               <select id="candidateOfficeSelect" aria-label="منصب المرشح" class="hidden sm:col-span-2 text-xs font-semibold"></select>
-              <input type="text" id="candidateGroupInput" aria-label="فئة المرشح للكوتا" placeholder="فئة الكوتا (اختياري)" class="sm:col-span-1 text-xs font-semibold">
+              <select id="candidateGroupSelect" aria-label="فئة الكوتا للمرشح" class="hidden sm:col-span-2 text-xs font-semibold">
+                <option value="">عامة (بدون كوتا محددة)</option>
+              </select>
               <button type="submit" class="sm:col-span-2 px-3 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">
                 + إضافة
               </button>

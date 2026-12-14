@@ -836,12 +836,12 @@
     // إدارة المناصب والقوائم والكوتا والتزكية
     function handleOfficeVoteMethodUi() {
       const sel = document.getElementById('officeVoteMethodSelect');
-      const prSel = document.getElementById('officePrMethodSelect');
-      const thrInp = document.getElementById('officeThresholdInput');
-      if (!sel || !prSel || !thrInp) return;
+      const prWrap = document.getElementById('officePrMethodWrap');
+      const thrWrap = document.getElementById('officeThresholdWrap');
+      if (!sel || !prWrap || !thrWrap) return;
       const isPr = sel.value === 'list_pr';
-      prSel.classList.toggle('hidden', !isPr);
-      thrInp.classList.toggle('hidden', !isPr);
+      prWrap.classList.toggle('hidden', !isPr);
+      thrWrap.classList.toggle('hidden', !isPr);
     }
 
     function syncSettingsOfficesListsMirror() {
@@ -1012,6 +1012,18 @@
         candOffSel.innerHTML = offices.map((o) => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.nameAr)}</option>`).join('');
       }
 
+      const quotaTags = Array.from(new Set(
+        offices.map((o) => String(o.quotas?.groupTag || '').trim()).filter(Boolean)
+      ));
+      const candGroupSel = document.getElementById('candidateGroupSelect');
+      if (candGroupSel) {
+        candGroupSel.classList.toggle('hidden', quotaTags.length === 0);
+        candGroupSel.innerHTML = [
+          '<option value="">عامة (بدون كوتا محددة)</option>',
+          ...quotaTags.map((tag) => `<option value="${escapeHtml(tag)}">${escapeHtml(tag)}</option>`)
+        ].join('');
+      }
+
       const listOffices = offices.filter((o) => o.voteMethod === 'list_block' || o.voteMethod === 'list_pr');
       const listsPanel = document.getElementById('listsConfigPanel');
       const listOffSel = document.getElementById('listOfficeSelect');
@@ -1042,11 +1054,11 @@
       const nameInput = document.getElementById('candidateNameInput');
       const symbolInput = document.getElementById('candidateSymbolInput');
       const officeSelect = document.getElementById('candidateOfficeSelect');
-      const groupInput = document.getElementById('candidateGroupInput');
+      const groupSelect = document.getElementById('candidateGroupSelect');
       const name = nameInput.value.trim();
       const symbol = symbolInput.value.trim();
       const officeId = (state.offices && state.offices.length > 0 && officeSelect) ? officeSelect.value : '';
-      const group = groupInput ? groupInput.value.trim() : '';
+      const group = groupSelect ? groupSelect.value.trim() : '';
       if (!name) {
         showToast('يرجى إدخال اسم المرشح أولاً.', 'warning');
         return;
@@ -1070,7 +1082,7 @@
       state.candidates.push(candObj);
       nameInput.value = '';
       symbolInput.value = '';
-      if (groupInput) groupInput.value = '';
+      if (groupSelect) groupSelect.value = '';
       saveState();
       renderCandidatesList();
       refreshObserverCandidateDropdown();
@@ -1401,7 +1413,7 @@
               <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
                 ${c.symbol ? `<span class="text-[11px] text-slate-500 font-semibold">${escapeHtml(c.symbol)}</span>` : ''}
                 ${off ? `<span class="px-1.5 py-0.5 rounded bg-civic-50 text-civic-900 border border-civic-200 text-[10px] font-extrabold">${escapeHtml(off.nameAr)}</span>` : ''}
-                ${c.group ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 text-[10px] font-extrabold">${escapeHtml(c.group)}</span>` : ''}
+                ${c.group ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 text-[10px] font-extrabold">${escapeHtml(c.group)}</span>` : (off?.quotas?.groupTag ? '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-extrabold">عامة</span>' : '')}
               </div>
             </div>
           </div>
