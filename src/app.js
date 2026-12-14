@@ -4433,7 +4433,7 @@
       showToast('تم تصدير حزمة الجهاز موقّعة رقمياً (ECDSA P-256) بنجاح', 'success');
     }
 
-    function applyMergeResult(res, fileCount) {
+    function applyMergeResult(res, fileCount, missingReceiptBoxes = []) {
       const def = createDefaultState();
       state = {
         ...def,
@@ -4441,6 +4441,9 @@
         schemaVersion: 2,
         deviceId: DEVICE_ID
       };
+      if (Array.isArray(missingReceiptBoxes) && missingReceiptBoxes.length > 0) {
+        logWorkflowEvent('merge_receipt_warning_override', '⚠️ متابعة الدمج بدون إيصال إغلاق لبعض الصناديق', missingReceiptBoxes.join('، '));
+      }
       selectedCandidateIds.clear();
       updateSoundIcons();
       saveState();
@@ -4454,6 +4457,79 @@
 
     let pendingDataFiles = [];
     let currentDataActionMode = '';
+    let pendingMergeBoxesMeta = [];
+
+    function collectEnteredMergeReceipts() {
+      const expectedBoxReceipts = {};
+      const missingReceiptBoxes = [];
+      for (const b of pendingMergeBoxesMeta) {
+        const csEl = document.querySelector(`[data-receipt-checksum-box="${b.boxId}"]`);
+        const cntEl = document.querySelector(`[data-receipt-count-box="${b.boxId}"]`);
+        const checksum = csEl ? csEl.value.trim() : '';
+        const countStr = cntEl ? cntEl.value.trim() : '';
+        if (!checksum && countStr === '') {
+          missingReceiptBoxes.push(`${b.boxName} (${b.boxId})`);
+        } else {
+          expectedBoxReceipts[b.boxId] = {
+            ...(checksum ? { checksum } : {}),
+            ...(countStr !== '' ? { eventCount: Number(countStr) } : {})
+          };
+        }
+      }
+      return { expectedBoxReceipts, missingReceiptBoxes };
+    }
+
+    async function refreshMergeBoxReceiptsPreview() {
+      const wrap = document.getElementById('mergeBoxReceiptsWrap');
+      const listEl = document.getElementById('mergeBoxReceiptsList');
+      pendingMergeBoxesMeta = [];
+      if (!wrap || !listEl) return;
+      if (currentDataActionMode !== 'merge' || pendingDataFiles.length === 0) {
+        wrap.classList.add('hidden');
+        listEl.innerHTML = '';
+        return;
+      }
+      const boxes = [];
+      const seen = new Set();
+      for (const f of pendingDataFiles) {
+        if (!f || f.size > MAX_IMPORT_FILE_BYTES) continue;
+        try {
+          const text = await f.text();
+          const parsedRes = safeJsonParseWithLimits(text);
+          if (!parsedRes.ok || !parsedRes.value || typeof parsedRes.value !== 'object') continue;
+          const pkg = parsedRes.value;
+          const pkgBoxes = Array.isArray(pkg.boxes) ? pkg.boxes : [];
+          const boxIds = Array.isArray(pkg.boxIds) ? pkg.boxIds : pkgBoxes.map((b) => b.id).filter(Boolean);
+          for (const boxId of boxIds) {
+            if (!boxId || seen.has(boxId)) continue;
+            seen.add(boxId);
+            const found = pkgBoxes.find((b) => b && b.id === boxId);
+            boxes.push({
+              boxId: String(boxId),
+              boxName: (found && found.name) ? String(found.name) : String(boxId)
+            });
+          }
+        } catch (_e) {
+          // Ignore malformed file preview here; handleCoordinatorMergeFiles will report exact error
+        }
+      }
+      pendingMergeBoxesMeta = boxes;
+      if (boxes.length === 0) {
+        wrap.classList.add('hidden');
+        listEl.innerHTML = '';
+        return;
+      }
+      listEl.innerHTML = boxes.map((b) => `
+        <div class="p-2.5 rounded-lg bg-white border border-slate-200 space-y-1.5">
+          <div class="text-xs font-extrabold text-slate-800">${escapeHtml(b.boxName)} <span class="text-[11px] font-mono text-slate-500">(${escapeHtml(b.boxId)})</span></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input type="text" data-receipt-checksum-box="${escapeHtml(b.boxId)}" placeholder="رمز التحقق (مثال: A1B2C3D4)" aria-label="رمز تحقق إغلاق ${escapeHtml(b.boxName)}" class="w-full text-xs font-mono" dir="ltr">
+            <input type="number" min="0" data-receipt-count-box="${escapeHtml(b.boxId)}" placeholder="عدد الأحداث (اختياري)" aria-label="عدد أحداث إغلاق ${escapeHtml(b.boxName)}" class="w-full text-xs font-mono" dir="ltr">
+          </div>
+        </div>
+      `).join('');
+      wrap.classList.remove('hidden');
+    }
 
     function updateSelectedFilesDisplay() {
       const infoEl = document.getElementById('dataSelectedFilesInfo');
@@ -4465,6 +4541,7 @@
         infoEl.classList.remove('hidden');
         infoEl.textContent = `الملفات المختارة (${pendingDataFiles.length}): ${pendingDataFiles.map((f) => f.name).join('، ')}`;
       }
+      refreshMergeBoxReceiptsPreview();
     }
 
     function openDataActionModal(mode) {
@@ -4534,8 +4611,19 @@
             return;
           }
           const filesToMerge = [...pendingDataFiles];
+          const { expectedBoxReceipts, missingReceiptBoxes } = collectEnteredMergeReceipts();
           closeDataActionModal();
-          await handleCoordinatorMergeFiles(filesToMerge);
+          if (missingReceiptBoxes.length > 0) {
+            openConfirmModal(
+              '⚠️ تنبيه: لم يُدخل إيصال إغلاق لبعض الصناديق',
+              `لم يتم إدخال إيصال إغلاق الصندوق المطبوع للصناديق التالية:\n• ${missingReceiptBoxes.join('\n• ')}\n\nهل تريد المتابعة في الدمج بدون التحقق من إيصالات هذه الصناديق؟ (سيتم تسجيل هذا الاختيار في سجل المراحل).`,
+              async () => {
+                await handleCoordinatorMergeFiles(filesToMerge, expectedBoxReceipts, missingReceiptBoxes);
+              }
+            );
+            return;
+          }
+          await handleCoordinatorMergeFiles(filesToMerge, expectedBoxReceipts, []);
         };
       } else if (mode === 'restore') {
         titleEl.textContent = '📥 استعادة نسخة احتياطية (إعادة ضبط)';
@@ -4598,7 +4686,7 @@
       });
     }
 
-    async function handleCoordinatorMergeFiles(filesOrEvent) {
+    async function handleCoordinatorMergeFiles(filesOrEvent, expectedBoxReceipts = null, missingReceiptBoxes = []) {
       const isEvent = filesOrEvent && filesOrEvent.target;
       const files = isEvent
         ? Array.from(filesOrEvent.target.files || [])
@@ -4624,7 +4712,11 @@
           packages.push(parsedRes.value);
         }
         const registry = Array.isArray(state.settings?.deviceKeyRegistry) ? state.settings.deviceKeyRegistry : [];
-        const res = await mergeDevicePackages(packages, { deviceKeyRegistry: registry });
+        const mergeOpts = {
+          deviceKeyRegistry: registry,
+          ...(expectedBoxReceipts && Object.keys(expectedBoxReceipts).length > 0 ? { expectedBoxReceipts } : {})
+        };
+        const res = await mergeDevicePackages(packages, mergeOpts);
         if (!res.ok && res.needsConfirmation) {
           openConfirmModal(
             'تحذير: استبدال تصدير أقدم لنفس الجهاز',
@@ -4632,13 +4724,13 @@
             async () => {
               const confirmedRes = await mergeDevicePackages(packages, {
                 allowSameDeviceReplace: true,
-                deviceKeyRegistry: registry
+                ...mergeOpts
               });
               if (!confirmedRes.ok) {
                 showToast(confirmedRes.errors[0] || 'فشل دمج الملفات.', 'error');
                 return;
               }
-              applyMergeResult(confirmedRes, files.length);
+              applyMergeResult(confirmedRes, files.length, missingReceiptBoxes);
             }
           );
           if (isEvent) filesOrEvent.target.value = '';
@@ -4654,7 +4746,7 @@
           if (isEvent) filesOrEvent.target.value = '';
           return;
         }
-        applyMergeResult(res, files.length);
+        applyMergeResult(res, files.length, missingReceiptBoxes);
       } catch (_err) {
         showToast('تعذر قراءة أحد ملفات JSON المختارة للدمج.', 'error');
       }

@@ -1107,6 +1107,11 @@
           <input type="file" id="dataDropzoneInput" accept=".json,application/json" class="sr-only" aria-label="اختيار ملف JSON">
         </label>
         <div id="dataSelectedFilesInfo" class="hidden text-xs font-bold text-civic-900 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5"></div>
+        <div id="mergeBoxReceiptsWrap" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 max-h-56 overflow-y-auto">
+          <div class="text-xs font-black text-civic-900">🧾 إيصالات إغلاق الصناديق المطبوعة (اختياري)</div>
+          <p class="text-[11px] text-slate-600">أدخل رمز التحقق وعدد الأحداث المطبوعين على محضر كل صندوق، أو اترك الحقول فارغة للمتابعة بعد تأكيد التنبيه.</p>
+          <div id="mergeBoxReceiptsList" class="space-y-2"></div>
+        </div>
       </div>
 
       <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">

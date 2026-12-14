@@ -64,7 +64,8 @@ async function main() {
   const browser = await chromium.launch({
     executablePath: '/usr/bin/google-chrome',
     headless: true,
-    args: ['--no-sandbox']
+    args: ['--no-sandbox'],
+    env: { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' }
   });
 
   const externalRequests = [];
@@ -337,7 +338,11 @@ async function main() {
       await coordPage.click('footer button[data-fn="openDataActionModal"][data-arg="merge"]');
       await coordPage.waitForSelector('#dataActionModal:not(.hidden)');
       await coordPage.setInputFiles('#dataDropzoneInput', [tPath, exportPaths[1]]);
+      await coordPage.waitForSelector('#mergeBoxReceiptsWrap:not(.hidden)');
       await coordPage.click('#dataActionPrimaryBtn');
+      await coordPage.waitForSelector('#confirmModal:not(.hidden)');
+      // Confirm proceeding without receipts to reach package verification
+      await coordPage.click('#confirmModalActionBtn');
       await coordPage.waitForSelector('#confirmModal:not(.hidden)');
       const errTitle = await coordPage.textContent('#confirmModalTitle');
       assert.ok(errTitle.includes('فشل دمج'), `Tampered file (${label}) must be rejected, got title: ${errTitle}`);
@@ -345,11 +350,30 @@ async function main() {
       await coordPage.waitForSelector('#confirmModal.hidden', { state: 'hidden' });
     }
 
-    // Now merge the valid untampered exports
+    // Wrong receipt checksum must block merge with no override
     await coordPage.click('footer button[data-fn="openDataActionModal"][data-arg="merge"]');
     await coordPage.waitForSelector('#dataActionModal:not(.hidden)');
     await coordPage.setInputFiles('#dataDropzoneInput', exportPaths);
+    await coordPage.waitForSelector('#mergeBoxReceiptsWrap:not(.hidden)');
+    await coordPage.fill('[data-receipt-checksum-box="box_1"]', 'BAD00000');
+    await coordPage.fill('[data-receipt-checksum-box="box_2"]', 'BAD00000');
     await coordPage.click('#dataActionPrimaryBtn');
+    await coordPage.waitForSelector('#confirmModal:not(.hidden)');
+    const badReceiptTitle = await coordPage.textContent('#confirmModalTitle');
+    assert.ok(badReceiptTitle.includes('فشل دمج'), `Wrong box receipt must block merge, got title: ${badReceiptTitle}`);
+    await coordPage.click('#confirmModal button:has-text("إلغاء")');
+    await coordPage.waitForSelector('#confirmModal.hidden', { state: 'hidden' });
+
+    // Now merge the valid untampered exports with empty receipts -> warning modal -> confirm -> logs workflow event
+    await coordPage.click('footer button[data-fn="openDataActionModal"][data-arg="merge"]');
+    await coordPage.waitForSelector('#dataActionModal:not(.hidden)');
+    await coordPage.setInputFiles('#dataDropzoneInput', exportPaths);
+    await coordPage.waitForSelector('#mergeBoxReceiptsWrap:not(.hidden)');
+    await coordPage.click('#dataActionPrimaryBtn');
+    await coordPage.waitForSelector('#confirmModal:not(.hidden)');
+    const warnTitle = await coordPage.textContent('#confirmModalTitle');
+    assert.ok(warnTitle.includes('تنبيه'), `Missing receipts should show warning modal, got: ${warnTitle}`);
+    await coordPage.click('#confirmModalActionBtn');
     await coordPage.waitForSelector('#mergeSourcesCard:not(.hidden)');
     const mergeBadge = await coordPage.textContent('#mergeSourcesBadge');
     assert.equal(mergeBadge.trim(), '2 جهاز', 'Coordinator should merge 2 enrolled device exports');
