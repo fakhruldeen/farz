@@ -2548,6 +2548,7 @@
         committee: state.committeeMembers,
         observers: state.observers,
         reconciliation: state.reconciliation || {},
+        statusOverrides: getStatusOverrideLogRows(),
         pauseLogs: state.pauseLogs || [],
         workflowLogs: state.workflowLogs || []
       };
@@ -3098,6 +3099,38 @@
     // =========================================================
     // محضر الفرز الرسمي: المعاينة، الطباعة، PDF، النسخ، و Excel
     // =========================================================
+    function getReconciliationSummaryRows() {
+      const rec = evaluateReconciliation(state.boxes, state.ballots, state.reconciliation);
+      const statusLabels = {
+        matched: 'مطابق ✓',
+        overridden: 'تجاوز مبرر',
+        mismatch: 'فرق غير مبرر',
+        pending: 'بانتظار المطابقة'
+      };
+      return (rec.perBox || []).map((b) => ({
+        boxName: b.boxName,
+        recordedCount: b.recordedCount,
+        physicalCount: b.physicalCount === null ? null : b.physicalCount,
+        diff: b.diff === null ? null : b.diff,
+        statusLabel: statusLabels[b.status] || b.status,
+        overrideReason: b.overrideReason || ''
+      }));
+    }
+
+    function getStatusOverrideLogRows() {
+      const candMap = new Map((state.candidates || []).map((c) => [c.id, c.name + (c.symbol ? ` (${c.symbol})` : '')]));
+      const events = Array.isArray(state.events) ? state.events : [];
+      return events
+        .filter((e) => e && e.type === 'STATUS_OVERRIDE' && e.payload)
+        .map((e) => ({
+          candidateName: candMap.get(e.payload.candidateId) || e.payload.candidateId || '-',
+          prevStatus: getStatusPlainLabel(e.payload.prevStatus || 'auto'),
+          newStatus: getStatusPlainLabel(e.payload.newStatus || 'auto'),
+          reason: e.payload.reason || '-',
+          ts: e.ts || '-'
+        }));
+    }
+
     async function buildOfficialReportHtml(autoTriggerPrint = false) {
       const data = computeResultsData();
       const s = state.settings;
@@ -3255,6 +3288,62 @@
                 <td>${escapeHtml(o.role)}</td>
                 <td>${escapeHtml(o.note || '-')}</td>
                 <td style="height:32px;"></td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      ` : '';
+
+      const recRows = getReconciliationSummaryRows();
+      const reconciliationHtml = recRows.length > 0 ? `
+        <h3>مطابقة العدد الورقي الفعلي للصناديق</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>الصندوق</th>
+              <th>العدد الإلكتروني</th>
+              <th>العدد الورقي الفعلي</th>
+              <th>الفرق</th>
+              <th>الحالة</th>
+              <th>مبرر التجاوز (إن وجد)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${recRows.map((r) => `
+              <tr>
+                <td style="text-align:right;font-weight:700;">${escapeHtml(r.boxName)}</td>
+                <td>${r.recordedCount}</td>
+                <td>${r.physicalCount === null ? 'غير مُدخل' : r.physicalCount}</td>
+                <td style="font-weight:700;${r.diff && r.diff !== 0 ? 'color:#9f1239;' : ''}">${r.diff === null ? '-' : (r.diff > 0 ? `+${r.diff}` : r.diff)}</td>
+                <td style="font-weight:800;">${escapeHtml(r.statusLabel)}</td>
+                <td style="text-align:right;">${escapeHtml(r.overrideReason || '-')}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      ` : '';
+
+      const overrideRows = getStatusOverrideLogRows();
+      const statusOverridesHtml = overrideRows.length > 0 ? `
+        <h3>تعديلات حالة المرشحين اليدوية (STATUS_OVERRIDE)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:6%;">م</th>
+              <th style="width:24%;">المرشح</th>
+              <th style="width:15%;">الحالة السابقة</th>
+              <th style="width:15%;">الحالة الجديدة</th>
+              <th style="width:26%;">السبب الموثق</th>
+              <th style="width:14%;">التوقيت</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${overrideRows.map((o, idx) => `
+              <tr>
+                <td>${idx + 1}</td>
+                <td style="text-align:right;font-weight:700;">${escapeHtml(o.candidateName)}</td>
+                <td>${escapeHtml(o.prevStatus)}</td>
+                <td style="font-weight:800;">${escapeHtml(o.newStatus)}</td>
+                <td style="text-align:right;">${escapeHtml(o.reason)}</td>
+                <td style="font-size:10px;">${escapeHtml(o.ts)}</td>
               </tr>`).join('')}
           </tbody>
         </table>
@@ -3861,6 +3950,8 @@
       </table>
 
       ${boxesHtml}
+      ${reconciliationHtml}
+      ${statusOverridesHtml}
       ${pauseLogsHtml}
 
       <div class="decision-box">
@@ -4039,10 +4130,14 @@
       document.body.removeChild(ta);
     }
 
-    function exportCsv() {
+    async function exportCsv() {
       const data = computeResultsData();
       const s = state.settings;
       const sched = formatScheduleSummary();
+      const reportHash = state.approvedReportSha256 || (await computeReportSha256());
+      const evCount = Array.isArray(state.events) ? state.events.length : 0;
+      const lastHash = evCount > 0 ? state.events[evCount - 1].hash : '0'.repeat(64);
+      const boxReceipt = await computeBoxCloseReceipt({ chainHead: lastHash, eventCount: evCount });
       const totalCandidateVotes = data.ranked.reduce((sum, c) => sum + c.votes, 0);
       const totalCandidateInvalidVotes = data.ranked.reduce((sum, c) => sum + (c.invalidVotes || 0), 0);
       const validPct = data.totalBallots > 0 ? ((data.validBallots / data.totalBallots) * 100).toFixed(1) + '%' : '0%';
@@ -4088,6 +4183,13 @@
       if (data.turnoutPct !== null) {
         rows.push(['نسبة الحضور (المشاركة)', `${data.turnoutPct}% (${data.totalBallots} من ${data.eligible})`]);
       }
+      rows.push(
+        ['بصمة المحضر (SHA-256)', `${reportHash} (${state.resultApproved ? 'محفوظة عند الاعتماد' : 'أولية'})`],
+        ['رمز إغلاق السجل (Checksum)', boxReceipt.checksum],
+        ['عدد الأحداث في السجل', boxReceipt.eventCount],
+        ['رأس سلسلة الأحداث (chainHead)', boxReceipt.chainHead],
+        ['معرّف الجهاز (deviceId)', DEVICE_ID]
+      );
 
       rows.push(
         [],
@@ -4140,6 +4242,33 @@
             rows.push(['', 'إجمالي الأصوات الممنوحة للمرشحين في الصندوق', '', st.totalValidVotes, st.totalInvalidVotes, '']);
           });
         }
+      }
+
+      const recRows = getReconciliationSummaryRows();
+      if (recRows.length > 0) {
+        rows.push([]);
+        rows.push(['مطابقة العدد الورقي الفعلي للصناديق']);
+        rows.push(['الصندوق', 'العدد الإلكتروني', 'العدد الورقي الفعلي', 'الفرق', 'الحالة', 'مبرر التجاوز']);
+        recRows.forEach((r) => {
+          rows.push([
+            r.boxName,
+            r.recordedCount,
+            r.physicalCount === null ? 'غير مُدخل' : r.physicalCount,
+            r.diff === null ? '-' : r.diff,
+            r.statusLabel,
+            r.overrideReason || '-'
+          ]);
+        });
+      }
+
+      const overrideRows = getStatusOverrideLogRows();
+      if (overrideRows.length > 0) {
+        rows.push([]);
+        rows.push(['تعديلات حالة المرشحين اليدوية (STATUS_OVERRIDE)']);
+        rows.push(['م', 'المرشح', 'الحالة السابقة', 'الحالة الجديدة', 'السبب الموثق', 'التوقيت (ISO)']);
+        overrideRows.forEach((o, idx) => {
+          rows.push([idx + 1, o.candidateName, o.prevStatus, o.newStatus, o.reason, o.ts]);
+        });
       }
 
       rows.push([]);
@@ -4209,9 +4338,14 @@
       attributionRow.push('تم تطوير تطبيق (فرز) (https://fakhr.me/farz) بواسطة محمد فؤاد فخرالدين (https://fakhr.me), واتاحته مجانا للمؤسسات الغير هادفة للربح وذلك دون ادنى مسئولية عليه');
       rows.unshift(attributionRow, []);
 
-      const csvContent = '\uFEFF' + rows.map((r) =>
-        r.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')
-      ).join('\r\n');
+      const sanitizeCsvCell = (cell) => {
+        const str = String(cell ?? '');
+        const safe = (/^[=+@\t\r]/.test(str) || (/^-/.test(str) && !/^-[0-9]+(\.[0-9]+)?%?$/.test(str) && str !== '-'))
+          ? `'${str}`
+          : str;
+        return `"${safe.replace(/"/g, '""')}"`;
+      };
+      const csvContent = '\uFEFF' + rows.map((r) => r.map(sanitizeCsvCell).join(',')).join('\r\n');
 
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
