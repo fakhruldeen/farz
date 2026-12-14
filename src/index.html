@@ -55,7 +55,7 @@
   <link id="faviconLink" rel="icon" type="image/png" href="./icon-192.png">
 
   <meta name="farz-app-version" content="__FARZ_APP_VERSION__">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
   <script type="module" src="./main.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-900">
@@ -67,7 +67,7 @@
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
           <a href="https://fakhr.me/farz" target="_blank" rel="noopener noreferrer" title="موقع تطبيق فرز" class="w-11 h-11 rounded-2xl bg-civic-800 text-white flex items-center justify-center shadow-sm shrink-0 overflow-hidden border border-civic-700">
-            <img src="./icon-192.png" alt="شعار تطبيق فرز" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-cover">
+            <img src="./icon-192.png" alt="شعار تطبيق فرز" data-img-fallback="next" class="w-full h-full object-cover">
             <svg class="hidden w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
             </svg>
@@ -84,47 +84,47 @@
 
         <!-- أزرار التحكم السريعة على الهواتف -->
         <div class="mobile-header-actions flex items-center gap-1.5 shrink-0">
-          <button type="button" onclick="openHelpModal()" title="دليل استخدام تطبيق فرز" class="px-2.5 py-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-bold transition">
+          <button type="button" data-ev="click" data-fn="openHelpModal" title="دليل استخدام تطبيق فرز" class="px-2.5 py-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-bold transition">
             ❓ المساعدة
           </button>
-          <button type="button" onclick="handleSmartPwaInstallClick()" title="تثبيت التطبيق على جهازك (PWA)" class="px-2.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold transition flex items-center gap-1 shadow-sm">
+          <button type="button" data-ev="click" data-fn="handleSmartPwaInstallClick" title="تثبيت التطبيق على جهازك (PWA)" class="px-2.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold transition flex items-center gap-1 shadow-sm">
             <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
             </svg>
             <span>تثبيت</span>
           </button>
-          <button type="button" onclick="toggleSound()" title="تفعيل أو كتم المؤثرات الصوتية" aria-label="تفعيل أو كتم المؤثرات الصوتية" class="sound-toggle-btn p-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-bold transition">🔊</button>
+          <button type="button" data-ev="click" data-fn="toggleSound" title="تفعيل أو كتم المؤثرات الصوتية" aria-label="تفعيل أو كتم المؤثرات الصوتية" class="sound-toggle-btn p-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-bold transition">🔊</button>
         </div>
       </div>
 
       <!-- شريط التنقل بين المراحل الثلاث -->
       <nav aria-label="مراحل الفرز" class="flex items-center bg-civic-800 p-1 rounded-2xl border border-civic-700 order-3 lg:order-2">
-        <button type="button" id="nav-setup" onclick="switchStage('setup')" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 bg-white text-civic-900 shadow-sm">
+        <button type="button" id="nav-setup" data-ev="click" data-fn="switchStage" data-arg="setup" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 bg-white text-civic-900 shadow-sm">
           <span>1. الإعداد</span>
         </button>
-        <button type="button" id="nav-tally" onclick="switchStage('tally')" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 text-slate-300 hover:bg-civic-700 hover:text-white">
+        <button type="button" id="nav-tally" data-ev="click" data-fn="switchStage" data-arg="tally" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 text-slate-300 hover:bg-civic-700 hover:text-white">
           <span>2. الفرز المباشر</span>
           <span id="navTallyCount" class="px-1.5 py-0.5 rounded-full text-[11px] bg-emerald-700 text-white">0</span>
         </button>
-        <button type="button" id="nav-results" onclick="switchStage('results')" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 text-slate-300 hover:bg-civic-700 hover:text-white">
+        <button type="button" id="nav-results" data-ev="click" data-fn="switchStage" data-arg="results" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 text-slate-300 hover:bg-civic-700 hover:text-white">
           <span>3. النتيجة</span>
         </button>
       </nav>
 
       <!-- أزرار التحكم السريعة على الشاشات الكبيرة -->
       <div class="desktop-header-actions items-center gap-2 order-2 lg:order-3">
-        <button type="button" onclick="openHelpModal()" title="دليل استخدام تطبيق فرز وشرح الإمكانيات" class="px-3 py-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-extrabold transition flex items-center gap-1.5">
+        <button type="button" data-ev="click" data-fn="openHelpModal" title="دليل استخدام تطبيق فرز وشرح الإمكانيات" class="px-3 py-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-extrabold transition flex items-center gap-1.5">
           <span>❓ المساعدة</span>
         </button>
 
-        <button type="button" id="installPwaBtn" onclick="openInstallPwaModal()" title="تثبيت التطبيق على جهازك (PWA)" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold transition flex items-center gap-1.5 shadow-sm">
+        <button type="button" id="installPwaBtn" data-ev="click" data-fn="openInstallPwaModal" title="تثبيت التطبيق على جهازك (PWA)" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold transition flex items-center gap-1.5 shadow-sm">
           <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
           </svg>
           <span id="installPwaBtnLabel">تثبيت التطبيق</span>
         </button>
 
-        <button type="button" onclick="toggleSound()" title="تفعيل أو كتم المؤثرات الصوتية" aria-label="تفعيل أو كتم المؤثرات الصوتية" class="sound-toggle-btn p-2.5 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-bold transition">🔊</button>
+        <button type="button" data-ev="click" data-fn="toggleSound" title="تفعيل أو كتم المؤثرات الصوتية" aria-label="تفعيل أو كتم المؤثرات الصوتية" class="sound-toggle-btn p-2.5 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-bold transition">🔊</button>
       </div>
     </div>
   </header>
@@ -143,22 +143,22 @@
           <p class="text-xs sm:text-sm text-slate-500 mt-0.5">أدخل أسماء المرشحين وضوابط احتساب الفائزين ولجنة الفرز قبل بدء استقبال الأوراق.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="downloadFullAppZip()" class="lg:hidden px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold">
+          <button type="button" data-ev="click" data-fn="downloadFullAppZip" class="lg:hidden px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold">
             📦 تحميل ZIP
           </button>
-          <button type="button" onclick="openDataActionModal('export')" class="lg:hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+          <button type="button" data-ev="click" data-fn="openDataActionModal" data-arg="export" class="lg:hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
             📤 تصدير JSON
           </button>
-          <button type="button" onclick="openDataActionModal('merge')" class="lg:hidden px-3 py-2 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 border border-civic-200 text-xs font-extrabold">
+          <button type="button" data-ev="click" data-fn="openDataActionModal" data-arg="merge" class="lg:hidden px-3 py-2 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 border border-civic-200 text-xs font-extrabold">
             🔀 دمج ملفات
           </button>
-          <button type="button" onclick="openDataActionModal('restore')" class="lg:hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+          <button type="button" data-ev="click" data-fn="openDataActionModal" data-arg="restore" class="lg:hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
             📥 استعادة نسخة
           </button>
-          <button type="button" onclick="confirmResetAll()" class="lg:hidden px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold">
+          <button type="button" data-ev="click" data-fn="confirmResetAll" class="lg:hidden px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold">
             🗑️ تصفير
           </button>
-          <button type="button" onclick="startTallyStage()" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
+          <button type="button" data-ev="click" data-fn="startTallyStage" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
             <span>الانتقال إلى شاشة الفرز المباشر</span>
             <span>←</span>
           </button>
@@ -174,7 +174,7 @@
             <h3 class="text-base font-black text-civic-900 border-b border-slate-100 pb-3 flex flex-wrap items-center gap-2">
               <span>📋</span>
               <span>بيانات اللجنة وضوابط التصويت والفوز</span>
-              <button type="button" id="loadSampleDataBtn" onclick="addSampleCandidates()" class="mr-auto px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+              <button type="button" id="loadSampleDataBtn" data-ev="click" data-fn="addSampleCandidates" class="mr-auto px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
                 ✨ بيانات تجريبية
               </button>
               <span id="votingRulesLockedBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-extrabold">🔒 الضوابط مقفلة بعد بدء الفرز</span>
@@ -183,23 +183,23 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div class="sm:col-span-2">
                 <label class="block text-xs font-extrabold text-slate-700 mb-1">اسم الانتخابات / اللجنة</label>
-                <input type="text" id="electionTitleInput" oninput="updateSetting('title', this.value)" placeholder="مثال: انتخابات مجلس الإدارة - اللجنة الرئيسية" class="w-full text-sm font-semibold">
+                <input type="text" id="electionTitleInput" data-ev="input" data-fn="updateSetting" data-arg="title" data-val="value" placeholder="مثال: انتخابات مجلس الإدارة - اللجنة الرئيسية" class="w-full text-sm font-semibold">
               </div>
 
               <div>
                 <label class="block text-xs font-extrabold text-slate-700 mb-1">إجمالي من لهم حق التصويت (اختياري)</label>
-                <input type="number" id="eligibleVotersInput" min="0" oninput="updateSetting('eligibleVoters', parseInt(this.value, 10) || 0)" placeholder="مثال: 250" class="w-full text-sm font-semibold">
+                <input type="number" id="eligibleVotersInput" min="0" data-ev="input" data-fn="updateSetting" data-arg="eligibleVoters" data-val="int0" placeholder="مثال: 250" class="w-full text-sm font-semibold">
               </div>
 
               <div>
                 <label class="block text-xs font-extrabold text-slate-700 mb-1">عدد الناجحين / المقاعد المطلوبة</label>
-                <input type="number" id="winnersCountInput" aria-label="عدد الناجحين أو المقاعد المطلوبة" min="1" oninput="updateSetting('winnersCount', Math.max(1, parseInt(this.value, 10) || 1))" class="w-full text-sm font-semibold">
+                <input type="number" id="winnersCountInput" aria-label="عدد الناجحين أو المقاعد المطلوبة" min="1" data-ev="input" data-fn="updateSetting" data-arg="winnersCount" data-val="int1" class="w-full text-sm font-semibold">
               </div>
 
               <div class="sm:col-span-2 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <label for="ballotChoicesModeSelect" class="text-xs font-extrabold text-civic-900">ضابط عدد الاختيارات بالورقة لاعتبار الصوت صحيحاً:</label>
-                  <select id="ballotChoicesModeSelect" onchange="updateBallotChoicesMode(this.value)" class="sm:w-48 text-xs font-bold">
+                  <select id="ballotChoicesModeSelect" data-ev="change" data-fn="updateBallotChoicesMode" data-val="value" class="sm:w-48 text-xs font-bold">
                     <option value="range">حد أدنى وحد أقصى</option>
                     <option value="exact">رقم ثابت بالضبط</option>
                   </select>
@@ -208,19 +208,19 @@
                 <div id="ballotChoicesRangeBox" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label for="minChoicesInput" class="block text-xs font-extrabold text-slate-700 mb-1">الحد الأدنى للاختيارات بالورقة</label>
-                    <input type="number" id="minChoicesInput" min="0" oninput="updateSetting('minChoices', Math.max(0, parseInt(this.value, 10) || 0))" class="w-full text-sm font-semibold">
+                    <input type="number" id="minChoicesInput" min="0" data-ev="input" data-fn="updateSetting" data-arg="minChoices" data-val="int0" class="w-full text-sm font-semibold">
                     <span class="text-[11px] text-slate-500 block mt-0.5">اتركه 0 أو 1 لقبول اختيار مرشح واحد على الأقل.</span>
                   </div>
                   <div>
                     <label for="maxChoicesInput" class="block text-xs font-extrabold text-slate-700 mb-1">الحد الأقصى للاختيارات بالورقة</label>
-                    <input type="number" id="maxChoicesInput" min="0" oninput="updateSetting('maxChoices', Math.max(0, parseInt(this.value, 10) || 0))" class="w-full text-sm font-semibold">
+                    <input type="number" id="maxChoicesInput" min="0" data-ev="input" data-fn="updateSetting" data-arg="maxChoices" data-val="int0" class="w-full text-sm font-semibold">
                     <span class="text-[11px] text-slate-500 block mt-0.5">اتركه 0 ليكون الاختيار مفتوحاً بدون حد أقصى.</span>
                   </div>
                 </div>
 
                 <div id="ballotChoicesExactBox" class="hidden">
                   <label for="exactChoicesInput" class="block text-xs font-extrabold text-slate-700 mb-1">عدد الاختيارات المطلوب بالضبط بالورقة</label>
-                  <input type="number" id="exactChoicesInput" min="1" oninput="updateSetting('exactChoices', Math.max(1, parseInt(this.value, 10) || 1))" class="w-full sm:w-48 text-sm font-semibold">
+                  <input type="number" id="exactChoicesInput" min="1" data-ev="input" data-fn="updateSetting" data-arg="exactChoices" data-val="int1" class="w-full sm:w-48 text-sm font-semibold">
                   <span class="text-[11px] text-slate-500 block mt-0.5">يجب اختيار هذا العدد بالضبط؛ أي زيادة أو نقصان يُسجّل كصوت غير صحيح.</span>
                 </div>
 
@@ -231,7 +231,7 @@
 
               <div class="sm:col-span-2 flex items-center">
                 <label class="flex items-center gap-2.5 cursor-pointer p-3 rounded-xl bg-slate-50 border border-slate-200 w-full">
-                  <input type="checkbox" id="hideResultsCheckbox" onchange="updateSetting('hideResultsDuringTally', this.checked)">
+                  <input type="checkbox" id="hideResultsCheckbox" data-ev="change" data-fn="updateSetting" data-arg="hideResultsDuringTally" data-val="checked">
                   <span class="text-xs font-extrabold text-slate-800">إخفاء أرقام النتائج أثناء الفرز</span>
                 </label>
               </div>
@@ -240,20 +240,20 @@
             <!-- النصاب القانوني والحد الأدنى للفوز -->
             <div class="pt-3 border-t border-slate-100 space-y-3">
               <label class="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" id="quorumEnabledCheckbox" onchange="toggleQuorumSetting(this.checked)">
+                <input type="checkbox" id="quorumEnabledCheckbox" data-ev="change" data-fn="toggleQuorumSetting" data-val="checked">
                 <span class="text-xs sm:text-sm font-extrabold text-slate-800">تطبيق شرط الحد الأدنى للحاضرين (النصاب القانوني)</span>
               </label>
 
               <div id="quorumInputBox" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
                 <label class="block text-xs font-extrabold text-amber-900">الحد الأدنى لعدد الحاضرين (الأوراق) لاكتمال النصاب:</label>
-                <input type="number" id="quorumMinInput" aria-label="الحد الأدنى لعدد الحضور للنصاب" min="1" oninput="updateSetting('quorumMinAttendees', Math.max(1, parseInt(this.value, 10) || 1))" class="w-full sm:w-48 text-sm font-bold">
+                <input type="number" id="quorumMinInput" aria-label="الحد الأدنى لعدد الحضور للنصاب" min="1" data-ev="input" data-fn="updateSetting" data-arg="quorumMinAttendees" data-val="int1" class="w-full sm:w-48 text-sm font-bold">
                 <p class="text-[11px] text-amber-800">إذا كان إجمالي الأوراق أقل من هذا العدد، تظهر نتيجة الفرز بدون إعلان فائز ويُعتمد قرار اللجنة.</p>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div>
                   <label class="block text-xs font-extrabold text-slate-700 mb-1">شرط الحد الأدنى للأصوات للفوز</label>
-                  <select id="minVotesTypeSelect" aria-label="نوع الحد الأدنى للأصوات المطلوب للفوز" onchange="updateMinVotesType(this.value)" class="w-full text-xs sm:text-sm font-semibold">
+                  <select id="minVotesTypeSelect" aria-label="نوع الحد الأدنى للأصوات المطلوب للفوز" data-ev="change" data-fn="updateMinVotesType" data-val="value" class="w-full text-xs sm:text-sm font-semibold">
                     <option value="none">بدون حد أدنى (الأعلى أصواتاً)</option>
                     <option value="fixed">عدد أصوات ثابت</option>
                     <option value="pct_attendees">نسبة مئوية (%) من الحاضرين</option>
@@ -263,7 +263,7 @@
                 </div>
                 <div id="minVotesValueBox" class="hidden">
                   <label id="minVotesValueLabel" class="block text-xs font-extrabold text-slate-700 mb-1">القيمة المطلوبة</label>
-                  <input type="number" id="minVotesValueInput" aria-label="قيمة الحد الأدنى للأصوات" min="1" step="any" oninput="updateSetting('minVotesValue', Math.max(0, parseFloat(this.value) || 0))" class="w-full text-sm font-bold">
+                  <input type="number" id="minVotesValueInput" aria-label="قيمة الحد الأدنى للأصوات" min="1" step="any" data-ev="input" data-fn="updateSetting" data-arg="minVotesValue" data-val="float0" class="w-full text-sm font-bold">
                 </div>
               </div>
             </div>
@@ -280,11 +280,11 @@
             <div class="space-y-3">
               <div class="flex flex-wrap items-center gap-4">
                 <label class="flex items-center gap-2 cursor-pointer text-xs font-extrabold text-slate-700">
-                  <input type="radio" name="electionDurationMode" value="single" onchange="setElectionDurationMode('single')">
+                  <input type="radio" name="electionDurationMode" value="single" data-ev="change" data-fn="setElectionDurationMode" data-arg="single">
                   <span>يوم انتخابي واحد</span>
                 </label>
                 <label class="flex items-center gap-2 cursor-pointer text-xs font-extrabold text-slate-700">
-                  <input type="radio" name="electionDurationMode" value="multi" onchange="setElectionDurationMode('multi')">
+                  <input type="radio" name="electionDurationMode" value="multi" data-ev="change" data-fn="setElectionDurationMode" data-arg="multi">
                   <span>أكثر من يوم</span>
                 </label>
               </div>
@@ -292,38 +292,38 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label id="electionStartDateLabel" class="block text-xs font-extrabold text-slate-700 mb-1">تاريخ إجراء الانتخابات</label>
-                  <input type="date" id="electionStartDateInput" aria-label="تاريخ بدء الانتخابات" onchange="updateSetting('electionStartDate', this.value)" class="w-full text-sm font-semibold">
+                  <input type="date" id="electionStartDateInput" aria-label="تاريخ بدء الانتخابات" data-ev="change" data-fn="updateSetting" data-arg="electionStartDate" data-val="value" class="w-full text-sm font-semibold">
                 </div>
                 <div id="electionEndDateBox" class="hidden">
                   <label class="block text-xs font-extrabold text-slate-700 mb-1">إلى تاريخ</label>
-                  <input type="date" id="electionEndDateInput" aria-label="تاريخ انتهاء الانتخابات" onchange="updateSetting('electionEndDate', this.value)" class="w-full text-sm font-semibold">
+                  <input type="date" id="electionEndDateInput" aria-label="تاريخ انتهاء الانتخابات" data-ev="change" data-fn="updateSetting" data-arg="electionEndDate" data-val="value" class="w-full text-sm font-semibold">
                 </div>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
                 <div>
                   <label class="block text-xs font-extrabold text-slate-700 mb-1">تاريخ الفرز</label>
-                  <input type="date" id="tallyDateInput" aria-label="تاريخ بدء الفرز" onchange="updateSetting('tallyDate', this.value)" class="w-full text-sm font-semibold">
+                  <input type="date" id="tallyDateInput" aria-label="تاريخ بدء الفرز" data-ev="change" data-fn="updateSetting" data-arg="tallyDate" data-val="value" class="w-full text-sm font-semibold">
                 </div>
                 <div>
                   <label class="block text-xs font-extrabold text-slate-700 mb-1">موعد بدء الفرز</label>
-                  <input type="time" id="tallyStartTimeInput" aria-label="ساعة بدء الفرز" onchange="updateSetting('tallyStartTime', this.value)" class="w-full text-sm font-semibold">
+                  <input type="time" id="tallyStartTimeInput" aria-label="ساعة بدء الفرز" data-ev="change" data-fn="updateSetting" data-arg="tallyStartTime" data-val="value" class="w-full text-sm font-semibold">
                 </div>
               </div>
 
               <div class="pt-2 border-t border-slate-100 space-y-2">
                 <label class="flex items-center gap-2.5 cursor-pointer">
-                  <input type="checkbox" id="tallyEndAutoCheckbox" onchange="toggleTallyEndAuto(this.checked)">
+                  <input type="checkbox" id="tallyEndAutoCheckbox" data-ev="change" data-fn="toggleTallyEndAuto" data-val="checked">
                   <span class="text-xs font-extrabold text-slate-800">تسجيل تاريخ وموعد نهاية الفرز تلقائياً عند اعتماد النتيجة</span>
                 </label>
                 <div id="tallyEndManualBox" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <div>
                     <label class="block text-xs font-extrabold text-slate-700 mb-1">تاريخ نهاية الفرز</label>
-                    <input type="date" id="tallyEndDateInput" aria-label="تاريخ نهاية الفرز" onchange="updateSetting('tallyEndDate', this.value)" class="w-full text-sm font-semibold">
+                    <input type="date" id="tallyEndDateInput" aria-label="تاريخ نهاية الفرز" data-ev="change" data-fn="updateSetting" data-arg="tallyEndDate" data-val="value" class="w-full text-sm font-semibold">
                   </div>
                   <div>
                     <label class="block text-xs font-extrabold text-slate-700 mb-1">موعد نهاية الفرز</label>
-                    <input type="time" id="tallyEndTimeInput" aria-label="ساعة نهاية الفرز" onchange="updateSetting('tallyEndTime', this.value)" class="w-full text-sm font-semibold">
+                    <input type="time" id="tallyEndTimeInput" aria-label="ساعة نهاية الفرز" data-ev="change" data-fn="updateSetting" data-arg="tallyEndTime" data-val="value" class="w-full text-sm font-semibold">
                   </div>
                 </div>
               </div>
@@ -340,11 +340,11 @@
 
             <div class="flex flex-wrap items-center gap-4">
               <label class="flex items-center gap-2 cursor-pointer text-xs sm:text-sm font-extrabold text-slate-700">
-                <input type="radio" name="boxMode" value="single" onchange="setBoxMode('single')">
+                <input type="radio" name="boxMode" value="single" data-ev="change" data-fn="setBoxMode" data-arg="single">
                 <span>صندوق واحد (فرز مباشر)</span>
               </label>
               <label class="flex items-center gap-2 cursor-pointer text-xs sm:text-sm font-extrabold text-slate-700">
-                <input type="radio" name="boxMode" value="multiple" onchange="setBoxMode('multiple')">
+                <input type="radio" name="boxMode" value="multiple" data-ev="change" data-fn="setBoxMode" data-arg="multiple">
                 <span>أكثر من صندوق (فرز متسلسل)</span>
               </label>
             </div>
@@ -353,7 +353,7 @@
               <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
                 <input type="text" id="newBoxNameInput" aria-label="اسم أو رقم الصندوق" placeholder="اسم أو رقم الصندوق (مثال: صندوق 1)" class="sm:col-span-6 text-xs sm:text-sm font-semibold">
                 <input type="number" id="newBoxCapacityInput" aria-label="سعة الصندوق بالأوراق" min="0" placeholder="عدد الأوراق (اختياري)" class="sm:col-span-4 text-xs sm:text-sm font-semibold">
-                <button type="button" onclick="addBox()" class="sm:col-span-2 px-3 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold">
+                <button type="button" data-ev="click" data-fn="addBox" class="sm:col-span-2 px-3 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold">
                   + إضافة
                 </button>
               </div>
@@ -363,7 +363,7 @@
                 <input type="number" id="quickBoxCountInput" aria-label="عدد الصناديق السريع" min="2" max="50" value="3" class="w-16 text-xs font-bold text-center py-1">
                 <span class="text-xs text-slate-600">صناديق ×</span>
                 <input type="number" id="quickBoxCapInput" aria-label="سعة كل صندوق" min="0" placeholder="ورقة/صندوق" class="w-28 text-xs font-bold text-center py-1">
-                <button type="button" onclick="generateQuickBoxes()" class="px-3 py-1.5 rounded-lg bg-civic-100 hover:bg-civic-200 text-civic-900 text-xs font-extrabold">
+                <button type="button" data-ev="click" data-fn="generateQuickBoxes" class="px-3 py-1.5 rounded-lg bg-civic-100 hover:bg-civic-200 text-civic-900 text-xs font-extrabold">
                   إنشاء
                 </button>
               </div>
@@ -381,12 +381,12 @@
                 <span id="deviceRegistryCountBadge" class="px-2 py-0.5 rounded-full bg-civic-50 text-civic-900 border border-civic-200 text-[11px] font-extrabold">0 جهاز</span>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <button type="button" id="exportDeviceEnrollmentBtn" onclick="exportDeviceEnrollment()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-extrabold">
+                <button type="button" id="exportDeviceEnrollmentBtn" data-ev="click" data-fn="exportDeviceEnrollment" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-extrabold">
                   📤 تصدير ملف تعريف هذا الجهاز
                 </button>
                 <label class="px-3 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5">
                   <span>📥 تسجيل مفاتيح أجهزة</span>
-                  <input type="file" id="importDeviceEnrollmentInput" multiple accept=".json,application/json" onchange="handleEnrollmentFilesImport(this)" class="hidden">
+                  <input type="file" id="importDeviceEnrollmentInput" multiple accept=".json,application/json" data-ev="change" data-fn="handleEnrollmentFilesImport" data-val="this" class="hidden">
                 </label>
               </div>
               <div id="deviceRegistryListContainer" class="space-y-1.5"></div>
@@ -402,13 +402,13 @@
                 <span id="candidatesLockedBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-extrabold">🔒 مقفل بعد بدء الفرز</span>
               </h3>
               <div class="flex items-center gap-1.5">
-                <button type="button" onclick="openBulkModal()" class="px-2.5 py-1.5 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 border border-civic-200 text-xs font-extrabold">
+                <button type="button" data-ev="click" data-fn="openBulkModal" class="px-2.5 py-1.5 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 border border-civic-200 text-xs font-extrabold">
                   📋 إضافة دفعة
                 </button>
               </div>
             </div>
 
-            <form onsubmit="handleAddCandidate(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <form data-ev="submit" data-fn="handleAddCandidate" data-val="event" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
               <input type="text" id="candidateNameInput" aria-label="اسم المرشح" placeholder="اسم المرشح كاملاً..." class="sm:col-span-7 text-sm font-semibold">
               <input type="text" id="candidateSymbolInput" aria-label="رمز أو رقم المرشح" placeholder="الرمز / الرقم (اختياري)" class="sm:col-span-3 text-sm font-semibold">
               <button type="submit" class="sm:col-span-2 px-3 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">
@@ -430,7 +430,7 @@
                 <span>⚖️</span>
                 <span>أعضاء لجنة الفرز</span>
               </h3>
-              <form onsubmit="handleAddCommitteeMember(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <form data-ev="submit" data-fn="handleAddCommitteeMember" data-val="event" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
                 <input type="text" id="committeeNameInput" aria-label="اسم عضو اللجنة" placeholder="اسم عضو اللجنة..." class="sm:col-span-6 text-xs sm:text-sm font-semibold">
                 <select id="committeeRoleSelect" aria-label="صفة عضو اللجنة" class="sm:col-span-4 text-xs sm:text-sm font-semibold">
                   <option value="رئيس لجنة الفرز">رئيس لجنة الفرز</option>
@@ -450,9 +450,9 @@
                 <span>👁️</span>
                 <span>الحضور (مراقبون / ممثلو مرشحين / مرشحون)</span>
               </h3>
-              <form onsubmit="handleAddObserver(event)" class="space-y-2">
+              <form data-ev="submit" data-fn="handleAddObserver" data-val="event" class="space-y-2">
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                  <select id="observerRoleSelect" aria-label="صفة الحاضر" onchange="handleObserverRoleChange()" class="sm:col-span-5 text-xs sm:text-sm font-semibold">
+                  <select id="observerRoleSelect" aria-label="صفة الحاضر" data-ev="change" data-fn="handleObserverRoleChange" class="sm:col-span-5 text-xs sm:text-sm font-semibold">
                     <option value="مراقب / جهة إشرافية">مراقب / جهة إشرافية</option>
                     <option value="ممثل مرشح / وكيل">ممثل مرشح / وكيل</option>
                     <option value="مرشح حاضر بنفسه">مرشح حاضر بنفسه</option>
@@ -462,7 +462,7 @@
                   <input type="text" id="observerNameTextInput" aria-label="اسم الحاضر" placeholder="اسم الحاضر..." class="sm:col-span-7 text-xs sm:text-sm font-semibold">
 
                   <!-- قائمة منسدلة بأسماء المرشحين (تظهر تلقائياً عند اختيار مرشح حاضر بنفسه) -->
-                  <select id="observerCandidateSelect" aria-label="اختيار المرشح الحاضر" onchange="handleObserverCandidateSelectChange()" class="hidden sm:col-span-7 text-xs sm:text-sm font-semibold">
+                  <select id="observerCandidateSelect" aria-label="اختيار المرشح الحاضر" data-ev="change" data-fn="handleObserverCandidateSelectChange" class="hidden sm:col-span-7 text-xs sm:text-sm font-semibold">
                     <option value="">-- اختر المرشح من القائمة --</option>
                   </select>
                 </div>
@@ -484,15 +484,15 @@
 
           <!-- شريط التنقل السفلي بين صفحات الإعداد -->
           <div id="setupStepFooterNav" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between gap-3">
-            <button type="button" id="setupPrevBtn" onclick="prevSetupStep()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-extrabold transition disabled:opacity-40 disabled:cursor-not-allowed">
+            <button type="button" id="setupPrevBtn" data-ev="click" data-fn="prevSetupStep" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-extrabold transition disabled:opacity-40 disabled:cursor-not-allowed">
               → السابق
             </button>
             <span id="setupStepCounter" class="text-xs sm:text-sm font-extrabold text-slate-600">صفحة 1 من 5</span>
             <div class="flex items-center gap-2">
-              <button type="button" id="setupNextBtn" onclick="nextSetupStep()" class="px-4 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold transition">
+              <button type="button" id="setupNextBtn" data-ev="click" data-fn="nextSetupStep" class="px-4 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold transition">
                 التالي ←
               </button>
-              <button type="button" id="setupFinishToTallyBtn" onclick="startTallyStage()" class="hidden px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-black transition">
+              <button type="button" id="setupFinishToTallyBtn" data-ev="click" data-fn="startTallyStage" class="hidden px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-black transition">
                 بدء الفرز المباشر ←
               </button>
             </div>
@@ -509,7 +509,7 @@
             </div>
 
             <nav aria-label="التنقل بين صفحات الإعداد" class="space-y-2">
-              <button type="button" data-setup-step="rules" onclick="setSetupStep('rules')" class="setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5">
+              <button type="button" data-setup-step="rules" data-ev="click" data-fn="setSetupStep" data-arg="rules" class="setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5">
                 <span class="setup-step-num w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0">1</span>
                 <span class="min-w-0 flex-1">
                   <span class="block text-xs font-black truncate">بيانات اللجنة والضوابط</span>
@@ -517,7 +517,7 @@
                 </span>
               </button>
 
-              <button type="button" data-setup-step="schedule" onclick="setSetupStep('schedule')" class="setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5">
+              <button type="button" data-setup-step="schedule" data-ev="click" data-fn="setSetupStep" data-arg="schedule" class="setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5">
                 <span class="setup-step-num w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0">2</span>
                 <span class="min-w-0 flex-1">
                   <span class="block text-xs font-black truncate">التواريخ والمواعيد</span>
@@ -525,7 +525,7 @@
                 </span>
               </button>
 
-              <button type="button" data-setup-step="boxes" onclick="setSetupStep('boxes')" class="setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5">
+              <button type="button" data-setup-step="boxes" data-ev="click" data-fn="setSetupStep" data-arg="boxes" class="setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5">
                 <span class="setup-step-num w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0">3</span>
                 <span class="min-w-0 flex-1">
                   <span class="block text-xs font-black truncate">صناديق الاقتراع</span>
@@ -533,7 +533,7 @@
                 </span>
               </button>
 
-              <button type="button" data-setup-step="candidates" onclick="setSetupStep('candidates')" class="setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5">
+              <button type="button" data-setup-step="candidates" data-ev="click" data-fn="setSetupStep" data-arg="candidates" class="setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5">
                 <span class="setup-step-num w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0">4</span>
                 <span class="min-w-0 flex-1">
                   <span class="block text-xs font-black truncate">قائمة المرشحين</span>
@@ -541,7 +541,7 @@
                 </span>
               </button>
 
-              <button type="button" data-setup-step="committee" onclick="setSetupStep('committee')" class="setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5">
+              <button type="button" data-setup-step="committee" data-ev="click" data-fn="setSetupStep" data-arg="committee" class="setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5">
                 <span class="setup-step-num w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0">5</span>
                 <span class="min-w-0 flex-1">
                   <span class="block text-xs font-black truncate">لجنة الفرز والحضور</span>
@@ -596,7 +596,7 @@
               <span id="selectedCountBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-civic-50 text-civic-900 border border-civic-200">
                 المختار: 0
               </span>
-              <button type="button" onclick="clearCurrentSelection()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+              <button type="button" data-ev="click" data-fn="clearCurrentSelection" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
                 مسح الاختيار
               </button>
             </div>
@@ -608,7 +608,7 @@
               <div id="tallyFinishedTitle" class="text-xs sm:text-sm font-black">🔒 تم إنهاء عملية الفرز — لوحة الفرز غير نشطة حالياً</div>
               <p id="tallyFinishedSubtext" class="text-[11px] font-semibold text-slate-600"></p>
             </div>
-            <button type="button" id="tallyReopenFromBannerBtn" onclick="openReopenTallyModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black shadow-sm transition shrink-0">
+            <button type="button" id="tallyReopenFromBannerBtn" data-ev="click" data-fn="openReopenTallyModal" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black shadow-sm transition shrink-0">
               🔓 إعادة فتح الفرز
             </button>
           </div>
@@ -622,7 +622,7 @@
               <p id="tallyPausedReasonText" class="text-xs font-bold text-amber-900"></p>
               <p id="tallyPausedTimeText" class="text-[11px] font-semibold text-amber-700"></p>
             </div>
-            <button type="button" onclick="resumeTally()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black shadow-sm transition shrink-0">
+            <button type="button" data-ev="click" data-fn="resumeTally" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black shadow-sm transition shrink-0">
               ▶️ استئناف عملية الفرز
             </button>
           </div>
@@ -634,7 +634,7 @@
               <div id="overLimitAlertText" class="text-xs sm:text-sm font-bold text-rose-800">
                 ⚠️ عدد المرشحين المختارين لا يستوفي شروط الورقة الصحيحة!
               </div>
-              <button type="button" onclick="recordInvalidBallot()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shrink-0">
+              <button type="button" data-ev="click" data-fn="recordInvalidBallot" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shrink-0">
                 تسجيلها كصوت باطل فوراً
               </button>
             </div>
@@ -644,17 +644,17 @@
 
             <!-- أزرار اعتماد الورقة -->
             <div class="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <button type="button" id="submitValidBtn" onclick="recordValidBallot()" class="py-3.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
+              <button type="button" id="submitValidBtn" data-ev="click" data-fn="recordValidBallot" class="py-3.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
                 <span>✅ اعتماد صوت صحيح</span>
                 <span class="text-[11px] opacity-80">(Enter)</span>
               </button>
 
-              <button type="button" onclick="recordBlankBallot()" class="py-3.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
+              <button type="button" data-ev="click" data-fn="recordBlankBallot" class="py-3.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
                 <span>⬜ ورقة فارغة (بيضاء)</span>
                 <span class="text-[11px] opacity-80">(0)</span>
               </button>
 
-              <button type="button" onclick="recordInvalidBallot()" class="py-3.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
+              <button type="button" data-ev="click" data-fn="recordInvalidBallot" class="py-3.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
                 <span>❌ صوت باطل</span>
                 <span class="text-[11px] opacity-80">(X)</span>
               </button>
@@ -664,22 +664,22 @@
           <!-- تنبيه التراجع السريع بعد تسجيل الورقة -->
           <div id="quickUndoBanner" class="hidden p-3 rounded-xl bg-civic-50 border border-civic-200 flex items-center justify-between gap-3">
             <span id="quickUndoText" class="text-xs font-bold text-civic-900"></span>
-            <button type="button" onclick="undoLastBallot()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-civic-900 border border-civic-200 text-xs font-extrabold shrink-0">
+            <button type="button" data-ev="click" data-fn="undoLastBallot" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-civic-900 border border-civic-200 text-xs font-extrabold shrink-0">
               ↩️ تراجع عن هذه الورقة
             </button>
           </div>
 
           <!-- أزرار التراجع وإيقاف/استئناف الفرز والانتقال للنتيجة -->
           <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <button type="button" id="undoBallotBtn" onclick="undoLastBallot()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold transition">
+            <button type="button" id="undoBallotBtn" data-ev="click" data-fn="undoLastBallot" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold transition">
               ↩️ تراجع عن آخر ورقة (Ctrl+Z)
             </button>
 
-            <button type="button" id="pauseTallyBtn" onclick="handlePauseResumeClick()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-black shadow-sm transition">
+            <button type="button" id="pauseTallyBtn" data-ev="click" data-fn="handlePauseResumeClick" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-black shadow-sm transition">
               ⏸️ إيقاف عملية الفرز
             </button>
 
-            <button type="button" onclick="finishTallyAndShowResults()" class="px-5 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-black shadow-sm transition">
+            <button type="button" data-ev="click" data-fn="finishTallyAndShowResults" class="px-5 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-black shadow-sm transition">
               🏁 الانتقال إلى صفحة النتيجة (Ctrl+Enter) ←
             </button>
           </div>
@@ -701,9 +701,9 @@
               <div id="activeBoxProgressBar" class="bg-emerald-400 h-2 rounded-full transition" style="width: 0%"></div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <select id="activeBoxSelector" aria-label="اختيار الصندوق النشط" onchange="selectActiveBox(this.value)" class="flex-1 min-w-0 bg-civic-800 text-white border-civic-600 text-xs font-bold rounded-xl py-2 px-2.5">
+              <select id="activeBoxSelector" aria-label="اختيار الصندوق النشط" data-ev="change" data-fn="selectActiveBox" data-val="value" class="flex-1 min-w-0 bg-civic-800 text-white border-civic-600 text-xs font-bold rounded-xl py-2 px-2.5">
               </select>
-              <button type="button" id="nextBoxBtn" onclick="goToNextBox()" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold shrink-0">
+              <button type="button" id="nextBoxBtn" data-ev="click" data-fn="goToNextBox" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold shrink-0">
                 التالي ←
               </button>
             </div>
@@ -741,13 +741,13 @@
           <p id="resultsMetaSubtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5"></p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="switchStage('tally')" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">
+          <button type="button" data-ev="click" data-fn="switchStage" data-arg="tally" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">
             ← العودة للفرز
           </button>
-          <button type="button" onclick="exportCsv()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-sm">
+          <button type="button" data-ev="click" data-fn="exportCsv" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-sm">
             📊 تصدير إكسل (CSV)
           </button>
-          <button type="button" id="openPrintPreviewBtn" onclick="openPrintPreviewModal()" disabled title="اضغط «اعتماد النتيجة وإنهاء عملية الفرز» أسفل الصفحة لتفعيل المعاينة والطباعة" class="px-4 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold shadow-sm opacity-50 transition">
+          <button type="button" id="openPrintPreviewBtn" data-ev="click" data-fn="openPrintPreviewModal" disabled title="اضغط «اعتماد النتيجة وإنهاء عملية الفرز» أسفل الصفحة لتفعيل المعاينة والطباعة" class="px-4 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold shadow-sm opacity-50 transition">
             🖨️ معاينة وطباعة محضر الفرز / PDF
           </button>
         </div>
@@ -807,7 +807,7 @@
 
           <div>
             <label for="committeeDecisionTypeSelect" class="block text-xs font-extrabold text-slate-700 mb-1">قرار اللجنة:</label>
-            <select id="committeeDecisionTypeSelect" aria-label="قرار اللجنة" onchange="updateSetting('committeeDecisionType', this.value)" class="w-full text-xs sm:text-sm font-bold">
+            <select id="committeeDecisionTypeSelect" aria-label="قرار اللجنة" data-ev="change" data-fn="updateSetting" data-arg="committeeDecisionType" data-val="value" class="w-full text-xs sm:text-sm font-bold">
               <option value="اعتماد النتيجة وإعلانها">اعتماد النتيجة وإعلانها</option>
               <option value="إعادة الانتخابات بالكامل">إعادة الانتخابات بالكامل</option>
               <option value="إعادة الفرز">إعادة الفرز</option>
@@ -818,7 +818,7 @@
             </select>
           </div>
 
-          <textarea id="committeeDecisionInput" rows="3" oninput="updateSetting('committeeDecision', this.value)" placeholder="اكتب هنا ملاحظات اللجنة أو أي تفاصيل إضافية حول سير العملية الانتخابية أو حالات التعادل أو عدم اكتمال النصاب..." class="w-full text-xs sm:text-sm font-semibold"></textarea>
+          <textarea id="committeeDecisionInput" rows="3" data-ev="input" data-fn="updateSetting" data-arg="committeeDecision" data-val="value" placeholder="اكتب هنا ملاحظات اللجنة أو أي تفاصيل إضافية حول سير العملية الانتخابية أو حالات التعادل أو عدم اكتمال النصاب..." class="w-full text-xs sm:text-sm font-semibold"></textarea>
 
           <!-- تاريخ وساعة نهاية عملية الفرز والاعتماد والإعلان -->
           <div class="pt-3 border-t border-slate-100 space-y-3">
@@ -826,13 +826,13 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs font-black text-civic-900">⏱️ تاريخ وساعة نهاية عملية الفرز</span>
                 <div class="flex items-center gap-1.5">
-                  <button type="button" onclick="setResultsTallyEndNow()" class="px-2.5 py-1 rounded-lg bg-civic-900 hover:bg-civic-800 text-white text-[11px] font-bold transition">الآن (افتراضي)</button>
-                  <button type="button" onclick="importResultsTallyEndFromSetup()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-bold transition">من الصفحة الأولى</button>
+                  <button type="button" data-ev="click" data-fn="setResultsTallyEndNow" class="px-2.5 py-1 rounded-lg bg-civic-900 hover:bg-civic-800 text-white text-[11px] font-bold transition">الآن (افتراضي)</button>
+                  <button type="button" data-ev="click" data-fn="importResultsTallyEndFromSetup" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-bold transition">من الصفحة الأولى</button>
                 </div>
               </div>
               <div class="grid grid-cols-2 gap-2">
-                <input type="date" id="resultsTallyEndDate" aria-label="تاريخ نهاية الفرز في النتيجة" oninput="updateResultsTallyEndManual()" class="w-full text-xs font-semibold">
-                <input type="time" id="resultsTallyEndTime" aria-label="ساعة نهاية الفرز في النتيجة" oninput="updateResultsTallyEndManual()" class="w-full text-xs font-semibold">
+                <input type="date" id="resultsTallyEndDate" aria-label="تاريخ نهاية الفرز في النتيجة" data-ev="input" data-fn="updateResultsTallyEndManual" class="w-full text-xs font-semibold">
+                <input type="time" id="resultsTallyEndTime" aria-label="ساعة نهاية الفرز في النتيجة" data-ev="input" data-fn="updateResultsTallyEndManual" class="w-full text-xs font-semibold">
               </div>
             </div>
 
@@ -840,13 +840,13 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs font-black text-civic-900">📢 تاريخ وساعة الاعتماد والإعلان</span>
                 <div class="flex items-center gap-1.5">
-                  <button type="button" onclick="setResultsApprovalNow()" class="px-2.5 py-1 rounded-lg bg-civic-900 hover:bg-civic-800 text-white text-[11px] font-bold transition">الآن (افتراضي)</button>
-                  <button type="button" onclick="importResultsApprovalFromSetup()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-bold transition">من الصفحة الأولى</button>
+                  <button type="button" data-ev="click" data-fn="setResultsApprovalNow" class="px-2.5 py-1 rounded-lg bg-civic-900 hover:bg-civic-800 text-white text-[11px] font-bold transition">الآن (افتراضي)</button>
+                  <button type="button" data-ev="click" data-fn="importResultsApprovalFromSetup" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-bold transition">من الصفحة الأولى</button>
                 </div>
               </div>
               <div class="grid grid-cols-2 gap-2">
-                <input type="date" id="resultsApprovalDate" aria-label="تاريخ الاعتماد والإعلان" oninput="updateResultsApprovalManual()" class="w-full text-xs font-semibold">
-                <input type="time" id="resultsApprovalTime" aria-label="ساعة الاعتماد والإعلان" oninput="updateResultsApprovalManual()" class="w-full text-xs font-semibold">
+                <input type="date" id="resultsApprovalDate" aria-label="تاريخ الاعتماد والإعلان" data-ev="input" data-fn="updateResultsApprovalManual" class="w-full text-xs font-semibold">
+                <input type="time" id="resultsApprovalTime" aria-label="ساعة الاعتماد والإعلان" data-ev="input" data-fn="updateResultsApprovalManual" class="w-full text-xs font-semibold">
               </div>
             </div>
           </div>
@@ -892,23 +892,23 @@
         </div>
 
         <!-- 1. زر إنهاء عملية الفرز (ينتج نتيجة أولية قابلة للطباعة ويعطل صفحة الفرز) -->
-        <button type="button" id="finishTallyProcessBtn" onclick="finishTallyProcess()" class="w-full py-4 px-5 rounded-2xl bg-civic-900 hover:bg-civic-800 text-white text-sm sm:text-base font-black shadow-md transition flex items-center justify-center gap-2">
+        <button type="button" id="finishTallyProcessBtn" data-ev="click" data-fn="finishTallyProcess" class="w-full py-4 px-5 rounded-2xl bg-civic-900 hover:bg-civic-800 text-white text-sm sm:text-base font-black shadow-md transition flex items-center justify-center gap-2">
           <span>🏁 إنهاء عملية الفرز (إصدار نتيجة أولية وتفعيل الطباعة)</span>
         </button>
 
         <!-- 2. أزرار ما بعد إنهاء الفرز وقبل الاعتماد النهائي: اعتماد النتيجة + إعادة فتح الفرز -->
         <div id="postFinishActionsBox" class="hidden space-y-2.5">
-          <button type="button" id="approveResultsBtn" onclick="confirmApproveResults()" class="w-full py-4 px-5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm sm:text-base font-black shadow-md transition flex items-center justify-center gap-2">
+          <button type="button" id="approveResultsBtn" data-ev="click" data-fn="confirmApproveResults" class="w-full py-4 px-5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm sm:text-base font-black shadow-md transition flex items-center justify-center gap-2">
             <span>✅ اعتماد النتيجة نهائياً (إغلاق نهائي للبيانات)</span>
           </button>
 
-          <button type="button" id="reopenTallyBtn" onclick="openReopenTallyModal()" class="w-full py-3 px-5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
+          <button type="button" id="reopenTallyBtn" data-ev="click" data-fn="openReopenTallyModal" class="w-full py-3 px-5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
             <span>🔓 إعادة فتح عملية الفرز مرة أخرى (مع ذكر السبب)</span>
           </button>
         </div>
 
         <!-- زر مسح كل النتائج والبيانات المخزنة محلياً والبدء من جديد -->
-        <button type="button" onclick="confirmResetAll()" class="w-full py-3.5 px-5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-sm sm:text-base font-black shadow-sm transition flex items-center justify-center gap-2">
+        <button type="button" data-ev="click" data-fn="confirmResetAll" class="w-full py-3.5 px-5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-sm sm:text-base font-black shadow-sm transition flex items-center justify-center gap-2">
           <span>🗑️ مسح كل النتائج والبيانات المخزنة محلياً والبدء من جديد</span>
         </button>
       </div>
@@ -917,7 +917,7 @@
     <!-- شريط تنبيه الزائر بإمكانية تثبيت التطبيق (PWA) -->
     <div id="pwaPromoBanner" class="bg-civic-900 text-white rounded-2xl p-4 sm:px-5 sm:py-4 shadow-md border border-civic-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
-        <img src="./icon-192.png" alt="شعار تطبيق فرز" onerror="this.style.display='none'" class="w-11 h-11 rounded-xl object-cover border border-slate-200 shrink-0">
+        <img src="./icon-192.png" alt="شعار تطبيق فرز" data-img-fallback="hide" class="w-11 h-11 rounded-xl object-cover border border-slate-200 shrink-0">
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
             <h2 class="text-sm sm:text-base font-black text-white">يمكنك تثبيت تطبيق (فرز) على جهازك الآن!</h2>
@@ -929,13 +929,13 @@
         </div>
       </div>
       <div class="flex items-center gap-2 shrink-0 justify-end">
-        <button type="button" onclick="handleSmartPwaInstallClick()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-black shadow-sm transition flex items-center gap-1.5">
+        <button type="button" data-ev="click" data-fn="handleSmartPwaInstallClick" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-black shadow-sm transition flex items-center gap-1.5">
           <span>📲 تثبيت التطبيق</span>
         </button>
-        <button type="button" onclick="openInstallPwaModal()" class="px-3 py-2.5 rounded-xl bg-civic-800 hover:bg-civic-700 text-white text-xs font-bold transition">
+        <button type="button" data-ev="click" data-fn="openInstallPwaModal" class="px-3 py-2.5 rounded-xl bg-civic-800 hover:bg-civic-700 text-white text-xs font-bold transition">
           طريقة التثبيت
         </button>
-        <button type="button" onclick="dismissPwaBanner()" title="إخفاء الشريط" aria-label="إخفاء شريط التثبيت" class="p-2 rounded-xl text-slate-200 hover:text-white hover:bg-civic-800 text-xs font-bold transition">
+        <button type="button" data-ev="click" data-fn="dismissPwaBanner" title="إخفاء الشريط" aria-label="إخفاء شريط التثبيت" class="p-2 rounded-xl text-slate-200 hover:text-white hover:bg-civic-800 text-xs font-bold transition">
           ✕
         </button>
       </div>
@@ -949,41 +949,41 @@
       <!-- يمين الفوتر: حقوق التطوير -->
       <div class="flex flex-col sm:flex-row items-center gap-3 text-center sm:text-right text-xs sm:text-sm text-slate-600 font-semibold">
         <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="shrink-0" aria-label="موقع المطور">
-          <img src="./fakhr-sm.jpg" alt="محمد فؤاد فخرالدين" onerror="this.style.display='none'" class="w-9 h-9 rounded-full object-cover border border-slate-300 shadow-sm">
+          <img src="./fakhr-sm.jpg" alt="محمد فؤاد فخرالدين" data-img-fallback="hide" class="w-9 h-9 rounded-full object-cover border border-slate-300 shadow-sm">
         </a>
         <p class="leading-relaxed">
           تم تطوير تطبيق (<a href="https://fakhr.me/farz" target="_blank" rel="noopener noreferrer" class="text-civic-900 font-black underline">فرز</a>) بواسطة
           <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="text-civic-900 font-black underline">محمد فؤاد فخرالدين</a>،
-          <button type="button" onclick="openLicenseModal()" class="text-civic-900 font-bold underline hover:text-civic-700 text-right">واتاحته مجانا للمؤسسات الغير هادفة للربح وذلك دون ادنى مسئولية عليه</button>
+          <button type="button" data-ev="click" data-fn="openLicenseModal" class="text-civic-900 font-bold underline hover:text-civic-700 text-right">واتاحته مجانا للمؤسسات الغير هادفة للربح وذلك دون ادنى مسئولية عليه</button>
           <span class="block mt-1 text-[11px] text-slate-600">
-            <button type="button" onclick="openLegalDocsModal('terms')" class="underline hover:text-civic-900 font-bold">شروط الخدمة</button>
+            <button type="button" data-ev="click" data-fn="openLegalDocsModal" data-arg="terms" class="underline hover:text-civic-900 font-bold">شروط الخدمة</button>
             <span class="mx-1">•</span>
-            <button type="button" onclick="openLegalDocsModal('privacy')" class="underline hover:text-civic-900 font-bold">الخصوصية (GDPR / CCPA)</button>
+            <button type="button" data-ev="click" data-fn="openLegalDocsModal" data-arg="privacy" class="underline hover:text-civic-900 font-bold">الخصوصية (GDPR / CCPA)</button>
             <span class="mx-1">•</span>
-            <button type="button" onclick="openLegalDocsModal('cookies')" class="underline hover:text-civic-900 font-bold">ملفات الارتباط والتخزين</button>
+            <button type="button" data-ev="click" data-fn="openLegalDocsModal" data-arg="cookies" class="underline hover:text-civic-900 font-bold">ملفات الارتباط والتخزين</button>
           </span>
         </p>
       </div>
 
       <!-- يسار الفوتر: أزرار التصدير والاستيراد والتصفير -->
       <div class="flex flex-wrap items-center justify-center gap-2 shrink-0">
-        <button type="button" onclick="openAboutModal()" title="عن تطبيق فرز والإمكانيات التقنية" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-extrabold transition">
+        <button type="button" data-ev="click" data-fn="openAboutModal" title="عن تطبيق فرز والإمكانيات التقنية" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-extrabold transition">
           ℹ️ عن فرز
         </button>
 
-        <button type="button" onclick="openDataActionModal('export')" title="تصدير كافة البيانات إلى ملف JSON" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-extrabold transition">
+        <button type="button" data-ev="click" data-fn="openDataActionModal" data-arg="export" title="تصدير كافة البيانات إلى ملف JSON" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-extrabold transition">
           📤 تصدير
         </button>
 
-        <button type="button" onclick="openDataActionModal('merge')" title="دمج ملفات الصناديق من عدة أجهزة (جهاز المنسق)" class="px-3 py-2 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 border border-civic-200 text-xs font-extrabold transition">
+        <button type="button" data-ev="click" data-fn="openDataActionModal" data-arg="merge" title="دمج ملفات الصناديق من عدة أجهزة (جهاز المنسق)" class="px-3 py-2 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 border border-civic-200 text-xs font-extrabold transition">
           🔀 دمج ملفات الأجهزة
         </button>
 
-        <button type="button" onclick="openDataActionModal('restore')" title="استعادة نسخة احتياطية كاملة (تستبدل البيانات الحالية بعد التأكيد)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-extrabold transition">
+        <button type="button" data-ev="click" data-fn="openDataActionModal" data-arg="restore" title="استعادة نسخة احتياطية كاملة (تستبدل البيانات الحالية بعد التأكيد)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-extrabold transition">
           📥 استعادة نسخة
         </button>
 
-        <button type="button" onclick="confirmResetAll()" title="تصفير البيانات وبدء انتخابات جديدة" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold transition">
+        <button type="button" data-ev="click" data-fn="confirmResetAll" title="تصفير البيانات وبدء انتخابات جديدة" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold transition">
           🗑️ تصفير
         </button>
       </div>
@@ -995,29 +995,29 @@
        ========================================================= -->
 
   <!-- 1. نافذة إضافة مرشحين دفعة واحدة -->
-  <div id="bulkModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeBulkModal()">
+  <div id="bulkModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeBulkModal">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-5 sm:p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 class="text-lg font-black text-slate-900">إضافة قائمة مرشحين دفعة واحدة</h3>
-        <button type="button" onclick="closeBulkModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
+        <button type="button" data-ev="click" data-fn="closeBulkModal" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
       </div>
       <p class="text-xs text-slate-600">اكتب اسم كل مرشح في سطر مستقل (يمكنك إضافة الرمز بعد شرطة `-` مثل: أحمد محمود - 1):</p>
       <textarea id="bulkCandidatesTextarea" rows="7" placeholder="أحمد محمد علي - 1
 سارة محمود حسن - 2
 خالد إبراهيم سعيد - 3" class="w-full text-sm font-semibold"></textarea>
       <div class="flex items-center justify-end gap-2 pt-2">
-        <button type="button" onclick="closeBulkModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
-        <button type="button" onclick="saveBulkCandidates()" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">إضافة القائمة</button>
+        <button type="button" data-ev="click" data-fn="closeBulkModal" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
+        <button type="button" data-ev="click" data-fn="saveBulkCandidates" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">إضافة القائمة</button>
       </div>
     </div>
   </div>
 
   <!-- 2. نافذة تعديل بيانات مرشح -->
-  <div id="editModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeEditModal()">
+  <div id="editModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeEditModal">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 sm:p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 class="text-lg font-black text-slate-900">تعديل بيانات المرشح</h3>
-        <button type="button" onclick="closeEditModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
+        <button type="button" data-ev="click" data-fn="closeEditModal" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
       </div>
       <input type="hidden" id="editCandidateIdInput">
       <div class="space-y-3">
@@ -1031,14 +1031,14 @@
         </div>
       </div>
       <div class="flex items-center justify-end gap-2 pt-2">
-        <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
-        <button type="button" onclick="saveEditCandidate()" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">حفظ التعديلات</button>
+        <button type="button" data-ev="click" data-fn="closeEditModal" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
+        <button type="button" data-ev="click" data-fn="saveEditCandidate" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">حفظ التعديلات</button>
       </div>
     </div>
   </div>
 
   <!-- 3. نافذة معاينة وطباعة محضر الفرز / PDF -->
-  <div id="printPreviewModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4" onclick="if(event.target===this) closePrintPreviewModal()">
+  <div id="printPreviewModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4" data-backdrop-close="closePrintPreviewModal">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-5xl w-full p-3 sm:p-5 space-y-3 h-[90vh] flex flex-col">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 shrink-0">
         <div class="flex items-center gap-2">
@@ -1049,16 +1049,16 @@
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="printOfficialReportNow()" class="px-4 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold shadow-sm">
+          <button type="button" data-ev="click" data-fn="printOfficialReportNow" class="px-4 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold shadow-sm">
             🖨️ طباعة / حفظ PDF
           </button>
-          <button type="button" onclick="downloadPrintHtml()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-sm">
+          <button type="button" data-ev="click" data-fn="downloadPrintHtml" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-sm">
             ⬇️ تحميل ملف المحضر
           </button>
-          <button type="button" onclick="copyReportText()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">
+          <button type="button" data-ev="click" data-fn="copyReportText" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">
             📋 نسخ النص
           </button>
-          <button type="button" onclick="closePrintPreviewModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="إغلاق">✕</button>
+          <button type="button" data-ev="click" data-fn="closePrintPreviewModal" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="إغلاق">✕</button>
         </div>
       </div>
       <div id="printPreviewBody" class="flex-1 overflow-hidden border border-slate-300 rounded-xl bg-slate-200">
@@ -1068,11 +1068,11 @@
   </div>
 
   <!-- 4. نافذة عمليات البيانات (تصدير / دمج / استعادة) -->
-  <div id="dataActionModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeDataActionModal()">
+  <div id="dataActionModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeDataActionModal">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-5 sm:p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 id="dataActionModalTitle" class="text-lg font-black text-slate-900">إدارة البيانات</h3>
-        <button type="button" onclick="closeDataActionModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
+        <button type="button" data-ev="click" data-fn="closeDataActionModal" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
       </div>
       <p id="dataActionModalDesc" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
       <div id="dataActionMetaInfo" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 font-semibold"></div>
@@ -1088,33 +1088,33 @@
       </div>
 
       <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-        <button type="button" onclick="closeDataActionModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
+        <button type="button" data-ev="click" data-fn="closeDataActionModal" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
         <button type="button" id="dataActionPrimaryBtn" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">تنفيذ</button>
       </div>
     </div>
   </div>
 
   <!-- 4. نافذة تأكيد الإجراءات -->
-  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeConfirmModal()">
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeConfirmModal">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 sm:p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 id="confirmModalTitle" class="text-lg font-black text-slate-900">تأكيد الإجراء</h3>
-        <button type="button" onclick="closeConfirmModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
+        <button type="button" data-ev="click" data-fn="closeConfirmModal" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
       </div>
       <p id="confirmModalMessage" class="text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
       <div class="flex items-center justify-end gap-2 pt-2">
-        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
+        <button type="button" data-ev="click" data-fn="closeConfirmModal" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
         <button type="button" id="confirmModalActionBtn" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold">تأكيد</button>
       </div>
     </div>
   </div>
 
   <!-- 4b. نافذة إيقاف عملية الفرز وذكر السبب -->
-  <div id="pauseTallyModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closePauseTallyModal()">
+  <div id="pauseTallyModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closePauseTallyModal">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 sm:p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 class="text-lg font-black text-slate-900">⏸️ إيقاف عملية الفرز مؤقتاً</h3>
-        <button type="button" onclick="closePauseTallyModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
+        <button type="button" data-ev="click" data-fn="closePauseTallyModal" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
       </div>
       <div class="space-y-2">
         <label for="pauseReasonInput" class="block text-xs sm:text-sm font-extrabold text-slate-700">سبب إيقاف عملية الفرز:</label>
@@ -1122,18 +1122,18 @@
         <p class="text-[11px] text-slate-500">سيتم تسجيل سبب ووقت الإيقاف والاستئناف في السجل وملفات التصدير، وتعطيل لوحة التصويت حتى الاستئناف.</p>
       </div>
       <div class="flex items-center justify-end gap-2 pt-2">
-        <button type="button" onclick="closePauseTallyModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
-        <button type="button" onclick="confirmPauseTally()" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-extrabold">تأكيد الإيقاف</button>
+        <button type="button" data-ev="click" data-fn="closePauseTallyModal" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
+        <button type="button" data-ev="click" data-fn="confirmPauseTally" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-extrabold">تأكيد الإيقاف</button>
       </div>
     </div>
   </div>
 
   <!-- 4c. نافذة إعادة فتح عملية الفرز وذكر السبب -->
-  <div id="reopenTallyModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeReopenTallyModal()">
+  <div id="reopenTallyModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeReopenTallyModal">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 sm:p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 class="text-lg font-black text-slate-900">🔓 إعادة فتح عملية الفرز</h3>
-        <button type="button" onclick="closeReopenTallyModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
+        <button type="button" data-ev="click" data-fn="closeReopenTallyModal" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
       </div>
       <div class="space-y-2">
         <label for="reopenReasonInput" class="block text-xs sm:text-sm font-extrabold text-slate-700">سبب إعادة فتح عملية الفرز:</label>
@@ -1141,18 +1141,18 @@
         <p class="text-[11px] text-slate-500">سيتم تسجيل سبب ووقت إعادة الفتح في السجل وملفات JSON و CSV، وإعادة تفعيل لوحة الفرز المباشر.</p>
       </div>
       <div class="flex items-center justify-end gap-2 pt-2">
-        <button type="button" onclick="closeReopenTallyModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
-        <button type="button" onclick="confirmReopenTally()" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-extrabold">تأكيد إعادة الفتح</button>
+        <button type="button" data-ev="click" data-fn="closeReopenTallyModal" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
+        <button type="button" data-ev="click" data-fn="confirmReopenTally" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-extrabold">تأكيد إعادة الفتح</button>
       </div>
     </div>
   </div>
 
   <!-- 4d. نافذة التأكيد الثاني لتصفير ومسح كافة البيانات (بكتابة كلمة تأكيد) -->
-  <div id="resetWordConfirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeResetWordConfirmModal()">
+  <div id="resetWordConfirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeResetWordConfirmModal">
     <div class="bg-white rounded-2xl shadow-xl border border-rose-200 max-w-md w-full p-5 sm:p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 class="text-lg font-black text-rose-700">⚠️ التأكيد النهائي للمسح</h3>
-        <button type="button" onclick="closeResetWordConfirmModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
+        <button type="button" data-ev="click" data-fn="closeResetWordConfirmModal" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
       </div>
       <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-800 font-bold leading-relaxed">
         هذا الإجراء نهائي ولا يمكن التراجع عنه؛ سيتم مسح جميع المرشحين والأصوات والنتائج والبيانات المخزنة محلياً.
@@ -1161,17 +1161,17 @@
         <label for="resetConfirmWordInput" class="block text-xs sm:text-sm font-extrabold text-slate-800">
           للمتابعة، اكتب كلمة <span class="text-rose-700 font-black">(تأكيد)</span> في الخانة التالية:
         </label>
-        <input type="text" id="resetConfirmWordInput" oninput="validateResetConfirmWord()" onkeydown="if(event.key==='Enter'){ event.preventDefault(); executeResetAll(); }" placeholder="اكتب: تأكيد" autocomplete="off" class="w-full text-sm font-extrabold">
+        <input type="text" id="resetConfirmWordInput" data-ev="input" data-fn="validateResetConfirmWord" onkeydown="if(event.key==='Enter'){ event.preventDefault(); executeResetAll(); }" placeholder="اكتب: تأكيد" autocomplete="off" class="w-full text-sm font-extrabold">
       </div>
       <div class="flex items-center justify-end gap-2 pt-2">
-        <button type="button" onclick="closeResetWordConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
-        <button type="button" id="resetConfirmWordBtn" onclick="executeResetAll()" disabled class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition" style="opacity:0.45;cursor:not-allowed;">مسح نهائي والبدء من جديد</button>
+        <button type="button" data-ev="click" data-fn="closeResetWordConfirmModal" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
+        <button type="button" id="resetConfirmWordBtn" data-ev="click" data-fn="executeResetAll" disabled class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition" style="opacity:0.45;cursor:not-allowed;">مسح نهائي والبدء من جديد</button>
       </div>
     </div>
   </div>
 
   <!-- 4e. نافذة المساعدة ودليل الاستخدام العملي -->
-  <div id="helpGuideModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeHelpModal()">
+  <div id="helpGuideModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeHelpModal">
     <div style="max-width: 48rem;" class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div class="flex items-center gap-2.5">
@@ -1181,7 +1181,7 @@
             <p class="text-xs text-slate-500 font-semibold">شرح عملي خطوة بخطوة لإعداد اللجنة، الفرز المباشر، المطابقة الورقية، وإدارة البيانات</p>
           </div>
         </div>
-        <button type="button" onclick="closeHelpModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="إغلاق">✕</button>
+        <button type="button" data-ev="click" data-fn="closeHelpModal" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="إغلاق">✕</button>
       </div>
 
       <div class="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
@@ -1248,10 +1248,10 @@
       </div>
 
       <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-        <button type="button" onclick="closeHelpModal(); openAboutModal();" class="text-xs font-extrabold text-civic-900 underline hover:text-civic-700">
+        <button type="button" data-ev="click" data-fn="openAboutFromHelp" class="text-xs font-extrabold text-civic-900 underline hover:text-civic-700">
           ℹ️ عن فرز والإمكانيات التقنية
         </button>
-        <button type="button" onclick="closeHelpModal()" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold transition">
+        <button type="button" data-ev="click" data-fn="closeHelpModal" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold transition">
           فهمت، إغلاق
         </button>
       </div>
@@ -1259,7 +1259,7 @@
   </div>
 
   <!-- 4f. نافذة عن فرز (المعلومات والإمكانيات التقنية) -->
-  <div id="aboutFarzModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeAboutModal()">
+  <div id="aboutFarzModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeAboutModal">
     <div style="max-width: 48rem;" class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div class="flex items-center gap-2.5">
@@ -1269,7 +1269,7 @@
             <p class="text-xs text-slate-500 font-semibold">معمارية العمل دون إنترنت، سجل التدقيق التشفيري، التوقيع الرقمي، ودمج الأجهزة</p>
           </div>
         </div>
-        <button type="button" onclick="closeAboutModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="إغلاق">✕</button>
+        <button type="button" data-ev="click" data-fn="closeAboutModal" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="إغلاق">✕</button>
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-[11px]">
@@ -1322,7 +1322,7 @@
       </div>
 
       <div class="pt-2 border-t border-slate-100 flex justify-end">
-        <button type="button" onclick="closeAboutModal()" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold transition">
+        <button type="button" data-ev="click" data-fn="closeAboutModal" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold transition">
           إغلاق
         </button>
       </div>
@@ -1330,7 +1330,7 @@
   </div>
 
   <!-- 4g. نافذة الرخصة (License Modal) -->
-  <div id="licenseModal" class="hidden fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeLicenseModal()">
+  <div id="licenseModal" class="hidden fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeLicenseModal">
     <div style="max-width: 48rem;" class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div class="flex items-center gap-2.5">
@@ -1340,7 +1340,7 @@
             <p class="text-xs text-slate-500 font-semibold">Farz Non-Commercial / Non-Profit Software License</p>
           </div>
         </div>
-        <button type="button" onclick="closeLicenseModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="إغلاق">✕</button>
+        <button type="button" data-ev="click" data-fn="closeLicenseModal" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="إغلاق">✕</button>
       </div>
 
       <div class="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
@@ -1370,7 +1370,7 @@
       </div>
 
       <div class="pt-2 border-t border-slate-100 flex justify-end">
-        <button type="button" onclick="closeLicenseModal()" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold transition">
+        <button type="button" data-ev="click" data-fn="closeLicenseModal" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold transition">
           إغلاق
         </button>
       </div>
@@ -1378,11 +1378,11 @@
   </div>
 
   <!-- 5. نافذة تثبيت التطبيق التقدمي (PWA Install Modal) -->
-  <div id="installPwaModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden" onclick="if(event.target===this) closeInstallPwaModal()">
+  <div id="installPwaModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden" data-backdrop-close="closeInstallPwaModal">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div class="flex items-center gap-3">
-          <img src="./icon-192.png" alt="أيقونة تطبيق فرز" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" class="w-11 h-11 rounded-2xl object-cover shadow-sm border border-slate-200 shrink-0">
+          <img src="./icon-192.png" alt="أيقونة تطبيق فرز" data-img-fallback="next" class="w-11 h-11 rounded-2xl object-cover shadow-sm border border-slate-200 shrink-0">
           <div class="hidden w-11 h-11 rounded-2xl bg-civic-900 text-white flex items-center justify-center shadow-sm shrink-0">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
@@ -1396,7 +1396,7 @@
             <p class="text-xs text-slate-500 font-semibold">تطبيق ويب تقدمي يعمل كتطبيق مستقل وبدون إنترنت</p>
           </div>
         </div>
-        <button type="button" onclick="closeInstallPwaModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="إغلاق">✕</button>
+        <button type="button" data-ev="click" data-fn="closeInstallPwaModal" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="إغلاق">✕</button>
       </div>
 
       <div class="p-3.5 rounded-xl bg-civic-50 border border-civic-200 text-xs sm:text-sm text-civic-900 leading-relaxed font-semibold">
@@ -1405,7 +1405,7 @@
 
       <div id="nativeInstallPromptBox" class="hidden p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2.5">
         <p class="text-xs sm:text-sm font-bold text-emerald-950">متصفحك يدعم التثبيت الفوري للتطبيق بضغطة واحدة:</p>
-        <button type="button" onclick="triggerNativePwaInstall()" class="w-full py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-black shadow-sm transition">
+        <button type="button" data-ev="click" data-fn="triggerNativePwaInstall" class="w-full py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-black shadow-sm transition">
           📲 تثبيت التطبيق الآن على الجهاز
         </button>
       </div>
@@ -1455,7 +1455,7 @@
       </div>
 
       <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2.5">
-        <button type="button" onclick="closeInstallPwaModal()" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition">
+        <button type="button" data-ev="click" data-fn="closeInstallPwaModal" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition">
           إغلاق ومتابعة التصفح
         </button>
       </div>
@@ -1463,7 +1463,7 @@
   </div>
 
   <!-- 6. نافذة تحميل الحزمة المضغوطة (ZIP) وملفات المشروع -->
-  <div id="zipPackageModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeZipPackageModal()">
+  <div id="zipPackageModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeZipPackageModal">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div class="flex items-center gap-2.5">
@@ -1473,7 +1473,7 @@
             <p class="text-xs text-slate-500 font-semibold">تحتوي على جميع ملفات التطبيق جاهزة للرفع على الاستضافة كـ PWA</p>
           </div>
         </div>
-        <button type="button" onclick="closeZipPackageModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="إغلاق">✕</button>
+        <button type="button" data-ev="click" data-fn="closeZipPackageModal" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="إغلاق">✕</button>
       </div>
 
       <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-3">
@@ -1496,7 +1496,7 @@
       </div>
 
       <div class="pt-2 border-t border-slate-100 flex justify-end">
-        <button type="button" onclick="closeZipPackageModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">
+        <button type="button" data-ev="click" data-fn="closeZipPackageModal" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">
           إغلاق
         </button>
       </div>
@@ -1504,24 +1504,24 @@
   </div>
 
   <!-- نافذة السياسات القانونية: الخصوصية (GDPR / ePrivacy / CCPA) وشروط الخدمة وملفات الارتباط -->
-  <div id="legalDocsModal" role="dialog" aria-modal="true" aria-labelledby="legalDocsModalTitle" class="hidden fixed inset-0 z-[70] bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeLegalDocsModal()">
+  <div id="legalDocsModal" role="dialog" aria-modal="true" aria-labelledby="legalDocsModalTitle" class="hidden fixed inset-0 z-[70] bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeLegalDocsModal">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden">
       <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200 bg-civic-900 text-white shrink-0">
         <div>
           <h3 id="legalDocsModalTitle" class="text-base sm:text-lg font-black">السياسات القانونية وحماية البيانات (العربية والإنجليزية)</h3>
           <p class="text-[11px] text-civic-100 mt-0.5">Privacy Policy (GDPR, ePrivacy, CCPA &amp; More) • Terms of Service • Cookies &amp; Local Storage</p>
         </div>
-        <button type="button" onclick="closeLegalDocsModal()" class="p-1.5 rounded-lg text-white hover:bg-civic-800" aria-label="إغلاق">✕</button>
+        <button type="button" data-ev="click" data-fn="closeLegalDocsModal" class="p-1.5 rounded-lg text-white hover:bg-civic-800" aria-label="إغلاق">✕</button>
       </div>
 
       <div class="flex flex-wrap items-center gap-2 px-5 py-3 bg-slate-50 border-b border-slate-200 shrink-0">
-        <button type="button" id="legalTabPrivacy" onclick="switchLegalDocTab('privacy')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition">
+        <button type="button" id="legalTabPrivacy" data-ev="click" data-fn="switchLegalDocTab" data-arg="privacy" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition">
           الخصوصية (GDPR / CCPA)
         </button>
-        <button type="button" id="legalTabTerms" onclick="switchLegalDocTab('terms')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition">
+        <button type="button" id="legalTabTerms" data-ev="click" data-fn="switchLegalDocTab" data-arg="terms" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition">
           شروط الخدمة (Terms)
         </button>
-        <button type="button" id="legalTabCookies" onclick="switchLegalDocTab('cookies')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition">
+        <button type="button" id="legalTabCookies" data-ev="click" data-fn="switchLegalDocTab" data-arg="cookies" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition">
           ملفات الارتباط والتخزين (ePrivacy)
         </button>
       </div>
@@ -1582,7 +1582,7 @@
       </div>
 
       <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end shrink-0">
-        <button type="button" onclick="closeLegalDocsModal()" class="px-4 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">
+        <button type="button" data-ev="click" data-fn="closeLegalDocsModal" class="px-4 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">
           إغلاق / Close
         </button>
       </div>
@@ -1605,27 +1605,27 @@
 
         <div class="space-y-3">
           <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
-            <input type="checkbox" id="consentTermsLicenseCheck" onchange="updateLegalConsentButtonState()" class="mt-0.5 shrink-0">
+            <input type="checkbox" id="consentTermsLicenseCheck" data-ev="change" data-fn="updateLegalConsentButtonState" class="mt-0.5 shrink-0">
             <span class="space-y-1">
               <span class="block font-extrabold text-slate-900">أوافق على شروط الخدمة ورخصة الاستخدام غير التجاري، وأقرّ بأن استخدامي على مسؤوليتي الكاملة وأني وحدي المسؤول عن مراجعة والتأكد من جميع النتائج بنفسي دون أي مسؤولية قانونية على المؤلف أو الكود البرمجي في أي وقت.</span>
               <span class="block text-[11px] text-slate-600" dir="ltr">I accept the Terms of Service &amp; Non-Commercial License, and acknowledge that use is at my sole risk, I am solely responsible for verifying all results myself, and zero legal liability attaches to the Author or code at any time.</span>
               <span class="flex flex-wrap gap-2 pt-1">
-                <button type="button" onclick="openLicenseModal()" class="text-[11px] font-black text-civic-900 underline hover:text-civic-700">عرض الرخصة (العربية والإنجليزية)</button>
+                <button type="button" data-ev="click" data-fn="openLicenseModal" class="text-[11px] font-black text-civic-900 underline hover:text-civic-700">عرض الرخصة (العربية والإنجليزية)</button>
                 <span class="text-slate-400">•</span>
-                <button type="button" onclick="openLegalDocsModal('terms')" class="text-[11px] font-black text-civic-900 underline hover:text-civic-700">عرض شروط الخدمة</button>
+                <button type="button" data-ev="click" data-fn="openLegalDocsModal" data-arg="terms" class="text-[11px] font-black text-civic-900 underline hover:text-civic-700">عرض شروط الخدمة</button>
               </span>
             </span>
           </label>
 
           <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
-            <input type="checkbox" id="consentPrivacyCookiesCheck" onchange="updateLegalConsentButtonState()" class="mt-0.5 shrink-0">
+            <input type="checkbox" id="consentPrivacyCookiesCheck" data-ev="change" data-fn="updateLegalConsentButtonState" class="mt-0.5 shrink-0">
             <span class="space-y-1">
               <span class="block font-extrabold text-slate-900">أقرّ بالاطلاع والموافقة على سياسة الخصوصية (GDPR وePrivacy وCCPA وغيرها) وسياسة التخزين المحلي.</span>
               <span class="block text-[11px] text-slate-600" dir="ltr">I acknowledge and accept the Privacy Policy (GDPR, ePrivacy, CCPA &amp; More) and Cookie / Local Storage Policy.</span>
               <span class="flex flex-wrap gap-2 pt-1">
-                <button type="button" onclick="openLegalDocsModal('privacy')" class="text-[11px] font-black text-civic-900 underline hover:text-civic-700">سياسة الخصوصية (GDPR / CCPA)</button>
+                <button type="button" data-ev="click" data-fn="openLegalDocsModal" data-arg="privacy" class="text-[11px] font-black text-civic-900 underline hover:text-civic-700">سياسة الخصوصية (GDPR / CCPA)</button>
                 <span class="text-slate-400">•</span>
-                <button type="button" onclick="openLegalDocsModal('cookies')" class="text-[11px] font-black text-civic-900 underline hover:text-civic-700">سياسة ملفات الارتباط والتخزين</button>
+                <button type="button" data-ev="click" data-fn="openLegalDocsModal" data-arg="cookies" class="text-[11px] font-black text-civic-900 underline hover:text-civic-700">سياسة ملفات الارتباط والتخزين</button>
               </span>
             </span>
           </label>
@@ -1633,10 +1633,10 @@
       </div>
 
       <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <button type="button" id="declineLegalConsentBtn" onclick="declineLegalConsent()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-800 hover:text-rose-800 border border-slate-300 text-xs sm:text-sm font-extrabold transition">
+        <button type="button" id="declineLegalConsentBtn" data-ev="click" data-fn="declineLegalConsent" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-800 hover:text-rose-800 border border-slate-300 text-xs sm:text-sm font-extrabold transition">
           لا أوافق (خروج) / Decline &amp; Exit
         </button>
-        <button type="button" id="acceptLegalConsentBtn" onclick="acceptLegalConsent()" disabled class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-black shadow-sm transition disabled:opacity-45 disabled:cursor-not-allowed">
+        <button type="button" id="acceptLegalConsentBtn" data-ev="click" data-fn="acceptLegalConsent" disabled class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-black shadow-sm transition disabled:opacity-45 disabled:cursor-not-allowed">
           موافق ومتابعة / Accept &amp; Continue
         </button>
       </div>

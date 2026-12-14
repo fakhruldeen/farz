@@ -284,7 +284,7 @@ async function main() {
       await p.keyboard.press(idx === '0' ? '1' : '2');
       await p.keyboard.press('Enter');
 
-      await p.click('footer button[onclick="openDataActionModal(\'export\')"]');
+      await p.click('footer button[data-fn="openDataActionModal"][data-arg="export"]');
       await p.waitForSelector('#dataActionModal:not(.hidden)');
       const [download] = await Promise.all([
         p.waitForEvent('download'),
@@ -314,7 +314,7 @@ async function main() {
     const tamperedPath = path.join(tmpDir, 'dev_box_1_tampered.json');
     fs.writeFileSync(tamperedPath, JSON.stringify(tamperedObj));
 
-    await coordPage.click('footer button[onclick="openDataActionModal(\'merge\')"]');
+    await coordPage.click('footer button[data-fn="openDataActionModal"][data-arg="merge"]');
     await coordPage.waitForSelector('#dataActionModal:not(.hidden)');
     await coordPage.setInputFiles('#dataDropzoneInput', [tamperedPath, exportPaths[1]]);
     await coordPage.click('#dataActionPrimaryBtn');
@@ -325,7 +325,7 @@ async function main() {
     await coordPage.waitForSelector('#confirmModal.hidden', { state: 'hidden' });
 
     // Now merge the valid untampered exports
-    await coordPage.click('footer button[onclick="openDataActionModal(\'merge\')"]');
+    await coordPage.click('footer button[data-fn="openDataActionModal"][data-arg="merge"]');
     await coordPage.waitForSelector('#dataActionModal:not(.hidden)');
     await coordPage.setInputFiles('#dataDropzoneInput', exportPaths);
     await coordPage.click('#dataActionPrimaryBtn');

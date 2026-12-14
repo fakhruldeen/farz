@@ -137,11 +137,13 @@
       };
     }
 
+    let stateLoadCorruptError = false;
     let state = loadState();
 
     function loadState() {
+      let raw = null;
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return createDefaultState();
         const parsed = JSON.parse(raw);
         if (!parsed.schemaVersion) {
@@ -182,15 +184,29 @@
         };
       } catch (e) {
         console.warn('تعذر قراءة البيانات المحفوظة:', e);
+        stateLoadCorruptError = true;
+        if (raw) {
+          try {
+            localStorage.setItem(`${STORAGE_KEY}_corrupt_${Date.now()}`, raw);
+          } catch (_bErr) {
+            // Ignore backup quota errors
+          }
+        }
         return createDefaultState();
       }
     }
 
+    let saveErrorToastShown = false;
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        saveErrorToastShown = false;
       } catch (e) {
         console.warn('تعذر حفظ البيانات في المتصفح:', e);
+        if (!saveErrorToastShown) {
+          saveErrorToastShown = true;
+          showToast('تحذير: تعذر حفظ البيانات في المتصفح (قد تكون الذاكرة ممتلئة) — يُرجى تصدير نسخة JSON فوراً!', 'error');
+        }
       }
     }
 
@@ -519,9 +535,9 @@
             <span class="text-[11px] text-slate-500 font-semibold">${b.capacity > 0 ? `(${b.capacity} ورقة)` : '(عدد مفتوح)'}</span>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <button type="button" onclick="moveBox(${idx}, -1)" class="p-1.5 rounded-lg hover:bg-slate-200 text-xs" title="أعلى">↑</button>
-            <button type="button" onclick="moveBox(${idx}, 1)" class="p-1.5 rounded-lg hover:bg-slate-200 text-xs" title="أسفل">↓</button>
-            <button type="button" onclick="removeBox('${escapeHtml(b.id)}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-600 text-xs font-bold" title="حذف" aria-label="حذف الصندوق">✕</button>
+            <button type="button" data-ev="click" data-fn="moveBox" data-arg="${idx}" data-arg2="-1" class="p-1.5 rounded-lg hover:bg-slate-200 text-xs" title="أعلى">↑</button>
+            <button type="button" data-ev="click" data-fn="moveBox" data-arg="${idx}" data-arg2="1" class="p-1.5 rounded-lg hover:bg-slate-200 text-xs" title="أسفل">↓</button>
+            <button type="button" data-ev="click" data-fn="removeBox" data-arg="${escapeHtml(b.id)}" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-600 text-xs font-bold" title="حذف" aria-label="حذف الصندوق">✕</button>
           </div>
         </div>
       `).join('');
@@ -636,7 +652,7 @@
             <span class="font-extrabold text-slate-900">${escapeHtml(e.deviceId.slice(0, 12))}</span>
             <span class="text-[11px] text-slate-600 mr-1.5 font-mono" dir="ltr">${escapeHtml(e.thumbprint.slice(0, 14))}…</span>
           </div>
-          <button type="button" onclick="removeEnrolledDevice('${escapeHtml(e.deviceId)}')" class="p-1 rounded-lg hover:bg-rose-100 text-rose-700 font-bold text-xs" aria-label="إزالة الجهاز الموثوق">✕</button>
+          <button type="button" data-ev="click" data-fn="removeEnrolledDevice" data-arg="${escapeHtml(e.deviceId)}" class="p-1 rounded-lg hover:bg-rose-100 text-rose-700 font-bold text-xs" aria-label="إزالة الجهاز الموثوق">✕</button>
         </div>
       `).join('');
     }
@@ -972,10 +988,10 @@
             </div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <button type="button" onclick="moveCandidate(${idx}, -1)" class="p-1.5 rounded-lg hover:bg-slate-200 text-xs" title="أعلى">↑</button>
-            <button type="button" onclick="moveCandidate(${idx}, 1)" class="p-1.5 rounded-lg hover:bg-slate-200 text-xs" title="أسفل">↓</button>
-            <button type="button" onclick="openEditModal('${escapeHtml(c.id)}')" class="p-1.5 rounded-lg hover:bg-slate-200 text-xs" title="تعديل" aria-label="تعديل المرشح">✏️</button>
-            <button type="button" onclick="removeCandidate('${escapeHtml(c.id)}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-600 text-xs font-bold" title="حذف" aria-label="حذف المرشح">✕</button>
+            <button type="button" data-ev="click" data-fn="moveCandidate" data-arg="${idx}" data-arg2="-1" class="p-1.5 rounded-lg hover:bg-slate-200 text-xs" title="أعلى">↑</button>
+            <button type="button" data-ev="click" data-fn="moveCandidate" data-arg="${idx}" data-arg2="1" class="p-1.5 rounded-lg hover:bg-slate-200 text-xs" title="أسفل">↓</button>
+            <button type="button" data-ev="click" data-fn="openEditModal" data-arg="${escapeHtml(c.id)}" class="p-1.5 rounded-lg hover:bg-slate-200 text-xs" title="تعديل" aria-label="تعديل المرشح">✏️</button>
+            <button type="button" data-ev="click" data-fn="removeCandidate" data-arg="${escapeHtml(c.id)}" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-600 text-xs font-bold" title="حذف" aria-label="حذف المرشح">✕</button>
           </div>
         </div>
       `).join('');
@@ -1022,7 +1038,7 @@
             <span class="text-xs sm:text-sm font-extrabold text-slate-900">${escapeHtml(m.name)}</span>
             <span class="mr-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-civic-100 text-civic-900">${escapeHtml(m.role)}</span>
           </div>
-          <button type="button" onclick="removeCommitteeMember('${escapeHtml(m.id)}')" class="p-1 rounded-lg hover:bg-rose-100 text-rose-600 text-xs font-bold" aria-label="حذف عضو اللجنة">✕</button>
+          <button type="button" data-ev="click" data-fn="removeCommitteeMember" data-arg="${escapeHtml(m.id)}" class="p-1 rounded-lg hover:bg-rose-100 text-rose-600 text-xs font-bold" aria-label="حذف عضو اللجنة">✕</button>
         </div>
       `).join('');
       updateSetupSidebarSummaries();
@@ -1188,7 +1204,7 @@
             <span class="mr-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">${escapeHtml(o.role)}</span>
             ${o.note ? `<span class="block text-[11px] text-slate-500 mt-0.5">${escapeHtml(o.note)}</span>` : ''}
           </div>
-          <button type="button" onclick="removeObserver('${escapeHtml(o.id)}')" class="p-1 rounded-lg hover:bg-rose-100 text-rose-600 text-xs font-bold" aria-label="حذف الحاضر">✕</button>
+          <button type="button" data-ev="click" data-fn="removeObserver" data-arg="${escapeHtml(o.id)}" class="p-1 rounded-lg hover:bg-rose-100 text-rose-600 text-xs font-bold" aria-label="حذف الحاضر">✕</button>
         </div>
       `).join('');
       updateSetupSidebarSummaries();
@@ -1805,7 +1821,7 @@
             </div>`
           : `<span class="text-[11px] text-slate-400 font-semibold">مخفي</span>`;
         return `
-          <button type="button" data-tally-cand-id="${c.id}" onclick="toggleCandidateSelection('${c.id}')"
+          <button type="button" data-tally-cand-id="${c.id}" data-ev="click" data-fn="toggleCandidateSelection" data-arg="${c.id}"
             class="text-right p-3.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border-2 border-slate-200 transition flex flex-col justify-between gap-2">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
@@ -2056,7 +2072,7 @@
               </div>
               <p class="text-xs text-slate-600 truncate mt-0.5">${details}</p>
             </div>
-            ${!isBoardLocked ? `<button type="button" onclick="deleteBallotById('${escapeHtml(b.id)}')" title="حذف الورقة" aria-label="حذف الورقة"
+            ${!isBoardLocked ? `<button type="button" data-ev="click" data-fn="deleteBallotById" data-arg="${escapeHtml(b.id)}" title="حذف الورقة" aria-label="حذف الورقة"
               class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-600 text-xs font-bold shrink-0">✕</button>` : ''}
           </div>`;
       }).join('');
@@ -2355,7 +2371,7 @@
       // تعطيل أزرار تعديل التواريخ في صفحة النتيجة بعد الاعتماد النهائي
       const resultsSec = document.getElementById('stage-results');
       if (resultsSec) {
-        resultsSec.querySelectorAll('button[onclick^="setResults"], button[onclick^="importResults"]').forEach((btn) => {
+        resultsSec.querySelectorAll('button[data-fn^="setResults"], button[data-fn^="importResults"]').forEach((btn) => {
           btn.disabled = locked;
           btn.style.opacity = locked ? '0.45' : '';
           btn.style.pointerEvents = locked ? 'none' : '';
@@ -2365,7 +2381,7 @@
       // تعطيل أزرار التعديل/الإضافة/الحذف في الصفحة الأولى بعد الاعتماد النهائي
       const setupSec = document.getElementById('stage-setup');
       if (setupSec) {
-        setupSec.querySelectorAll('button[type="submit"], button[onclick*="add"], button[onclick*="remove"], button[onclick*="delete"], button[onclick*="openBulk"], button[onclick*="openEdit"], button[onclick*="moveCandidate"]').forEach((btn) => {
+        setupSec.querySelectorAll('button[type="submit"], button[data-fn*="add"], button[data-fn*="remove"], button[data-fn*="delete"], button[data-fn*="openBulk"], button[data-fn*="openEdit"], button[data-fn*="moveCandidate"]').forEach((btn) => {
           btn.disabled = locked;
           btn.style.opacity = locked ? '0.45' : '';
           btn.style.pointerEvents = locked ? 'none' : '';
@@ -2569,7 +2585,7 @@
             <td class="p-3 font-bold text-slate-700">${c.pctValid}%</td>
             <td class="p-3">${getStatusBadgeHtml(c.finalStatus)}</td>
             <td class="p-3">
-              <select aria-label="تعديل حالة المرشح ${escapeHtml(c.name)}" onchange="setCandidateStatusOverride('${escapeHtml(c.id)}', this.value)" class="text-xs font-bold py-1 px-2 rounded-lg">
+              <select aria-label="تعديل حالة المرشح ${escapeHtml(c.name)}" data-ev="change" data-fn="setCandidateStatusOverride" data-arg="${escapeHtml(c.id)}" data-val="value" class="text-xs font-bold py-1 px-2 rounded-lg">
                 <option value="auto" ${currentOverride === 'auto' ? 'selected' : ''}>تلقائي (${getStatusPlainLabel(c.autoStatus)})</option>
                 <option value="winner" ${currentOverride === 'winner' ? 'selected' : ''}>فائز</option>
                 <option value="runoff" ${currentOverride === 'runoff' ? 'selected' : ''}>إعادة</option>
@@ -2799,15 +2815,15 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <label for="recPhysical_${safeId}" class="text-xs font-bold text-slate-700">العدد الورقي الفعلي:</label>
-              <input type="number" id="recPhysical_${safeId}" min="0" value="${b.physicalCount !== null ? b.physicalCount : b.recordedCount}" onchange="updateBoxPhysicalCount('${safeId}', this.value)" placeholder="أدخل العدد الورقي..." class="w-36 text-xs font-bold" ${state.resultApproved ? 'disabled' : ''}>
-              ${b.physicalCount === null && !state.resultApproved ? `<button type="button" onclick="updateBoxPhysicalCount('${safeId}', document.getElementById('recPhysical_${safeId}').value)" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">✓ تأكيد</button>` : ''}
+              <input type="number" id="recPhysical_${safeId}" min="0" value="${b.physicalCount !== null ? b.physicalCount : b.recordedCount}" data-ev="change" data-fn="updateBoxPhysicalCount" data-arg="${safeId}" data-val="value" placeholder="أدخل العدد الورقي..." class="w-36 text-xs font-bold" ${state.resultApproved ? 'disabled' : ''}>
+              ${b.physicalCount === null && !state.resultApproved ? `<button type="button" data-ev="click" data-fn="confirmBoxPhysicalCount" data-arg="${safeId}" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">✓ تأكيد</button>` : ''}
             </div>
             ${showDeviceInfoNote ? `<p class="text-[11px] font-semibold text-slate-600">ℹ️ العدد المُبلّغ من الجهاز المُصدِّر (معلوماتي فقط): ${rep.physicalCount} — يلزم إدخال وتأكيد المنسق.</p>` : ''}
             ${showDeviceDisagreeNote ? `<p class="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1">⚠️ ملاحظة: الجهاز المُصدِّر (${escapeHtml(rep.deviceId.slice(0, 8))}) سجّل عدداً ورقياً (${rep.physicalCount}) يختلف عن إدخال المنسق (${b.physicalCount}).</p>` : ''}
             ${showOverride ? `
               <div class="flex flex-wrap items-center gap-2 pt-1">
                 <input type="text" id="recOverrideReason_${safeId}" aria-label="سبب تجاوز فرق الصندوق" value="${escapeHtml(b.overrideReason)}" placeholder="اكتب سبب الفرق لتبرير التجاوز..." class="flex-1 min-w-0 text-xs font-semibold" ${state.resultApproved ? 'disabled' : ''}>
-                <button type="button" onclick="saveReconciliationOverride('${safeId}')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold" ${state.resultApproved ? 'disabled' : ''}>حفظ التبرير</button>
+                <button type="button" data-ev="click" data-fn="saveReconciliationOverride" data-arg="${safeId}" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold" ${state.resultApproved ? 'disabled' : ''}>حفظ التبرير</button>
               </div>
             ` : ''}
           </div>
@@ -4211,7 +4227,7 @@
         : fileOrEvent;
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = async (e) => {
         try {
           const parsed = JSON.parse(e.target.result);
           const validation = validateImportedPayload(parsed);
@@ -4223,6 +4239,20 @@
           const source = (validation.format === 'legacy' && parsed.data && typeof parsed.data === 'object')
             ? parsed.data
             : parsed;
+
+          if (Array.isArray(source.events) && source.events.length > 0) {
+            const chainCheck = await verifyEventChain(source.events);
+            if (!chainCheck.valid) {
+              showToast(`فشل استعادة النسخة: سلسلة الأحداث تالفة أو تم التلاعب بها (${chainCheck.error}).`, 'error');
+              if (isEvent) fileOrEvent.target.value = '';
+              return;
+            }
+            if (parsed.chainHead && chainCheck.chainHead !== parsed.chainHead) {
+              showToast('فشل استعادة النسخة: رأس سلسلة الأحداث (chainHead) لا يطابق نهاية السجل.', 'error');
+              if (isEvent) fileOrEvent.target.value = '';
+              return;
+            }
+          }
 
           openConfirmModal(
             'تأكيد استعادة نسخة كاملة (إعادة ضبط)',
@@ -5041,11 +5071,11 @@ self.addEventListener('fetch', (event) => {
                 <span class="block text-[11px] text-slate-500">${escapeHtml(f.desc)}</span>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" onclick="downloadSinglePackageFile(${idx})"
+                <button type="button" data-ev="click" data-fn="downloadSinglePackageFile" data-arg="${idx}"
                   class="px-2.5 py-1.5 rounded-lg bg-civic-900 hover:bg-civic-800 text-white text-xs font-bold">
                   ⬇️ تنزيل
                 </button>
-                <button type="button" onclick="copySinglePackageFile(${idx})"
+                <button type="button" data-ev="click" data-fn="copySinglePackageFile" data-arg="${idx}"
                   class="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">
                   📋 نسخ
                 </button>
@@ -5185,8 +5215,82 @@ self.addEventListener('fetch', (event) => {
       if (modal) modal.classList.add('hidden');
     }
 
+    function confirmBoxPhysicalCount(boxId) {
+      const inp = document.getElementById(`recPhysical_${boxId}`);
+      if (inp) updateBoxPhysicalCount(boxId, inp.value);
+    }
+
+    function openAboutFromHelp() {
+      closeHelpModal();
+      openAboutModal();
+    }
+
+    function setupDelegatedUiEvents() {
+      const resolveVal = (el, ev) => {
+        const mode = el.dataset.val;
+        if (mode === 'this') return el;
+        if (mode === 'value') return el.value;
+        if (mode === 'checked') return el.checked;
+        if (mode === 'int0') return parseInt(el.value, 10) || 0;
+        if (mode === 'int1') return Math.max(1, parseInt(el.value, 10) || 1);
+        if (mode === 'float0') return Math.max(0, parseFloat(el.value) || 0);
+        if (mode === 'event') return ev;
+        return undefined;
+      };
+
+      const dispatchFor = (eventType) => {
+        document.addEventListener(eventType, (ev) => {
+          if (eventType === 'click' && ev.target && ev.target.hasAttribute && ev.target.hasAttribute('data-backdrop-close')) {
+            const closeFnName = ev.target.getAttribute('data-backdrop-close');
+            const closeFn = window[closeFnName];
+            if (typeof closeFn === 'function') closeFn();
+            return;
+          }
+          const el = ev.target && ev.target.closest ? ev.target.closest(`[data-ev="${eventType}"][data-fn]`) : null;
+          if (!el) return;
+          const fnName = el.dataset.fn;
+          const fn = window[fnName];
+          if (typeof fn !== 'function') return;
+          if (eventType === 'submit') ev.preventDefault();
+
+          const hasArg = el.dataset.arg !== undefined;
+          const hasArg2 = el.dataset.arg2 !== undefined;
+          const hasVal = el.dataset.val !== undefined;
+
+          if (hasArg && hasArg2) {
+            fn(Number(el.dataset.arg), Number(el.dataset.arg2));
+          } else if (hasArg && hasVal) {
+            fn(el.dataset.arg, resolveVal(el, ev));
+          } else if (hasArg) {
+            const arg = (fnName === 'downloadSinglePackageFile' || fnName === 'copySinglePackageFile')
+              ? Number(el.dataset.arg)
+              : el.dataset.arg;
+            fn(arg);
+          } else if (hasVal) {
+            fn(resolveVal(el, ev));
+          } else {
+            fn();
+          }
+        });
+      };
+
+      ['click', 'change', 'input', 'submit'].forEach(dispatchFor);
+
+      document.addEventListener('error', (ev) => {
+        const img = ev.target;
+        if (!img || !img.dataset || !img.dataset.imgFallback) return;
+        if (img.dataset.imgFallback === 'next') {
+          img.classList.add('hidden');
+          if (img.nextElementSibling) img.nextElementSibling.classList.remove('hidden');
+        } else if (img.dataset.imgFallback === 'hide') {
+          img.style.display = 'none';
+        }
+      }, true);
+    }
+
     // التشغيل الأولي عند تحميل الصفحة
     window.addEventListener('DOMContentLoaded', () => {
+      setupDelegatedUiEvents();
       updateSoundIcons();
       updateNetworkStatusBadge();
       setupDynamicPwaManifest();
@@ -5196,6 +5300,9 @@ self.addEventListener('fetch', (event) => {
       verifyAuditLogOnStartup().then(() => ensureSigningKeyAndLogRotation());
       renderApp();
       initLegalConsentOnLoad();
+      if (stateLoadCorruptError) {
+        showToast('تحذير: تعذر قراءة البيانات المحفوظة السابقة (تم حفظ نسخة احتياطية خام منها في المتصفح) — بدأ التطبيق بحالة جديدة.', 'error');
+      }
     });
 
     Object.assign(window, {
@@ -5218,6 +5325,7 @@ self.addEventListener('fetch', (event) => {
       closeResetWordConfirmModal,
       closeZipPackageModal,
       confirmApproveResults,
+      confirmBoxPhysicalCount,
       confirmPauseTally,
       confirmReopenTally,
       confirmResetAll,
@@ -5253,6 +5361,7 @@ self.addEventListener('fetch', (event) => {
       moveCandidate,
       nextSetupStep,
       openBulkModal,
+      openAboutFromHelp,
       openAboutModal,
       openDataActionModal,
       openEditModal,
