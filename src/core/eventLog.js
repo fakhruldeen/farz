@@ -95,6 +95,9 @@ export function deriveBallotsFromEvents(events) {
         id: ev.payload.ballotId,
         type: ev.payload.ballotType,
         candidateIds: Array.isArray(ev.payload.candidateIds) ? [...ev.payload.candidateIds] : [],
+        ...(Array.isArray(ev.payload.listIds) && ev.payload.listIds.length > 0 ? { listIds: [...ev.payload.listIds] } : {}),
+        ...(ev.payload.officeId ? { officeId: ev.payload.officeId } : {}),
+        ...(Array.isArray(ev.payload.officeEntries) && ev.payload.officeEntries.length > 0 ? { officeEntries: ev.payload.officeEntries } : {}),
         ...(ev.payload.invalidReason ? { invalidReason: ev.payload.invalidReason } : {}),
         boxId: ev.boxId || ev.payload.boxId || 'box_1',
         timestamp: ev.ts
@@ -138,4 +141,26 @@ export function deriveStatusOverridesFromEvents(events) {
     }
   }
   return overrides;
+}
+
+/**
+ * Derives per-office committee tie decisions from TIE_DECISION events.
+ * @param {Array} events
+ * @returns {Record<string, { chosenId: string, chosenType: string, tiedIds: string[], reason: string, ts: string }>}
+ */
+export function deriveTieDecisionsFromEvents(events) {
+  const decisions = {};
+  for (const ev of events || []) {
+    if (!ev || ev.type !== 'TIE_DECISION' || !ev.payload) continue;
+    const { officeId, chosenId, chosenType, tiedIds, reason } = ev.payload;
+    if (!officeId || !chosenId) continue;
+    decisions[officeId] = {
+      chosenId: String(chosenId),
+      chosenType: chosenType === 'list' ? 'list' : 'candidate',
+      tiedIds: Array.isArray(tiedIds) ? [...tiedIds] : [],
+      reason: String(reason || ''),
+      ts: ev.ts || ''
+    };
+  }
+  return decisions;
 }

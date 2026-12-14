@@ -25,8 +25,21 @@ export {
   appendEvent,
   verifyEventChain,
   deriveBallotsFromEvents,
-  deriveStatusOverridesFromEvents
+  deriveStatusOverridesFromEvents,
+  deriveTieDecisionsFromEvents
 } from './eventLog.js';
+export {
+  VOTE_METHODS,
+  PR_METHODS,
+  QUOTA_PLACEMENT_MODES,
+  PR_METHOD_LABELS_AR,
+  VOTE_METHOD_LABELS_AR,
+  validateOfficesAndLists,
+  allocatePrSeats,
+  applyQuotasAfterCount,
+  getBallotsForOffice,
+  computeMultiOfficeResults
+} from './officesLists.js';
 export {
   EXPORT_SCHEMA_VERSION,
   computeSettingsFingerprint,

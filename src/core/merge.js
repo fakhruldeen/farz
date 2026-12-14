@@ -1,8 +1,9 @@
 import { verifyPayloadSignature, computeJwkThumbprint, canonicalJson } from './crypto.js';
-import { verifyEventChain, deriveBallotsFromEvents, deriveStatusOverridesFromEvents } from './eventLog.js';
+import { verifyEventChain, deriveBallotsFromEvents, deriveStatusOverridesFromEvents, deriveTieDecisionsFromEvents } from './eventLog.js';
 import { EXPORT_SCHEMA_VERSION, computeSettingsFingerprint, buildExportSignaturePayload, computeBoxCloseReceipt } from './exportPackage.js';
 import { validateImportedPayload } from './validation.js';
 import { computeResultsData } from './counting.js';
+import { computeMultiOfficeResults } from './officesLists.js';
 
 /**
  * Verifies and merges multiple v2 device export packages into one unified election state.
@@ -255,6 +256,7 @@ export async function mergeDevicePackages(packages, options = {}) {
   const mergedReconciliation = {};
   const deviceReportedReconciliation = {};
   const mergedStatusOverrides = {};
+  const mergedTieDecisions = {};
   const sources = [];
 
   const seenCommitteeIds = new Set();
@@ -317,6 +319,7 @@ export async function mergeDevicePackages(packages, options = {}) {
       }
     }
     Object.assign(mergedStatusOverrides, derivedOverrides || {});
+    Object.assign(mergedTieDecisions, deriveTieDecisionsFromEvents(pkg.events));
 
     const keyRotated = (pkg.events || []).some((ev) => ev.type === 'KEY_ROTATED');
     if (keyRotated) {
@@ -352,10 +355,13 @@ export async function mergeDevicePackages(packages, options = {}) {
     boxes: mergedBoxes,
     activeBoxId: mergedBoxes[0]?.id || 'box_1',
     candidates: first.candidates,
+    ...(Array.isArray(first.offices) && first.offices.length > 0 ? { offices: first.offices } : {}),
+    ...(Array.isArray(first.lists) && first.lists.length > 0 ? { lists: first.lists } : {}),
     committeeMembers: mergedCommittee,
     observers: mergedObservers,
     ballots: mergedBallots,
     statusOverrides: mergedStatusOverrides,
+    ...(Object.keys(mergedTieDecisions).length > 0 ? { tieDecisions: mergedTieDecisions } : {}),
     tallyPaused: false,
     pauseLogs: mergedPauseLogs,
     tallyFinished: true,
@@ -371,5 +377,6 @@ export async function mergeDevicePackages(packages, options = {}) {
   };
 
   const results = computeResultsData(mergedState);
-  return { ok: true, errors: [], warnings, mergedState, results, sources };
+  const multiOfficeResults = computeMultiOfficeResults(mergedState);
+  return { ok: true, errors: [], warnings, mergedState, results, multiOfficeResults, sources };
 }

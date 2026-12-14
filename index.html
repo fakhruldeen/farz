@@ -54,10 +54,10 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="./icon-192.png">
   <link id="faviconLink" rel="icon" type="image/png" href="./icon-192.png">
 
-  <meta name="farz-app-version" content="a0bf89eddb16">
+  <meta name="farz-app-version" content="ed68815dc853">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
-  <script type="module" crossorigin src="./assets/index-BKWYR7Uh.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-X4K9bDnv.css">
+  <script type="module" crossorigin src="./assets/index-DfOkLhHZ.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-PbljQLeE.css">
 </head>
 <body class="bg-slate-50 text-slate-900">
 
@@ -431,9 +431,73 @@
               </div>
             </div>
 
+            <!-- لوحة المناصب والقوائم والكوتا والتزكية (اختياري) -->
+            <div id="officesListsConfigWrap" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 class="text-xs sm:text-sm font-black text-civic-900">🏛️ المناصب والقوائم والكوتا (اختياري — للانتخابات متعددة المناصب أو القوائم)</h4>
+                  <p class="text-[11px] text-slate-600">اتركه فارغاً لانتخاب منصب واحد بالطريقة التقليدية، أو أضف مناصب وقوائم وضوابط كوتا مخصصة لكل منصب.</p>
+                </div>
+                <label class="flex items-center gap-2 text-xs font-extrabold text-slate-800 cursor-pointer">
+                  <input type="checkbox" id="acclaimUnopposedCheckbox" data-ev="change" data-fn="updateSetting" data-arg="acclaimUnopposed" data-val="checked">
+                  <span>إعلان الفوز بالتزكية عند وجود مرشح أو قائمة وحيدة</span>
+                </label>
+              </div>
+
+              <!-- إضافة منصب -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <input type="text" id="officeNameInput" aria-label="اسم المنصب" placeholder="اسم المنصب (مثال: النقيب، أعضاء المجلس)..." class="sm:col-span-4 text-xs font-semibold">
+                <input type="number" id="officeSeatsInput" min="1" value="1" aria-label="عدد مقاعد المنصب" placeholder="المقاعد" class="sm:col-span-2 text-xs font-semibold">
+                <select id="officeVoteMethodSelect" aria-label="طريقة التصويت للمنصب" data-ev="change" data-fn="handleOfficeVoteMethodUi" class="sm:col-span-3 text-xs font-semibold">
+                  <option value="individual">فردي (أعلى الأصوات)</option>
+                  <option value="list_block">القائمة المغلقة (الفائز يحصد كل المقاعد)</option>
+                  <option value="list_pr">القائمة النسبية (تمثيل نسبي)</option>
+                </select>
+                <button type="button" data-ev="click" data-fn="addOfficeFromForm" class="sm:col-span-3 px-3 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold">
+                  + إضافة منصب
+                </button>
+              </div>
+
+              <!-- إعدادات القائمة النسبية والكوتا للمنصب الجديد -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <select id="officePrMethodSelect" aria-label="طريقة التوزيع النسبي" class="hidden sm:col-span-4 text-xs font-semibold">
+                  <option value="dhondt">طريقة دي هوندت</option>
+                  <option value="sainte_lague">طريقة سانت ليغو</option>
+                  <option value="hare_largest_remainder">طريقة هير (أكبر البواقي)</option>
+                  <option value="droop">طريقة دروب (أكبر البواقي)</option>
+                </select>
+                <input type="number" id="officeThresholdInput" min="0" max="100" step="0.1" value="0" aria-label="نسبة العتبة الانتخابية" placeholder="العتبة % (0 - 100)" class="hidden sm:col-span-2 text-xs font-semibold">
+                <input type="text" id="officeQuotaGroupInput" aria-label="وسم فئة الكوتا" placeholder="فئة الكوتا (اختياري، مثال: سيدات / شباب)" class="sm:col-span-3 text-xs font-semibold">
+                <input type="number" id="officeReservedSeatsInput" min="0" value="0" aria-label="مقاعد محجوزة للكوتا" placeholder="مقاعد محجوزة" class="sm:col-span-2 text-xs font-semibold">
+                <input type="number" id="officeResultMinSeatsInput" min="0" value="0" aria-label="الحد الأدنى لمقاعد الكوتا" placeholder="حد أدنى نتائج" class="sm:col-span-2 text-xs font-semibold">
+                <input type="number" id="officeCandidateMinPctInput" min="0" max="100" value="0" aria-label="الحد الأدنى لنسبة مرشحي الكوتا" placeholder="حد أدنى مرشحين %" class="sm:col-span-2 text-xs font-semibold">
+                <select id="officePlacementModeSelect" aria-label="آلية توزيع مقاعد الكوتا" class="sm:col-span-3 text-xs font-semibold">
+                  <option value="by_votes">توزيع الكوتا: حسب الأعلى أصواتاً</option>
+                  <option value="alternating">توزيع الكوتا: بالتناوب وفق النمط</option>
+                </select>
+              </div>
+
+              <div id="officesListContainer" class="space-y-1.5"></div>
+
+              <!-- إضافة قائمة -->
+              <div id="listsConfigPanel" class="hidden pt-3 border-t border-slate-200 space-y-2">
+                <h5 class="text-xs font-black text-civic-900">📜 القوائم الانتخابية</h5>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                  <input type="text" id="listNameInput" aria-label="اسم القائمة" placeholder="اسم القائمة..." class="sm:col-span-5 text-xs font-semibold">
+                  <select id="listOfficeSelect" aria-label="منصب القائمة" class="sm:col-span-4 text-xs font-semibold"></select>
+                  <button type="button" data-ev="click" data-fn="addListFromForm" class="sm:col-span-3 px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">
+                    + إضافة قائمة
+                  </button>
+                </div>
+                <div id="listsListContainer" class="space-y-1.5"></div>
+              </div>
+            </div>
+
             <form data-ev="submit" data-fn="handleAddCandidate" data-val="event" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-              <input type="text" id="candidateNameInput" aria-label="اسم المرشح" placeholder="اسم المرشح كاملاً..." class="sm:col-span-7 text-sm font-semibold">
-              <input type="text" id="candidateSymbolInput" aria-label="رمز أو رقم المرشح" placeholder="الرمز / الرقم (اختياري)" class="sm:col-span-3 text-sm font-semibold">
+              <input type="text" id="candidateNameInput" aria-label="اسم المرشح" placeholder="اسم المرشح كاملاً..." class="sm:col-span-5 text-sm font-semibold">
+              <input type="text" id="candidateSymbolInput" aria-label="رمز أو رقم المرشح" placeholder="الرمز / الرقم (اختياري)" class="sm:col-span-2 text-sm font-semibold">
+              <select id="candidateOfficeSelect" aria-label="منصب المرشح" class="hidden sm:col-span-2 text-xs font-semibold"></select>
+              <input type="text" id="candidateGroupInput" aria-label="فئة المرشح للكوتا" placeholder="فئة الكوتا (اختياري)" class="sm:col-span-1 text-xs font-semibold">
               <button type="submit" class="sm:col-span-2 px-3 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">
                 + إضافة
               </button>
@@ -650,6 +714,16 @@
             </button>
           </div>
 
+          <!-- اختيار المنصب والقائمة في الفرز المباشر -->
+          <div id="tallyOfficeSelectorWrap" class="hidden p-3 rounded-xl bg-civic-50 border border-civic-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <label for="tallyOfficeSelect" class="text-xs font-black text-civic-900">المنصب قيد الفرز:</label>
+              <select id="tallyOfficeSelect" aria-label="اختيار المنصب قيد الفرز" data-ev="change" data-fn="setActiveTallyOffice" data-val="value" class="text-xs font-bold"></select>
+            </div>
+            <span id="tallyOfficeMethodBadge" class="text-[11px] font-bold text-civic-900"></span>
+          </div>
+          <div id="tallyListGrid" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+
           <!-- لوحة التصويت (تصبح غير نشطة عند إيقاف أو إنهاء عملية الفرز) -->
           <div id="tallyBoardArea" class="space-y-4 transition">
             <!-- تنبيه تجاوز الحد الأقصى للاختيارات -->
@@ -786,6 +860,9 @@
 
       <!-- ملخص الأرقام النهائية -->
       <div id="resultsSummaryGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
+
+      <!-- نتائج المناصب المتعددة والقوائم والكوتا وحسم التعادل -->
+      <div id="multiOfficeResultsContainer" class="hidden space-y-4"></div>
 
       <!-- جدول ترتيب المرشحين وحالة الفوز / الإعادة -->
       <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">

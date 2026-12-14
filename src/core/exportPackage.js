@@ -39,10 +39,34 @@ export async function computeSettingsFingerprint(settings, candidates, opts = {}
     boxMode: s.boxMode || 'single',
     committeeDecisionType: String(s.committeeDecisionType || '')
   };
+  const hasExtendedModel = (Array.isArray(s.offices) && s.offices.length > 0) ||
+    (Array.isArray(s.lists) && s.lists.length > 0) ||
+    !!s.acclaimUnopposed;
+  if (hasExtendedModel) {
+    normalizedRules.acclaimUnopposed = !!s.acclaimUnopposed;
+    normalizedRules.offices = (Array.isArray(s.offices) ? s.offices : []).map((o) => ({
+      id: String(o.id || ''),
+      nameAr: String(o.nameAr || ''),
+      seats: Math.max(1, parseInt(o.seats, 10) || 1),
+      voteMethod: String(o.voteMethod || 'individual'),
+      prMethod: String(o.prMethod || 'dhondt'),
+      thresholdPercent: Number(o.thresholdPercent ?? 0),
+      acclaimUnopposed: !!o.acclaimUnopposed,
+      quotas: o.quotas && typeof o.quotas === 'object' ? o.quotas : {}
+    }));
+    normalizedRules.lists = (Array.isArray(s.lists) ? s.lists : []).map((l) => ({
+      id: String(l.id || ''),
+      officeId: String(l.officeId || ''),
+      nameAr: String(l.nameAr || ''),
+      candidateIds: Array.isArray(l.candidateIds) ? l.candidateIds.map(String) : []
+    }));
+  }
+  const hasExtendedCand = (candidates || []).some((c) => c && (c.officeId || c.group));
   const normalizedCandidates = (candidates || []).map((c) => ({
     id: c.id,
     name: c.name,
-    symbol: c.symbol || ''
+    symbol: c.symbol || '',
+    ...(hasExtendedCand ? { officeId: c.officeId || '', group: c.group || '' } : {})
   }));
   if (opts.includeRegistry === false) {
     return sha256Hex(canonicalJson({ rules: normalizedRules, candidates: normalizedCandidates }));
@@ -135,10 +159,13 @@ export async function buildExportPackage({ state, deviceId, appVersion, keyPair 
     settings: state.settings,
     boxes: state.boxes || [],
     candidates: state.candidates || [],
+    ...(Array.isArray(state.offices) && state.offices.length > 0 ? { offices: state.offices } : {}),
+    ...(Array.isArray(state.lists) && state.lists.length > 0 ? { lists: state.lists } : {}),
     committeeMembers: state.committeeMembers || [],
     observers: state.observers || [],
     ballots: state.ballots || [],
     statusOverrides: state.statusOverrides || {},
+    ...(state.tieDecisions && Object.keys(state.tieDecisions).length > 0 ? { tieDecisions: state.tieDecisions } : {}),
     pauseLogs: state.pauseLogs || [],
     workflowLogs: state.workflowLogs || [],
     reconciliation: state.reconciliation || {},

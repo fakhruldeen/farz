@@ -454,6 +454,92 @@ async function main() {
     assert.ok(redirectedUrl.startsWith('https://fakhr.me'), `Expected redirect to https://fakhr.me, got ${redirectedUrl}`);
     await declineCtx.close();
 
+    // 5. Multi-office E2E: 2 offices (1 individual with tie + 1 list_pr), resolve tie, approve, and run axe-core
+    const multiCtx = await browser.newContext();
+    const multiPage = await multiCtx.newPage();
+    const multiPageErrors = [];
+    multiPage.on('pageerror', (err) => multiPageErrors.push(err.message));
+    await multiPage.goto(url, { waitUntil: 'networkidle' });
+    await multiPage.check('#consentTermsLicenseCheck');
+    await multiPage.check('#consentPrivacyCookiesCheck');
+    await multiPage.click('#acceptLegalConsentBtn');
+    await multiPage.click('[data-setup-step="candidates"]');
+
+    // Add Office 1 (individual, 1 seat)
+    await multiPage.fill('#officeNameInput', 'النقيب');
+    await multiPage.fill('#officeSeatsInput', '1');
+    await multiPage.selectOption('#officeVoteMethodSelect', 'individual');
+    await multiPage.click('#officesListsConfigWrap button:has-text("+ إضافة منصب")');
+
+    // Add Office 2 (list_pr, 2 seats)
+    await multiPage.fill('#officeNameInput', 'أعضاء المجلس');
+    await multiPage.fill('#officeSeatsInput', '2');
+    await multiPage.selectOption('#officeVoteMethodSelect', 'list_pr');
+    await multiPage.click('#officesListsConfigWrap button:has-text("+ إضافة منصب")');
+
+    // Add 2 lists for Office 2
+    await multiPage.fill('#listNameInput', 'قائمة أ');
+    await multiPage.click('#listsConfigPanel button:has-text("+ إضافة قائمة")');
+    await multiPage.fill('#listNameInput', 'قائمة ب');
+    await multiPage.click('#listsConfigPanel button:has-text("+ إضافة قائمة")');
+
+    // Add 2 candidates to Office 1 (النقيب)
+    await multiPage.fill('#candidateNameInput', 'أحمد');
+    await multiPage.click('#candidatesCard form button[type="submit"]');
+    await multiPage.fill('#candidateNameInput', 'سارة');
+    await multiPage.click('#candidatesCard form button[type="submit"]');
+
+    await runAxe(multiPage, 'multiOfficeSetup');
+
+    // Tally: 1 vote for أحمد, 1 vote for سارة -> tie!
+    await multiPage.click('#nav-tally');
+    await multiPage.keyboard.press('1');
+    await multiPage.keyboard.press('Enter');
+    await multiPage.keyboard.press('2');
+    await multiPage.keyboard.press('Enter');
+
+    // Switch to Office 2 (list_pr) and record 3 votes for قائمة أ, 1 vote for قائمة ب (no tie: 3/2=1.5 > 1/1=1)
+    const off2Val = await multiPage.evaluate(() => document.querySelectorAll('#tallyOfficeSelect option')[1]?.value || '');
+    await multiPage.selectOption('#tallyOfficeSelect', off2Val);
+    await multiPage.click('#tallyListGrid button:has-text("قائمة أ")');
+    await multiPage.click('#submitValidBtn');
+    await multiPage.click('#tallyListGrid button:has-text("قائمة أ")');
+    await multiPage.click('#submitValidBtn');
+    await multiPage.click('#tallyListGrid button:has-text("قائمة أ")');
+    await multiPage.click('#submitValidBtn');
+    await multiPage.click('#tallyListGrid button:has-text("قائمة ب")');
+    await multiPage.click('#submitValidBtn');
+
+    // Finish tally and go to Results
+    await multiPage.click('button[data-fn="finishTallyAndShowResults"]');
+    await multiPage.waitForSelector('#multiOfficeResultsContainer:not(.hidden)');
+    await multiPage.click('#finishTallyProcessBtn');
+    await multiPage.waitForFunction(() => {
+      const btn = document.getElementById('openPrintPreviewBtn');
+      return btn && !btn.disabled && parseFloat(getComputedStyle(btn).opacity) === 1;
+    });
+    await runAxe(multiPage, 'multiOfficeResultsTie');
+
+    // Reconcile physical count and verify approval is blocked until tie is resolved
+    const box1Count = await multiPage.inputValue('#recPhysical_box_1');
+    await multiPage.fill('#recPhysical_box_1', box1Count);
+    await multiPage.dispatchEvent('#recPhysical_box_1', 'change');
+    await multiPage.click('#approveResultsBtn');
+    assert.equal(await multiPage.isVisible('#confirmModal'), false, 'Approval must be blocked while office tie is unresolved');
+
+    // Resolve tie via committee decision
+    const off1Val = await multiPage.evaluate(() => document.querySelectorAll('#tallyOfficeSelect option')[0]?.value || '');
+    await multiPage.fill(`#tieReasonInput_${off1Val}`, 'قرعة اللجنة الرسمية');
+    await multiPage.click(`#multiOfficeResultsContainer button[data-fn="resolveTieDecision"]`);
+    await multiPage.waitForFunction((id) => !document.getElementById(`tieReasonInput_${id}`), off1Val);
+
+    // Now approval succeeds
+    await multiPage.click('#approveResultsBtn');
+    await multiPage.waitForSelector('#confirmModal:not(.hidden)');
+    await multiPage.click('#confirmModalActionBtn');
+    await multiPage.waitForSelector('#resultApprovalStatusBox:not(.hidden)');
+    await multiCtx.close();
+
     assert.equal(externalRequests.length, 0, `Expected 0 external network requests, got: ${externalRequests.join(', ')}`);
     console.log('ALL E2E & AXE-CORE CHECKS PASSED!');
   } finally {
