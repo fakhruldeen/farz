@@ -81,6 +81,13 @@ async function main() {
 
     await runAxe(page, 'setup');
 
+    // Verify no visible control links to "#"
+    const visibleHashLinks = await page.evaluate(() => {
+      return Array.from(document.querySelectorAll('a[href="#"]'))
+        .filter((el) => el.offsetParent !== null).length;
+    });
+    assert.equal(visibleHashLinks, 0, 'No visible control should link to "#"');
+
     // Add 2 candidates
     await page.fill('#candidateNameInput', 'أحمد علي');
     await page.click('#stage-setup button[type="submit"]:has-text("+ إضافة")');

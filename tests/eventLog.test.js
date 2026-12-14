@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  sha256Hex,
   getOrCreateDeviceId,
   generateEntityId,
   appendEvent,
@@ -9,6 +10,13 @@ import {
   buildExportSignaturePayload,
   verifyPayloadSignature
 } from '../src/core/index.js';
+
+describe('SHA-256 known-answer test', () => {
+  it('produces the standard NIST SHA-256 digest for "abc"', async () => {
+    const digest = await sha256Hex('abc');
+    expect(digest).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  });
+});
 
 describe('deviceId and entity IDs', () => {
   it('generates and persists a UUID deviceId', () => {
