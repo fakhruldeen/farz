@@ -5,7 +5,8 @@ import {
   mergeDevicePackages,
   validateImportedPayload,
   evaluateReconciliation,
-  computeJwkThumbprint
+  computeJwkThumbprint,
+  computeBoxCloseReceipt
 } from '../src/core/index.js';
 
 async function registryFor(pkgs) {
@@ -22,6 +23,20 @@ async function registryFor(pkgs) {
   return list;
 }
 
+async function makeKeyPairEntry(deviceId) {
+  const kp = await crypto.subtle.generateKey(
+    { name: 'ECDSA', namedCurve: 'P-256' },
+    false,
+    ['sign', 'verify']
+  );
+  const publicKeyJwk = await crypto.subtle.exportKey('jwk', kp.publicKey);
+  const thumbprint = await computeJwkThumbprint(publicKeyJwk);
+  return {
+    keyPair: { privateKey: kp.privateKey, publicKeyJwk },
+    regEntry: { deviceId, thumbprint, publicKeyJwk }
+  };
+}
+
 async function makeSignedDevicePkg({ deviceId, boxId, boxName, votesByCand, settingsOverride = {}, keyPair = null }) {
   const kp = keyPair || await crypto.subtle.generateKey(
     { name: 'ECDSA', namedCurve: 'P-256' },
@@ -29,6 +44,7 @@ async function makeSignedDevicePkg({ deviceId, boxId, boxName, votesByCand, sett
     ['sign', 'verify']
   );
   const publicKeyJwk = kp.publicKeyJwk || await crypto.subtle.exportKey('jwk', kp.publicKey);
+  const thumbprint = await computeJwkThumbprint(publicKeyJwk);
   const settings = {
     title: 'انتخابات تجريبية',
     winnersCount: 1,
@@ -38,6 +54,7 @@ async function makeSignedDevicePkg({ deviceId, boxId, boxName, votesByCand, sett
     quorumEnabled: false,
     minVotesType: 'none',
     minVotesValue: 0,
+    deviceKeyRegistry: [{ deviceId, thumbprint, publicKeyJwk }],
     ...settingsOverride
   };
   const candidates = [
@@ -70,20 +87,27 @@ async function makeSignedDevicePkg({ deviceId, boxId, boxName, votesByCand, sett
 
 describe('mergeDevicePackages', () => {
   it('merges disjoint boxes from two signed devices and computes combined results', async () => {
+    const d1 = await makeKeyPairEntry('dev1');
+    const d2 = await makeKeyPairEntry('dev2');
+    const registry = [d1.regEntry, d2.regEntry];
     const pkg1 = await makeSignedDevicePkg({
       deviceId: 'dev1',
       boxId: 'box_1',
       boxName: 'صندوق 1',
-      votesByCand: { c1: 5, c2: 2 }
+      votesByCand: { c1: 5, c2: 2 },
+      keyPair: d1.keyPair,
+      settingsOverride: { deviceKeyRegistry: registry }
     });
     const pkg2 = await makeSignedDevicePkg({
       deviceId: 'dev2',
       boxId: 'box_2',
       boxName: 'صندوق 2',
-      votesByCand: { c1: 1, c2: 6 }
+      votesByCand: { c1: 1, c2: 6 },
+      keyPair: d2.keyPair,
+      settingsOverride: { deviceKeyRegistry: registry }
     });
 
-    const res = await mergeDevicePackages([pkg1, pkg2], { deviceKeyRegistry: await registryFor([pkg1, pkg2]) });
+    const res = await mergeDevicePackages([pkg1, pkg2], { deviceKeyRegistry: registry });
     expect(res.ok).toBe(true);
     expect(res.errors).toEqual([]);
     expect(res.mergedState.boxes).toHaveLength(2);
@@ -95,41 +119,54 @@ describe('mergeDevicePackages', () => {
   });
 
   it('rejects duplicate boxId across files without picking a winner', async () => {
+    const d1 = await makeKeyPairEntry('dev1');
+    const d2 = await makeKeyPairEntry('dev2');
+    const registry = [d1.regEntry, d2.regEntry];
     const pkg1 = await makeSignedDevicePkg({
       deviceId: 'dev1',
       boxId: 'box_1',
       boxName: 'صندوق 1',
-      votesByCand: { c1: 5 }
+      votesByCand: { c1: 5 },
+      keyPair: d1.keyPair,
+      settingsOverride: { deviceKeyRegistry: registry }
     });
     const pkg2 = await makeSignedDevicePkg({
       deviceId: 'dev2',
       boxId: 'box_1',
       boxName: 'صندوق 1',
-      votesByCand: { c2: 4 }
+      votesByCand: { c2: 4 },
+      keyPair: d2.keyPair,
+      settingsOverride: { deviceKeyRegistry: registry }
     });
 
-    const res = await mergeDevicePackages([pkg1, pkg2], { deviceKeyRegistry: await registryFor([pkg1, pkg2]) });
+    const res = await mergeDevicePackages([pkg1, pkg2], { deviceKeyRegistry: registry });
     expect(res.ok).toBe(false);
     expect(res.results).toBeUndefined();
     expect(res.errors.some((e) => e.includes('تعارض صناديق'))).toBe(true);
   });
 
   it('rejects settingsFingerprint mismatch across files', async () => {
+    const d1 = await makeKeyPairEntry('dev1');
+    const d2 = await makeKeyPairEntry('dev2');
+    const registry = [d1.regEntry, d2.regEntry];
     const pkg1 = await makeSignedDevicePkg({
       deviceId: 'dev1',
       boxId: 'box_1',
       boxName: 'صندوق 1',
-      votesByCand: { c1: 3 }
+      votesByCand: { c1: 3 },
+      keyPair: d1.keyPair,
+      settingsOverride: { deviceKeyRegistry: registry }
     });
     const pkg2 = await makeSignedDevicePkg({
       deviceId: 'dev2',
       boxId: 'box_2',
       boxName: 'صندوق 2',
       votesByCand: { c2: 3 },
-      settingsOverride: { winnersCount: 2 }
+      keyPair: d2.keyPair,
+      settingsOverride: { winnersCount: 2, deviceKeyRegistry: registry }
     });
 
-    const res = await mergeDevicePackages([pkg1, pkg2], { deviceKeyRegistry: await registryFor([pkg1, pkg2]) });
+    const res = await mergeDevicePackages([pkg1, pkg2], { deviceKeyRegistry: registry });
     expect(res.ok).toBe(false);
     expect(res.errors.some((e) => e.includes('settingsFingerprint'))).toBe(true);
   });
@@ -220,11 +257,14 @@ describe('mergeDevicePackages', () => {
       ['sign', 'verify']
     );
     const pub2 = await crypto.subtle.exportKey('jwk', kp2.publicKey);
+    const thumb2 = await computeJwkThumbprint(pub2);
+    const rotatedRegistry = [{ deviceId: 'dev_rot', thumbprint: thumb2, publicKeyJwk: pub2 }];
+    pkg.settings.deviceKeyRegistry = rotatedRegistry;
     await appendEvent(pkg.events, {
       deviceId: 'dev_rot',
       boxId: null,
       type: 'KEY_ROTATED',
-      payload: { previousThumbprint: 'old', newThumbprint: 'new', reason: 'indexeddb_key_lost' }
+      payload: { previousThumbprint: 'old', newThumbprint: thumb2, reason: 'indexeddb_key_lost' }
     });
     const { buildExportPackage } = await import('../src/core/index.js');
     const resigned = await buildExportPackage({
@@ -240,7 +280,7 @@ describe('mergeDevicePackages', () => {
       keyPair: { privateKey: kp2.privateKey, publicKeyJwk: pub2 }
     });
 
-    const res = await mergeDevicePackages([resigned], { deviceKeyRegistry: await registryFor([resigned]) });
+    const res = await mergeDevicePackages([resigned], { deviceKeyRegistry: rotatedRegistry });
     expect(res.ok).toBe(true);
     expect(res.sources[0].keyRotated).toBe(true);
     expect(res.warnings.some((w) => w.includes('KEY_ROTATED'))).toBe(true);
@@ -280,5 +320,151 @@ describe('evaluateReconciliation', () => {
     });
     expect(overridden.allClear).toBe(true);
     expect(overridden.boxes[0].status).toBe('mismatch_overridden');
+  });
+});
+
+describe('Item 1 (M3b): strict registry binding at merge', () => {
+  it('rejects coordinator registry with an extra device not in package registry', async () => {
+    const d1 = await makeKeyPairEntry('dev1');
+    const dExtra = await makeKeyPairEntry('dev_extra');
+    const pkg1 = await makeSignedDevicePkg({
+      deviceId: 'dev1',
+      boxId: 'box_1',
+      boxName: 'صندوق 1',
+      votesByCand: { c1: 3 },
+      keyPair: d1.keyPair,
+      settingsOverride: { deviceKeyRegistry: [d1.regEntry] }
+    });
+    const res = await mergeDevicePackages([pkg1], { deviceKeyRegistry: [d1.regEntry, dExtra.regEntry] });
+    expect(res.ok).toBe(false);
+    expect(res.errors.some((e) => e.includes('dev_extra'))).toBe(true);
+  });
+
+  it('rejects coordinator registry missing a device present in package registry', async () => {
+    const d1 = await makeKeyPairEntry('dev1');
+    const d2 = await makeKeyPairEntry('dev2');
+    const pkg1 = await makeSignedDevicePkg({
+      deviceId: 'dev1',
+      boxId: 'box_1',
+      boxName: 'صندوق 1',
+      votesByCand: { c1: 3 },
+      keyPair: d1.keyPair,
+      settingsOverride: { deviceKeyRegistry: [d1.regEntry, d2.regEntry] }
+    });
+    const res = await mergeDevicePackages([pkg1], { deviceKeyRegistry: [d1.regEntry] });
+    expect(res.ok).toBe(false);
+    expect(res.errors.some((e) => e.includes('dev2'))).toBe(true);
+  });
+
+  it('accepts matching canonical registry regardless of order', async () => {
+    const d1 = await makeKeyPairEntry('dev1');
+    const d2 = await makeKeyPairEntry('dev2');
+    const pkg1 = await makeSignedDevicePkg({
+      deviceId: 'dev1',
+      boxId: 'box_1',
+      boxName: 'صندوق 1',
+      votesByCand: { c1: 3 },
+      keyPair: d1.keyPair,
+      settingsOverride: { deviceKeyRegistry: [d2.regEntry, d1.regEntry] }
+    });
+    const res = await mergeDevicePackages([pkg1], { deviceKeyRegistry: [d1.regEntry, d2.regEntry] });
+    expect(res.ok).toBe(true);
+  });
+
+  it('rejects a package whose embedded registry was edited (breaks settingsFingerprint)', async () => {
+    const d1 = await makeKeyPairEntry('dev1');
+    const dExtra = await makeKeyPairEntry('dev_tampered');
+    const pkg1 = await makeSignedDevicePkg({
+      deviceId: 'dev1',
+      boxId: 'box_1',
+      boxName: 'صندوق 1',
+      votesByCand: { c1: 3 },
+      keyPair: d1.keyPair,
+      settingsOverride: { deviceKeyRegistry: [d1.regEntry] }
+    });
+    pkg1.settings.deviceKeyRegistry = [d1.regEntry, dExtra.regEntry];
+    const res = await mergeDevicePackages([pkg1], { deviceKeyRegistry: [d1.regEntry, dExtra.regEntry] });
+    expect(res.ok).toBe(false);
+    expect(res.errors.some((e) => e.includes('بصمة الإعدادات'))).toBe(true);
+  });
+});
+
+describe('Item 2 (H3): box close receipts at merge', () => {
+  it('accepts merge when entered box close receipt matches computed receipt', async () => {
+    const d1 = await makeKeyPairEntry('dev1');
+    const pkg1 = await makeSignedDevicePkg({
+      deviceId: 'dev1',
+      boxId: 'box_1',
+      boxName: 'صندوق 1',
+      votesByCand: { c1: 4 },
+      keyPair: d1.keyPair,
+      settingsOverride: { deviceKeyRegistry: [d1.regEntry] }
+    });
+    const receipt = await computeBoxCloseReceipt({ chainHead: pkg1.chainHead, eventCount: pkg1.events.length });
+    const res = await mergeDevicePackages([pkg1], {
+      deviceKeyRegistry: [d1.regEntry],
+      expectedBoxReceipts: {
+        box_1: { checksum: receipt.checksum, eventCount: receipt.eventCount }
+      }
+    });
+    expect(res.ok).toBe(true);
+  });
+
+  it('blocks merge when entered checksum is wrong', async () => {
+    const d1 = await makeKeyPairEntry('dev1');
+    const pkg1 = await makeSignedDevicePkg({
+      deviceId: 'dev1',
+      boxId: 'box_1',
+      boxName: 'صندوق 1',
+      votesByCand: { c1: 4 },
+      keyPair: d1.keyPair,
+      settingsOverride: { deviceKeyRegistry: [d1.regEntry] }
+    });
+    const res = await mergeDevicePackages([pkg1], {
+      deviceKeyRegistry: [d1.regEntry],
+      expectedBoxReceipts: {
+        box_1: { checksum: 'DEADBEEF', eventCount: pkg1.events.length }
+      }
+    });
+    expect(res.ok).toBe(false);
+    expect(res.errors.some((e) => e.includes('box_1'))).toBe(true);
+  });
+
+  it('blocks merge when entered eventCount is wrong', async () => {
+    const d1 = await makeKeyPairEntry('dev1');
+    const pkg1 = await makeSignedDevicePkg({
+      deviceId: 'dev1',
+      boxId: 'box_1',
+      boxName: 'صندوق 1',
+      votesByCand: { c1: 4 },
+      keyPair: d1.keyPair,
+      settingsOverride: { deviceKeyRegistry: [d1.regEntry] }
+    });
+    const receipt = await computeBoxCloseReceipt({ chainHead: pkg1.chainHead, eventCount: pkg1.events.length });
+    const res = await mergeDevicePackages([pkg1], {
+      deviceKeyRegistry: [d1.regEntry],
+      expectedBoxReceipts: {
+        box_1: { checksum: receipt.checksum, eventCount: pkg1.events.length + 1 }
+      }
+    });
+    expect(res.ok).toBe(false);
+    expect(res.errors.some((e) => e.includes('box_1'))).toBe(true);
+  });
+
+  it('does not block when expectedBoxReceipts is omitted or empty for a box', async () => {
+    const d1 = await makeKeyPairEntry('dev1');
+    const pkg1 = await makeSignedDevicePkg({
+      deviceId: 'dev1',
+      boxId: 'box_1',
+      boxName: 'صندوق 1',
+      votesByCand: { c1: 4 },
+      keyPair: d1.keyPair,
+      settingsOverride: { deviceKeyRegistry: [d1.regEntry] }
+    });
+    const res = await mergeDevicePackages([pkg1], {
+      deviceKeyRegistry: [d1.regEntry],
+      expectedBoxReceipts: {}
+    });
+    expect(res.ok).toBe(true);
   });
 });

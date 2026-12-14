@@ -21,10 +21,37 @@ export async function mergeDevicePackages(packages, options = {}) {
     return { ok: false, errors: ['يرجى اختيار ملف واحد على الأقل للدمج.'], warnings };
   }
 
+  if (!Array.isArray(options.deviceKeyRegistry)) {
+    return {
+      ok: false,
+      errors: ['سجل مفاتيح الأجهزة الموثوقة مفقود لدى المنسق؛ يجب تمرير سجل الأجهزة المعتمد للدمج.'],
+      warnings
+    };
+  }
+
+  const normalizeRegistryForBinding = (list) => (Array.isArray(list) ? list : [])
+    .filter((e) => e && typeof e.deviceId === 'string' && typeof e.thumbprint === 'string')
+    .map((e) => ({ deviceId: e.deviceId.trim(), thumbprint: e.thumbprint.trim() }))
+    .sort((a, b) => (a.deviceId < b.deviceId ? -1 : a.deviceId > b.deviceId ? 1 : (a.thumbprint < b.thumbprint ? -1 : a.thumbprint > b.thumbprint ? 1 : 0)));
+
+  const findFirstRegistryMismatch = (coordList, pkgList) => {
+    const coordById = new Map(coordList.map((e) => [e.deviceId, e.thumbprint]));
+    const pkgById = new Map(pkgList.map((e) => [e.deviceId, e.thumbprint]));
+    for (const [id, thumb] of coordById.entries()) {
+      if (!pkgById.has(id) || pkgById.get(id) !== thumb) return id;
+    }
+    for (const id of pkgById.keys()) {
+      if (!coordById.has(id)) return id;
+    }
+    return 'غير معروف';
+  };
+
   let baselineFingerprint = null;
   let baselineAppVersion = null;
   const verifiedPackages = [];
-  const registryList = Array.isArray(options.deviceKeyRegistry) ? options.deviceKeyRegistry : [];
+  const registryList = options.deviceKeyRegistry;
+  const normalizedCoordRegistry = normalizeRegistryForBinding(registryList);
+  const coordRegistryCanonical = canonicalJson(normalizedCoordRegistry);
   const registryMap = new Map(
     registryList
       .filter((e) => e && typeof e.deviceId === 'string' && typeof e.thumbprint === 'string')
@@ -54,6 +81,13 @@ export async function mergeDevicePackages(packages, options = {}) {
     const recomputedFp = await computeSettingsFingerprint(pkg.settings, pkg.candidates);
     if (recomputedFp !== pkg.settingsFingerprint) {
       errors.push(`${fileLabel}: بصمة الإعدادات لا تطابق الإعدادات والمرشحين داخل الملف.`);
+      continue;
+    }
+
+    const normalizedPkgRegistry = normalizeRegistryForBinding(pkg.settings?.deviceKeyRegistry);
+    if (canonicalJson(normalizedPkgRegistry) !== coordRegistryCanonical) {
+      const mismatchDevice = findFirstRegistryMismatch(normalizedCoordRegistry, normalizedPkgRegistry);
+      errors.push(`${fileLabel}: سجل الأجهزة الموثوقة في الملف لا يطابق سجل المنسق (أول جهاز مختلف: ${mismatchDevice}). يجب توحيد السجل وإعادة تصدير جميع الأجهزة.`);
       continue;
     }
     if (baselineFingerprint === null) {

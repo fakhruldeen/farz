@@ -94,6 +94,7 @@ describe('Security Audit A1-A4 & Fixes 1-4', () => {
     });
 
     const res = await mergeDevicePackages([unsignedPkg], {
+      deviceKeyRegistry: [],
       unsignedOverrides: {
         dev_unsigned: { reason: 'تعطل WebCrypto على الجهاز القديم وتمت مطابقة الورق' }
       }

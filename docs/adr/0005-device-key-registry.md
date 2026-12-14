@@ -21,3 +21,4 @@ Previously (`schemaVersion: 2`), `mergeDevicePackages()` verified ECDSA P-256 si
 ## Consequences
 - **Positive:** Prevents rogue/unregistered devices and key-substitution attacks during multi-device offline merges.
 - **Tradeoff:** Multi-device setups require a pre-tally enrollment exchange step (exporting/importing device enrollment JSON files). Single-device counting requires no enrollment.
+- **Update (ADR 0009):** Strict canonical equality between the coordinator's `deviceKeyRegistry` and each package's `settings.deviceKeyRegistry` is enforced at merge time; see [ADR 0009](./0009-merge-registry-binding.md).
