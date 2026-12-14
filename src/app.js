@@ -4006,6 +4006,16 @@
       if (modal) modal.classList.add('hidden');
     }
 
+    function openAboutModal() {
+      const modal = document.getElementById('aboutFarzModal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeAboutModal() {
+      const modal = document.getElementById('aboutFarzModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
     // =========================================================
     // اختصارات لوحة المفاتيح
     // =========================================================
@@ -4013,7 +4023,7 @@
       const modalIds = [
         'bulkModal', 'editCandidateModal', 'printPreviewModal', 'dataActionModal',
         'confirmModal', 'pauseTallyModal', 'reopenTallyModal', 'resetWordConfirmModal',
-        'helpGuideModal', 'installPwaModal', 'zipPackageModal'
+        'helpGuideModal', 'aboutFarzModal', 'installPwaModal', 'zipPackageModal'
       ];
       for (const id of modalIds) {
         const el = document.getElementById(id);
@@ -4058,6 +4068,7 @@
         closeReopenTallyModal();
         closeResetWordConfirmModal();
         closeHelpModal();
+        closeAboutModal();
         closeInstallPwaModal();
         closeZipPackageModal();
         return;
@@ -4743,6 +4754,7 @@ self.addEventListener('fetch', (event) => {
       addSampleCandidates,
       clearCurrentSelection,
       closeBulkModal,
+      closeAboutModal,
       closeConfirmModal,
       closeDataActionModal,
       closeEditModal,
@@ -4785,6 +4797,7 @@ self.addEventListener('fetch', (event) => {
       moveBox,
       moveCandidate,
       openBulkModal,
+      openAboutModal,
       openDataActionModal,
       openEditModal,
       openHelpModal,

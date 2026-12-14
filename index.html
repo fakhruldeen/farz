@@ -17,10 +17,10 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="./icon-192.png">
   <link id="faviconLink" rel="icon" type="image/png" href="./icon-192.png">
 
-  <meta name="farz-app-version" content="eb79767fd2f0">
+  <meta name="farz-app-version" content="40ffb6e15828">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
-  <script type="module" crossorigin src="./assets/index-BEQu1kOU.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-fQAfCsee.css">
+  <script type="module" crossorigin src="./assets/index-BkwdXGxC.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-C7kba01H.css">
 </head>
 <body class="bg-slate-50 text-slate-900">
 
@@ -834,6 +834,8 @@
           تم تطوير تطبيق (<a href="https://fakhr.me/farz" target="_blank" rel="noopener noreferrer" class="text-civic-900 font-black underline">فرز</a>) بواسطة
           <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="text-civic-900 font-black underline">محمد فؤاد فخرالدين</a>,
           واتاحته مجانا للمؤسسات الغير هادفة للربح وذلك دون ادنى مسئولية عليه
+          ·
+          <button type="button" onclick="openAboutModal()" class="text-civic-900 font-black underline hover:text-civic-700">ℹ️ عن فرز</button>
         </p>
       </div>
 
@@ -1038,52 +1040,29 @@
     </div>
   </div>
 
-  <!-- 4e. نافذة المساعدة ودليل الاستخدام الشامل -->
+  <!-- 4e. نافذة المساعدة ودليل الاستخدام العملي -->
   <div id="helpGuideModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeHelpModal()">
     <div style="max-width: 48rem;" class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div class="flex items-center gap-2.5">
           <span class="text-2xl">❓</span>
           <div>
-            <h3 class="text-base sm:text-lg font-black text-civic-900">دليل استخدام تطبيق (فرز) — كافة الإمكانيات والمميزات</h3>
-            <p class="text-xs text-slate-500 font-semibold">مرجع شامل خطوة بخطوة لإدارة اللجان، الفرز الإلكتروني، الحوكمة، وإصدار المحاضر الرسمية</p>
+            <h3 class="text-base sm:text-lg font-black text-civic-900">دليل استخدام تطبيق (فرز)</h3>
+            <p class="text-xs text-slate-500 font-semibold">شرح عملي خطوة بخطوة لإعداد اللجنة، الفرز المباشر، المطابقة الورقية، وإدارة البيانات</p>
           </div>
         </div>
         <button type="button" onclick="closeHelpModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="إغلاق">✕</button>
       </div>
 
-      <!-- مميزات سريعة -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-[11px]">
-        <div class="p-2.5 rounded-xl bg-civic-50 border border-civic-200">
-          <span class="block font-black text-civic-900">🔒 خصوصية 100%</span>
-          <span class="text-slate-600">حفظ محلي على جهازك فقط</span>
-        </div>
-        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
-          <span class="block font-black text-emerald-800">📡 يعمل بدون إنترنت</span>
-          <span class="text-slate-600">تطبيق ويب تقدمي PWA</span>
-        </div>
-        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
-          <span class="block font-black text-amber-800">🔐 بصمة SHA-256</span>
-          <span class="text-slate-600">توثيق بيانات المحضر عند الاعتماد</span>
-        </div>
-        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-          <span class="block font-black text-slate-800">✨ بيانات تجريبية</span>
-          <span class="text-slate-600">نموذج جاهز للتجربة الفورية</span>
-        </div>
-      </div>
-
       <div class="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
         <!-- 1. فتح اللجنة والإعداد -->
         <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-          <h4 class="font-black text-civic-900 text-sm">1️⃣ فتح اللجنة وإعداد البيانات وضوابط التصويت (المرحلة الأولى)</h4>
+          <h4 class="font-black text-civic-900 text-sm">1️⃣ فتح اللجنة والإعداد (المرحلة الأولى)</h4>
           <ul class="space-y-1 pr-4" style="list-style: disc;">
-            <li><strong>البيانات الأساسية:</strong> أدخل اسم الانتخابات/اللجنة، عدد الناجحين/المقاعد المطلوبة، وإجمالي من لهم حق التصويت (اختياري؛ وعند تركه فارغاً تُخفى بطاقة نسبة الحضور تلقائياً).</li>
-            <li><strong>ضابط عدد الاختيارات بالورقة لاعتبار الصوت صحيحاً:</strong> اختر بين <strong>حد أدنى وحد أقصى</strong> (مثل: من 2 إلى 3) أو <strong>رقم ثابت بالضبط</strong>. أي ورقة لا تستوفي الشرط تُحتسب كـ <strong>ورقة صوت باطل</strong>، مع تسجيل اختياراتها كـ <strong>أصوات غير صحيحة</strong> للمرشحين وإعلانها مستقلة في التقارير دون إضافتها لأصواتهم الصحيحة أو التأثير على الفائز.</li>
-            <li><strong>النصاب القانوني وشروط الفوز:</strong> فعّل شرط الحد الأدنى للنصاب القانوني (يُنبّه تلقائياً ويُعلّق إعلان الفائزين عند عدم اكتماله)، وحدّد الحد الأدنى للفوز (أغلبية نسبية، رقم ثابت، أو نسبة مئوية من الصحيحة أو الحضور أو من لهم حق التصويت).</li>
-            <li><strong>إخفاء النتائج أثناء الفرز:</strong> يُخفي أرقام الأصوات وقائمة «أعلى 5 مرشحين» أثناء الفرز للحفاظ على سرية الفرز حتى نهايته.</li>
-            <li><strong>التواريخ ونظام الصناديق:</strong> حدّد تاريخ الانتخابات (يوم واحد أو عدة أيام) وموعد بدء/نهاية الفرز، واختر صندوقاً واحداً أو <strong>صناديق متعددة</strong> مع إمكانية تحديد سعة كل صندوق والتنبيه عند اكتماله.</li>
-            <li><strong>المرشحون واللجنة والحضور:</strong> أضف المرشحين فردياً أو <strong>دفعة واحدة</strong> مع إمكانية التعديل والحذف، وسجّل أعضاء لجنة الفرز والحضور (مراقب / جهة إشرافية، مرشح حاضر بنفسه، أو <strong>ممثل مرشح / وكيل</strong> باختيار المرشح المُوكِّل مباشرةً من القائمة برقم وترتيب ورمز المرشح).</li>
-            <li><strong>زر «✨ بيانات تجريبية»:</strong> يملأ نموذجاً متكاملاً (مقعدان، فائز واحد، وإعادة بين مرشحين، صندوقان، لجنة ومراقبون) ويفتح صفحة النتيجة لتجربة خطوات الإنهاء والاعتماد والطباعة فوراً.</li>
+            <li><strong>البيانات الأساسية والضوابط:</strong> أدخل اسم الانتخابات، عدد المقاعد، إجمالي من لهم حق التصويت (اختياري)، ضابط عدد الاختيارات بالورقة (نطاق من-إلى أو رقم ثابت)، والنصاب القانوني، والحد الأدنى للفوز.</li>
+            <li><strong>التواريخ والصناديق والمرشحون:</strong> حدّد تواريخ ومواعيد الانتخابات والفرز، ونظام الصندوق الواحد أو الصناديق المتعددة، وأضف المرشحين (فردياً أو دفعة واحدة) وأعضاء اللجنة والحضور.</li>
+            <li><strong>القفل التلقائي بعد بدء الفرز (🔒):</strong> بمجرد بدء الفرز، تُقفل ضوابط التصويت والفوز، والتواريخ والمواعيد، والصناديق، وقائمة المرشحين لمنع تعديلها مع بقاء جميع الأسماء والبيانات ظاهرة بوضوح للقراءة فقط.</li>
+            <li><strong>زر «✨ بيانات تجريبية»:</strong> يملأ نموذجاً متكاملاً للتجربة الفورية دون الحاجة لإدخال يدوي.</li>
           </ul>
         </div>
 
@@ -1091,49 +1070,125 @@
         <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
           <h4 class="font-black text-emerald-900 text-sm">2️⃣ الفرز المباشر وحساب الأصوات (المرحلة الثانية)</h4>
           <ul class="space-y-1 pr-4" style="list-style: disc;">
-            <li><strong>تسجيل الأوراق:</strong> اختر المرشحين بالضغط على بطاقاتهم ثم اعتمد الورقة كـ <strong>صوت صحيح</strong>، أو سجّلها كـ <strong>ورقة فارغة</strong> أو <strong>صوت باطل</strong>، مع مؤثرات صوتية قابلة للكتم من الشريط العلوي (🔊).</li>
-            <li><strong>إيقاف واستئناف الفرز مؤقتاً (⏸️ / ▶️):</strong> يمكنك إيقاف الفرز مؤقتاً بذكر السبب، فتتحول لوحة التصويت إلى وضع <strong>غير نشط (Inactive)</strong> ويُوثّق وقت الإيقاف والاستئناف والسبب في السجل وملفات التصدير.</li>
-            <li><strong>المتابعة الحية والسجل:</strong> يعرض العمود الجانبي <strong>قائمة أعلى 5 مرشحين</strong> (عند عدم تفعيل إخفاء النتائج) وفوقها/أسفلها <strong>سجل الأوراق المفروزة</strong> القابل للتمرير الداخلي مع توثيق أحداث الإيقاف والإنهاء وإعادة الفتح، وإمكانية التراجع أو حذف أي ورقة.</li>
+            <li><strong>تسجيل الأوراق:</strong> اختر المرشحين بالضغط على بطاقاتهم ثم اعتمد الورقة كـ <strong>صوت صحيح</strong>، أو سجّلها كـ <strong>ورقة فارغة</strong> أو <strong>صوت باطل</strong>. يظهر شريط تراجع سريع مباشرة بعد تسجيل كل ورقة.</li>
+            <li><strong>إيقاف واستئناف الفرز (⏸️ / ▶️):</strong> يمكنك إيقاف الفرز مؤقتاً بذكر السبب، مع توثيق وقت الإيقاف والاستئناف في سجل الأحداث.</li>
+            <li><strong>التراجع والحذف الموثّق:</strong> التراجع عن آخر ورقة أو حذف ورقة من السجل لا يمسحها من سجل التدقيق؛ بل يُسجّل حدث إبطال مرتبط بها لضمان الشفافية الكاملة.</li>
           </ul>
           <div class="p-2.5 rounded-lg bg-white/80 border border-emerald-200 text-[11px] sm:text-xs">
-            <strong class="block text-emerald-900 mb-1">⌨️ اختصارات لوحة المفاتيح السريعة أثناء الفرز:</strong>
+            <strong class="block text-emerald-900 mb-1">⌨️ اختصارات لوحة المفاتيح (تتجاهل التكرار التلقائي عند الضغط المستمر):</strong>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-slate-700">
-              <div>• <code>1</code>–<code>9</code>: اختيار المرشحين <em>(تُعطّل تلقائياً إذا زاد العدد عن 9 ليكون الاختيار يدوياً)</em></div>
-              <div>• <code>Enter</code>: اعتماد الورقة (صحيح أو غير صحيح حسب الضابط)</div>
+              <div>• <code>1</code>–<code>9</code>: اختيار المرشحين <em>(حتى 9 مرشحين)</em></div>
+              <div>• <code>Enter</code>: اعتماد الورقة</div>
               <div>• <code>0</code>: تسجيل <strong>ورقة فارغة</strong></div>
               <div>• <code>X</code> (أو <code>ء</code>): تسجيل <strong>صوت باطل</strong></div>
               <div>• <code>Ctrl+Z</code>: التراجع عن آخر ورقة</div>
-              <div>• <code>Ctrl+Enter</code>: الانتقال مباشرةً إلى صفحة النتيجة</div>
+              <div>• <code>Ctrl+Enter</code>: الانتقال إلى النتيجة <em>(مع نافذة تأكيد)</em></div>
             </div>
           </div>
         </div>
 
-        <!-- 3. إنهاء الفرز واعتماد النتيجة -->
+        <!-- 3. المطابقة الورقية والاعتماد النهائي -->
         <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
-          <h4 class="font-black text-amber-900 text-sm">3️⃣ إنهاء الفرز، إعادة الفتح، والاعتماد النهائي (المرحلة الثالثة)</h4>
+          <h4 class="font-black text-amber-900 text-sm">3️⃣ المطابقة الورقية، إنهاء الفرز، والاعتماد النهائي (المرحلة الثالثة)</h4>
           <ul class="space-y-1 pr-4" style="list-style: disc;">
-            <li><strong>جدول النتائج والتعديل اليدوي:</strong> يعرض الترتيب، <strong>الأصوات الصحيحة</strong>، <strong>الأصوات غير الصحيحة</strong> (بشكل منفصل)، النسبة من الصحيحة، الحالة التلقائية (فائز / جولة إعادة / لم يوفق / معلق)، مع إمكانية تعديل اللجنة لحالة أي مرشح قبل الاعتماد.</li>
-            <li><strong>1) إنهاء عملية الفرز (🏁):</strong> يحوّل صفحة الفرز إلى وضع <strong>غير نشط</strong>، ويفعّل زر معاينة وطباعة المحضر بصفة <strong>«نتيجة أولية — غير معتمدة نهائياً»</strong>، ويسجّل وقت وتاريخ الإنهاء.</li>
-            <li><strong>2) إعادة فتح الفرز قبل الاعتماد (🔓):</strong> يمكنك إعادة فتح الفرز مرة أخرى قبل الاعتماد النهائي عبر نافذة لكتابة السبب، ويُسجّل السبب والوقت في السجل وملفات JSON وCSV.</li>
-            <li><strong>قرار اللجنة والملاحظات والتوقيتات:</strong> اختر قرار اللجنة من القائمة المنسدلة (<em>اعتماد النتيجة وإعلانها، إعادة الانتخابات بالكامل، إعادة الفرز، إعادة بين مرشحين، تأجيل عملية الفرز، تأجيل الإعلان عن النتيجة، إلغاء الانتخابات</em>)، واكتب الملاحظات (أو يُكتب تلقائياً «لا توجد ملاحظات او قرارات اضافية» عند خلوها)، واضبط <strong>تاريخ وساعة نهاية الفرز</strong> و<strong>تاريخ وساعة الاعتماد والإعلان</strong> (الوقت الحالي <em>الآن</em> أو استيرادهما من الصفحة الأولى أو يدوياً).</li>
-            <li><strong>3) اعتماد النتيجة نهائياً (✅):</strong> يظهر تنبيه تأكيد بأن بعد الاعتماد لا يمكن إعادة فتح الفرز أو تعديل أي قرارات أو ملاحظات، وتتحول <strong>كافة خانات الإدخال</strong> في التطبيق إلى وضع <strong>غير نشط (للقراءة فقط)</strong> ويصدر المحضر كـ <strong>«وثيقة رسمية معتمدة»</strong>.</li>
+            <li><strong>مطابقة العدد الورقي الفعلي للصناديق:</strong> قبل الاعتماد النهائي، أدخل عدد الأوراق الورقية الفعلي لكل صندوق؛ يمنع التطبيق الاعتماد إذا كان العدد ناقصاً أو مختلفاً عن المسجل إلا بعد كتابة مبرر التجاوز وحفظه في السجل.</li>
+            <li><strong>1) إنهاء عملية الفرز (🏁):</strong> يُصدر نتيجة أولية قابلة للمعاينة والطباعة، ويسمح بـ <strong>إعادة فتح الفرز (🔓)</strong> بذكر السبب قبل الاعتماد النهائي.</li>
+            <li><strong>2) الاعتماد النهائي (✅):</strong> يقفل كافة خانات الإدخال نهائياً (للقراءة فقط)، ويحسب بصمة <strong>SHA-256</strong> لبيانات المحضر ويطبعها في المحضر الرسمي (A4 / PDF).</li>
           </ul>
         </div>
 
-        <!-- 4. التقارير والتصدير والاستيراد -->
+        <!-- 4. إدارة البيانات من الفوتر -->
         <div class="p-3.5 rounded-xl bg-civic-50 border border-civic-200 space-y-1.5">
-          <h4 class="font-black text-civic-900 text-sm">4️⃣ التقارير الرسمية، التصدير، الاستيراد، والأمان</h4>
+          <h4 class="font-black text-civic-900 text-sm">4️⃣ إدارة البيانات والتصدير والدمج (من الفوتر أسفل الصفحة)</h4>
           <ul class="space-y-1 pr-4" style="list-style: disc;">
-            <li><strong>محضر الفرز (PDF / طباعة A4):</strong> مُنسّق لصفحات A4 بهيدر متكرر في كل صفحة يحمل <strong>اسم الانتخابات/اللجنة</strong> و<strong>بصمة SHA-256 لبيانات المحضر</strong> (التي تُحسب وتُحفظ في سجل الأحداث عند الاعتماد النهائي لإثبات عدم تغيّر بيانات المحضر بعد اعتماده)، ويُخفي تلقائياً أي خانة غير محددة، ويتضمن توقيعات اللجنة والحضور، بطاقتَي الاعتماد والختم الرسمي، سطر <strong>«نهاية محضر الفرز»</strong> بين خطّين، وفوتر ثابت أسفل كل ورقة A4 على اليمين مع ترقيم الصفحات (<strong>صفحة X من Y</strong>) على اليسار.</li>
-            <li><strong>ملف الإكسل (CSV):</strong> يصدّر كافة بيانات وضوابط الفرز، ملخص الأصوات والنسب، نتائج المرشحين (الصحيحة وغير الصحيحة)، تفصيل الصناديق، أعضاء اللجنة، المراقبين والحضور، قرار وملاحظات اللجنة، سجل الإيقاف والاستئناف، سجل مراحل الإنهاء وإعادة الفتح والاعتماد، وسجل الأوراق المفروزة التفصيلي.</li>
-            <li><strong>تصدير واستيراد (JSON) من الفوتر (أسفل الصفحة):</strong> أزرار <strong>📤 تصدير</strong> و<strong>📥 استيراد</strong> متاحة دائماً في أسفل الصفحة لحفظ نسخة كاملة من كافة بيانات وسجلات التطبيق واستعادتها في أي وقت أو نقلها لجهاز آخر.</li>
-            <li><strong>التصفير المحمي بتأكيدين (🗑️):</strong> لحماية بياناتك من المسح غير المقصود، يتطلب التصفير تأكيدين متتاليين: أولاً تأكيد بالزر، ثم كتابة كلمة <strong>«تأكيد»</strong> لمسح البيانات المخزنة محلياً والبدء من جديد.</li>
-            <li><strong>التثبيت كتطبيق مستقل (PWA):</strong> اضغط «تثبيت التطبيق» في الشريط العلوي لتثبيت (فرز) على الهاتف أو الكمبيوتر والعمل بسرعة فائقة وبدون اتصال بالإنترنت.</li>
+            <li><strong>📤 تصدير:</strong> يفتح نافذة تشرح آلية التصدير وتنزّل ملف JSON موقّعاً رقمياً لنقله عبر USB أو الشبكة المحلية.</li>
+            <li><strong>🔀 دمج ملفات الأجهزة:</strong> يفتح نافذة سحب وإفلات على جهاز المنسق لدمج ملفات عدة أجهزة، مع التحقق التشفيري ومنع تكرار الصناديق بين جهازين.</li>
+            <li><strong>📥 استعادة نسخة:</strong> يفتح نافذة سحب وإفلات لاستعادة نسخة احتياطية كاملة (v2 أو v3 السابقة) بعد تأكيد واضح.</li>
+            <li><strong>🗑️ تصفير:</strong> مسح البيانات المحلية محمي بتأكيدين متتاليين (زر التأكيد + كتابة «تأكيد»).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+        <button type="button" onclick="closeHelpModal(); openAboutModal();" class="text-xs font-extrabold text-civic-900 underline hover:text-civic-700">
+          ℹ️ عن فرز والإمكانيات التقنية
+        </button>
+        <button type="button" onclick="closeHelpModal()" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold transition">
+          فهمت، إغلاق
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4f. نافذة عن فرز (المعلومات والإمكانيات التقنية) -->
+  <div id="aboutFarzModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeAboutModal()">
+    <div style="max-width: 48rem;" class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2.5">
+          <img src="./icon-192.png" alt="شعار تطبيق فرز" class="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0">
+          <div>
+            <h3 class="text-base sm:text-lg font-black text-civic-900">عن تطبيق (فرز) — الإمكانيات التقنية والأمان</h3>
+            <p class="text-xs text-slate-500 font-semibold">معمارية العمل دون إنترنت، سجل التدقيق التشفيري، التوقيع الرقمي، ودمج الأجهزة</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeAboutModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="إغلاق">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-[11px]">
+        <div class="p-2.5 rounded-xl bg-civic-50 border border-civic-200">
+          <span class="block font-black text-civic-900">📡 Offline 100%</span>
+          <span class="text-slate-600">بدون أي خادم أو CDN</span>
+        </div>
+        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+          <span class="block font-black text-emerald-800">⛓️ سجل أحداث SHA-256</span>
+          <span class="text-slate-600">ملحق فقط غير قابل للحذف</span>
+        </div>
+        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+          <span class="block font-black text-amber-800">🔐 توقيع ECDSA P-256</span>
+          <span class="text-slate-600">مفتاح غير قابل للاستخراج</span>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+          <span class="block font-black text-slate-800">🔀 دمج متعدد الأجهزة</span>
+          <span class="text-slate-600">تحقق وتعارض الصناديق</span>
+        </div>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <h4 class="font-black text-civic-900 text-sm">⚙️ البنية التحتية والعمل دون إنترنت (Offline-First PWA)</h4>
+          <ul class="space-y-1 pr-4" style="list-style: disc;">
+            <li><strong>حزمة مجمّعة محلياً بالكامل:</strong> جميع الأنماط (`Tailwind CSS`) والخطوط (`Cairo woff2/woff`) والأيقونات والمنطق البرمجي مضمّنة محلياً ومخزّنة مسبقاً عبر <code>Service Worker</code>.</li>
+            <li><strong>سياسة أمان المحتوى (CSP):</strong> تمنع أي اتصال شبكي خارجي وقت التشغيل، مع حفظ البيانات محلياً وطلب ديمومة التخزين (<code>navigator.storage.persist()</code>).</li>
+            <li><strong>معرّف بناء موثّق:</strong> يحتوي كل إصدار على بصمة بناء (<code>farz-app-version</code>) متطابقة مع ذاكرة التخزين المسبق.</li>
+          </ul>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5">
+          <h4 class="font-black text-emerald-900 text-sm">🛡️ التدقيق التشفيري وسلامة البيانات</h4>
+          <ul class="space-y-1 pr-4" style="list-style: disc;">
+            <li><strong>سجل أحداث ملحق فقط (Append-Only Event Log):</strong> كل إجراء يُسجّل برقم تسلسلي وبصمة <code>SHA-256</code> مرتبطة بالحدث السابق (<code>prevHash</code>). التراجع والحذف يُسجّلان كأحداث إبطال (<code>BALLOT_VOID</code>) دون حذف من السجل.</li>
+            <li><strong>التوقيع الرقمي للأجهزة:</strong> يولّد كل جهاز معرّفاً فريداً (<code>crypto.randomUUID()</code>) وزوج مفاتيح <code>ECDSA P-256</code> غير قابل للاستخراج في <code>IndexedDB</code>، مع رصد إعادة توليد المفتاح (<code>KEY_ROTATED</code>) إذا مُسحت بيانات المتصفح.</li>
+            <li><strong>بصمة المحضر الرسمي (SHA-256):</strong> تُحسب لحمولة المحضر القانونية عند الاعتماد النهائي وتُحفظ في حدث الاعتماد وتُطبع في رأس كل صفحة A4.</li>
+          </ul>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-civic-50 border border-civic-200 space-y-1.5">
+          <h4 class="font-black text-civic-900 text-sm">🔀 الدمج متعدد الأجهزة والمطابقة الورقية</h4>
+          <ul class="space-y-1 pr-4" style="list-style: disc;">
+            <li><strong>دمج المنسق الصارم:</strong> يتحقق من <code>schemaVersion</code>، تطابق <code>settingsFingerprint</code> بين الأجهزة، سلامة سلسلة الأحداث، وصحة توقيعات <code>ECDSA</code>، ويرفض تكرار الصناديق بين جهازين مختلفين.</li>
+            <li><strong>الورق هو المرجع الأعلى:</strong> تُحظر الموافقة النهائية على النتيجة حتى تُستكمل مطابقة العدد الورقي الفعلي لكل صندوق أو يُوثّق مبرر التجاوز في السجل.</li>
+            <li><strong>دعم الترحيل والوصول:</strong> يرحّل بيانات الإصدار السابق (<code>v3</code>) تلقائياً مع حفظ نسخة احتياطية، ومطابق لمعايير إمكانية الوصول (<code>WCAG 2.1 AA</code>).</li>
           </ul>
         </div>
       </div>
 
       <div class="pt-2 border-t border-slate-100 flex justify-end">
+        <button type="button" onclick="closeAboutModal()" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold transition">
+          إغلاق
+        </button>
+      </div>
+    </div>
+  </div>
         <button type="button" onclick="closeHelpModal()" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold transition">
           فهمت، إغلاق
         </button>
