@@ -255,20 +255,29 @@ export function allocatePrSeats(lists, seats, { prMethod = 'dhondt', thresholdPe
 }
 
 /**
- * Applies post-count quota rules (reservedSeats, candidateMinimumPercent, resultMinimumSeats)
+ * Normalizes `office.quotas` (single object or array of quota objects) into a clean array.
+ * @param {object|Array} quotas
+ * @returns {Array<object>}
+ */
+export function normalizeQuotasList(quotas) {
+  if (Array.isArray(quotas)) {
+    return quotas.filter((q) => q && typeof q === 'object' && String(q.groupTag || '').trim() !== '');
+  }
+  if (quotas && typeof quotas === 'object' && String(quotas.groupTag || '').trim() !== '') {
+    return [quotas];
+  }
+  return [];
+}
+
+/**
+ * Applies post-count quota rules (single or multiple quotas per office:
+ * reservedSeats, candidateMinimumPercent, resultMinimumSeats)
  * with either `by_votes` or `alternating` placement mode.
  *
  * @param {{
  *   candidatesWithVotes: Array<{ id: string, name: string, group?: string, votes: number }>,
  *   seats: number,
- *   quotas?: {
- *     groupTag?: string,
- *     reservedSeats?: number,
- *     candidateMinimumPercent?: number,
- *     resultMinimumSeats?: number,
- *     placementMode?: 'by_votes'|'alternating',
- *     alternatingPattern?: Array<'group'|'other'>
- *   }
+ *   quotas?: object | Array<object>
  * }} params
  * @returns {{
  *   winnerIds: string[],
@@ -280,109 +289,181 @@ export function allocatePrSeats(lists, seats, { prMethod = 'dhondt', thresholdPe
  */
 export function applyQuotasAfterCount({ candidatesWithVotes, seats, quotas = {} }) {
   const totalSeats = Math.max(1, parseInt(seats, 10) || 1);
-  const groupTag = String(quotas.groupTag || '').trim();
-  const reservedSeats = Math.max(0, parseInt(quotas.reservedSeats, 10) || 0);
-  const candidateMinPct = Math.max(0, Math.min(100, Number(quotas.candidateMinimumPercent) || 0));
-  const resultMinSeats = Math.max(0, parseInt(quotas.resultMinimumSeats, 10) || 0);
-  const placementMode = quotas.placementMode === 'alternating' ? 'alternating' : 'by_votes';
-
+  const quotaList = normalizeQuotasList(quotas);
   const warnings = [];
   const sorted = [...candidatesWithVotes].sort((a, b) => b.votes - a.votes);
-  const inGroup = (c) => groupTag !== '' && String(c.group || '').trim() === groupTag;
 
-  // 1. Candidate minimum check
-  let candidateQuotaMet = true;
-  if (groupTag && candidateMinPct > 0 && sorted.length > 0) {
-    const groupCandCount = sorted.filter(inGroup).length;
-    const actualPct = (groupCandCount / sorted.length) * 100;
-    if (actualPct + 1e-9 < candidateMinPct) {
-      candidateQuotaMet = false;
-      warnings.push(`تنبيه كوتا المرشحين: نسبة مرشحي الفئة (${actualPct.toFixed(1)}%) أقل من الحد الأدنى المطلوب (${candidateMinPct}%).`);
-    }
-  }
-
-  const requiredGroupSeats = Math.min(totalSeats, Math.max(reservedSeats, resultMinSeats));
-  if (!groupTag || requiredGroupSeats === 0) {
+  if (quotaList.length === 0) {
     const winnerIds = sorted.filter((c) => c.votes > 0).slice(0, totalSeats).map((c) => c.id);
     return {
       winnerIds,
       warnings,
-      needsCommitteeReview: !candidateQuotaMet,
-      candidateQuotaMet,
+      needsCommitteeReview: false,
+      candidateQuotaMet: true,
       resultQuotaMet: true
     };
   }
 
-  const groupPool = sorted.filter((c) => inGroup(c) && c.votes > 0);
-  const otherPool = sorted.filter((c) => !inGroup(c) && c.votes > 0);
-  const picked = [];
-  const pickedSet = new Set();
-
-  if (placementMode === 'alternating') {
-    const pattern = Array.isArray(quotas.alternatingPattern) && quotas.alternatingPattern.length > 0
-      ? quotas.alternatingPattern
-      : ['group', 'other'];
-    let gIdx = 0;
-    let oIdx = 0;
-    let gCount = 0;
-
-    for (let pos = 0; pos < totalSeats; pos++) {
-      const slotType = pattern[pos % pattern.length];
-      if (slotType === 'group') {
-        if (gIdx < groupPool.length) {
-          const c = groupPool[gIdx++];
-          picked.push(c.id);
-          pickedSet.add(c.id);
-          gCount++;
-        } else if (oIdx < otherPool.length) {
-          const c = otherPool[oIdx++];
-          picked.push(c.id);
-          pickedSet.add(c.id);
-        }
-      } else {
-        // Reserve enough seats if remaining slots are needed to satisfy requiredGroupSeats
-        const slotsRemainingAfter = totalSeats - pos - 1;
-        const stillNeedGroup = Math.max(0, requiredGroupSeats - gCount);
-        if (stillNeedGroup > slotsRemainingAfter && gIdx < groupPool.length) {
-          const c = groupPool[gIdx++];
-          picked.push(c.id);
-          pickedSet.add(c.id);
-          gCount++;
-        } else if (oIdx < otherPool.length) {
-          const c = otherPool[oIdx++];
-          picked.push(c.id);
-          pickedSet.add(c.id);
-        } else if (gIdx < groupPool.length) {
-          const c = groupPool[gIdx++];
-          picked.push(c.id);
-          pickedSet.add(c.id);
-          gCount++;
-        }
+  let candidateQuotaMet = true;
+  for (const q of quotaList) {
+    const gTag = String(q.groupTag || '').trim();
+    const candidateMinPct = Math.max(0, Math.min(100, Number(q.candidateMinimumPercent) || 0));
+    if (gTag && candidateMinPct > 0 && sorted.length > 0) {
+      const groupCandCount = sorted.filter((c) => String(c.group || '').trim() === gTag).length;
+      const actualPct = (groupCandCount / sorted.length) * 100;
+      if (actualPct + 1e-9 < candidateMinPct) {
+        candidateQuotaMet = false;
+        warnings.push(`تنبيه كوتا المرشحين (${gTag}): نسبة مرشحي الفئة (${actualPct.toFixed(1)}%) أقل من الحد الأدنى المطلوب (${candidateMinPct}%).`);
       }
-    }
-  } else {
-    // by_votes (default): highest-voted group members fill requiredGroupSeats;
-    // remaining seats go to highest-voted candidates overall (other or additional group members).
-    for (let i = 0; i < Math.min(requiredGroupSeats, groupPool.length); i++) {
-      picked.push(groupPool[i].id);
-      pickedSet.add(groupPool[i].id);
-    }
-    for (const c of sorted) {
-      if (picked.length >= totalSeats) break;
-      if (c.votes <= 0 || pickedSet.has(c.id)) continue;
-      picked.push(c.id);
-      pickedSet.add(c.id);
     }
   }
 
-  const finalGroupWinners = picked.filter((id) => {
-    const c = sorted.find((x) => x.id === id);
-    return c && inGroup(c);
-  }).length;
+  // Single-quota path (supports both by_votes and alternating)
+  if (quotaList.length === 1) {
+    const single = quotaList[0];
+    const groupTag = String(single.groupTag || '').trim();
+    const reservedSeats = Math.max(0, parseInt(single.reservedSeats, 10) || 0);
+    const resultMinSeats = Math.max(0, parseInt(single.resultMinimumSeats, 10) || 0);
+    const placementMode = single.placementMode === 'alternating' ? 'alternating' : 'by_votes';
+    const inGroup = (c) => groupTag !== '' && String(c.group || '').trim() === groupTag;
 
-  const resultQuotaMet = finalGroupWinners >= requiredGroupSeats;
-  if (!resultQuotaMet) {
-    warnings.push(`تعذر استيفاء كوتا المقاعد (${finalGroupWinners} من ${requiredGroupSeats} مقاعد مطلوبة)؛ يُحال المنصب لمراجعة اللجنة.`);
+    const requiredGroupSeats = Math.min(totalSeats, Math.max(reservedSeats, resultMinSeats));
+    if (!groupTag || requiredGroupSeats === 0) {
+      const winnerIds = sorted.filter((c) => c.votes > 0).slice(0, totalSeats).map((c) => c.id);
+      return {
+        winnerIds,
+        warnings,
+        needsCommitteeReview: !candidateQuotaMet,
+        candidateQuotaMet,
+        resultQuotaMet: true
+      };
+    }
+
+    const groupPool = sorted.filter((c) => inGroup(c) && c.votes > 0);
+    const otherPool = sorted.filter((c) => !inGroup(c) && c.votes > 0);
+    const picked = [];
+    const pickedSet = new Set();
+
+    if (placementMode === 'alternating') {
+      const pattern = Array.isArray(single.alternatingPattern) && single.alternatingPattern.length > 0
+        ? single.alternatingPattern
+        : ['group', 'other'];
+      let gIdx = 0;
+      let oIdx = 0;
+      let gCount = 0;
+
+      for (let pos = 0; pos < totalSeats; pos++) {
+        const slotType = pattern[pos % pattern.length];
+        if (slotType === 'group') {
+          if (gIdx < groupPool.length) {
+            const c = groupPool[gIdx++];
+            picked.push(c.id);
+            pickedSet.add(c.id);
+            gCount++;
+          } else if (oIdx < otherPool.length) {
+            const c = otherPool[oIdx++];
+            picked.push(c.id);
+            pickedSet.add(c.id);
+          }
+        } else {
+          const slotsRemainingAfter = totalSeats - pos - 1;
+          const stillNeedGroup = Math.max(0, requiredGroupSeats - gCount);
+          if (stillNeedGroup > slotsRemainingAfter && gIdx < groupPool.length) {
+            const c = groupPool[gIdx++];
+            picked.push(c.id);
+            pickedSet.add(c.id);
+            gCount++;
+          } else if (oIdx < otherPool.length) {
+            const c = otherPool[oIdx++];
+            picked.push(c.id);
+            pickedSet.add(c.id);
+          } else if (gIdx < groupPool.length) {
+            const c = groupPool[gIdx++];
+            picked.push(c.id);
+            pickedSet.add(c.id);
+            gCount++;
+          }
+        }
+      }
+    } else {
+      for (let i = 0; i < Math.min(requiredGroupSeats, groupPool.length); i++) {
+        picked.push(groupPool[i].id);
+        pickedSet.add(groupPool[i].id);
+      }
+      for (const c of sorted) {
+        if (picked.length >= totalSeats) break;
+        if (c.votes <= 0 || pickedSet.has(c.id)) continue;
+        picked.push(c.id);
+        pickedSet.add(c.id);
+      }
+    }
+
+    const finalGroupWinners = picked.filter((id) => {
+      const c = sorted.find((x) => x.id === id);
+      return c && inGroup(c);
+    }).length;
+
+    const resultQuotaMet = finalGroupWinners >= requiredGroupSeats;
+    if (!resultQuotaMet) {
+      warnings.push(`تعذر استيفاء كوتا المقاعد (${groupTag}: ${finalGroupWinners} من ${requiredGroupSeats} مقاعد مطلوبة)؛ يُحال المنصب لمراجعة اللجنة.`);
+    }
+
+    return {
+      winnerIds: picked,
+      warnings,
+      needsCommitteeReview: !candidateQuotaMet || !resultQuotaMet,
+      candidateQuotaMet,
+      resultQuotaMet
+    };
+  }
+
+  // Multi-quota path: satisfy each quota's required seats in order, then fill remaining seats by votes
+  const picked = [];
+  const pickedSet = new Set();
+  const requiredByGroup = [];
+  let sumRequired = 0;
+
+  for (const q of quotaList) {
+    const gTag = String(q.groupTag || '').trim();
+    const reserved = Math.max(0, parseInt(q.reservedSeats, 10) || 0);
+    const resMin = Math.max(0, parseInt(q.resultMinimumSeats, 10) || 0);
+    const req = Math.min(totalSeats, Math.max(reserved, resMin));
+    if (req > 0) {
+      requiredByGroup.push({ groupTag: gTag, required: req });
+      sumRequired += req;
+    }
+  }
+
+  if (sumRequired > totalSeats) {
+    warnings.push(`إجمالي المقاعد المطلوبة لجميع فئات الكوتا (${sumRequired}) يتجاوز مقاعد المنصب (${totalSeats})؛ يُحال المنصب لمراجعة اللجنة.`);
+  }
+
+  for (const { groupTag, required } of requiredByGroup) {
+    const pool = sorted.filter((c) => String(c.group || '').trim() === groupTag && c.votes > 0 && !pickedSet.has(c.id));
+    for (let i = 0; i < Math.min(required, pool.length); i++) {
+      if (picked.length >= totalSeats) break;
+      picked.push(pool[i].id);
+      pickedSet.add(pool[i].id);
+    }
+  }
+
+  for (const c of sorted) {
+    if (picked.length >= totalSeats) break;
+    if (c.votes <= 0 || pickedSet.has(c.id)) continue;
+    picked.push(c.id);
+    pickedSet.add(c.id);
+  }
+
+  let resultQuotaMet = sumRequired <= totalSeats;
+  for (const { groupTag, required } of requiredByGroup) {
+    const got = picked.filter((id) => {
+      const c = sorted.find((x) => x.id === id);
+      return c && String(c.group || '').trim() === groupTag;
+    }).length;
+    if (got < required) {
+      resultQuotaMet = false;
+      warnings.push(`تعذر استيفاء كوتا المقاعد (${groupTag}: ${got} من ${required} مقاعد مطلوبة)؛ يُحال المنصب لمراجعة اللجنة.`);
+    }
   }
 
   return {
@@ -594,10 +675,14 @@ export function computeMultiOfficeResults(state) {
         finalStatus: winnerCandIds.has(c.id) ? 'winner' : 'lost'
       }));
 
+      const listQuotaRules = normalizeQuotasList(off.quotas).map((q) => ({
+        groupTag: q.groupTag,
+        candidateMinimumPercent: q.candidateMinimumPercent || 0
+      }));
       const quotaCheck = applyQuotasAfterCount({
         candidatesWithVotes: rankedCands.map((c) => ({ ...c, votes: winnerCandIds.has(c.id) ? 1 : 0 })),
         seats: offSeats,
-        quotas: { groupTag: off.quotas?.groupTag || '', candidateMinimumPercent: off.quotas?.candidateMinimumPercent || 0 }
+        quotas: listQuotaRules
       });
       if (quotaCheck.needsCommitteeReview) hasUnmetQuotas = true;
 
@@ -657,7 +742,8 @@ export function computeMultiOfficeResults(state) {
     });
     if (quotaRes.needsCommitteeReview) hasUnmetQuotas = true;
 
-    if (off.quotas && off.quotas.groupTag && (off.quotas.reservedSeats > 0 || off.quotas.resultMinimumSeats > 0)) {
+    const activeQuotasList = normalizeQuotasList(off.quotas);
+    if (activeQuotasList.some((q) => (q.reservedSeats || 0) > 0 || (q.resultMinimumSeats || 0) > 0)) {
       const qWinnerSet = new Set(quotaRes.winnerIds);
       for (const c of baseRes.ranked) {
         c.finalStatus = qWinnerSet.has(c.id) ? 'winner' : 'lost';

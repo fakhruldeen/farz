@@ -281,6 +281,36 @@ describe('Offices, List Block, Ties & Committee Decisions, Quotas, Acclamation',
     const fpAcclaim = await computeSettingsFingerprint({ ...base, acclaimUnopposed: true }, cands);
     expect(new Set([fpBase, fpPr, fpThr, fpPlace, fpAcclaim]).size).toBe(5);
   });
+
+  it('supports multiple quota rules on the same office with general (عامة) fallback', () => {
+    const candidatesWithVotes = [
+      { id: 'w1', name: 'سيدة', group: 'سيدات', votes: 40 },
+      { id: 'y1', name: 'شاب', group: 'شباب', votes: 30 },
+      { id: 'g1', name: 'عام 1', group: '', votes: 100 },
+      { id: 'g2', name: 'عام 2', group: '', votes: 90 }
+    ];
+    const quotas = [
+      { groupTag: 'سيدات', reservedSeats: 1, resultMinimumSeats: 1, candidateMinimumPercent: 20 },
+      { groupTag: 'شباب', reservedSeats: 1, resultMinimumSeats: 1, candidateMinimumPercent: 20 }
+    ];
+    const res = applyQuotasAfterCount({ candidatesWithVotes, seats: 3, quotas });
+    expect(res.resultQuotaMet).toBe(true);
+    expect(res.candidateQuotaMet).toBe(true);
+    expect(res.winnerIds).toEqual(['w1', 'y1', 'g1']);
+
+    // Unmet second quota warns and marks needsCommitteeReview
+    const unmet = applyQuotasAfterCount({
+      candidatesWithVotes: [
+        { id: 'w1', name: 'سيدة', group: 'سيدات', votes: 40 },
+        { id: 'g1', name: 'عام 1', group: '', votes: 100 }
+      ],
+      seats: 3,
+      quotas
+    });
+    expect(unmet.resultQuotaMet).toBe(false);
+    expect(unmet.needsCommitteeReview).toBe(true);
+    expect(unmet.warnings.some((w) => w.includes('شباب'))).toBe(true);
+  });
 });
 
 describe('Golden v3 Backward Compatibility & Multi-Device Merge with Offices/Lists/Ties', () => {

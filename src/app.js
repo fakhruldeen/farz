@@ -22,6 +22,7 @@
       VOTE_METHOD_LABELS_AR,
       PR_METHOD_LABELS_AR,
       validateOfficesAndLists,
+      normalizeQuotasList,
       computeMultiOfficeResults,
       buildExportPackage,
       buildDeviceEnrollmentPackage,
@@ -849,6 +850,66 @@
       state.settings.lists = Array.isArray(state.lists) ? state.lists : [];
     }
 
+    let draftOfficeQuotas = [];
+
+    function readCurrentQuotaInputs() {
+      const groupTag = (document.getElementById('officeQuotaGroupInput')?.value || '').trim();
+      const reservedSeats = Math.max(0, parseInt(document.getElementById('officeReservedSeatsInput')?.value, 10) || 0);
+      const resultMinimumSeats = Math.max(0, parseInt(document.getElementById('officeResultMinSeatsInput')?.value, 10) || 0);
+      const candidateMinimumPercent = Math.max(0, Math.min(100, parseFloat(document.getElementById('officeCandidateMinPctInput')?.value) || 0));
+      const placementMode = document.getElementById('officePlacementModeSelect')?.value === 'alternating' ? 'alternating' : 'by_votes';
+      return { groupTag, reservedSeats, resultMinimumSeats, candidateMinimumPercent, placementMode };
+    }
+
+    function clearCurrentQuotaInputs() {
+      const g = document.getElementById('officeQuotaGroupInput');
+      const r = document.getElementById('officeReservedSeatsInput');
+      const m = document.getElementById('officeResultMinSeatsInput');
+      const p = document.getElementById('officeCandidateMinPctInput');
+      if (g) g.value = '';
+      if (r) r.value = '0';
+      if (m) m.value = '0';
+      if (p) p.value = '0';
+    }
+
+    function renderDraftQuotasList() {
+      const cont = document.getElementById('draftQuotasListContainer');
+      if (!cont) return;
+      cont.innerHTML = draftOfficeQuotas.map((q, idx) => `
+        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px]">
+          <span class="font-bold text-slate-800">
+            <strong class="text-civic-900">${escapeHtml(q.groupTag)}</strong>
+            — محجوزة: ${q.reservedSeats} • حد أدنى نتيجة: ${q.resultMinimumSeats} • حد أدنى مرشحين: ${q.candidateMinimumPercent}%
+          </span>
+          <button type="button" data-ev="click" data-fn="removeDraftQuota" data-arg="${idx}" class="px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold" aria-label="حذف الكوتا">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function addDraftQuotaFromForm() {
+      if (!guardBeforeTallyLock()) return;
+      const q = readCurrentQuotaInputs();
+      if (!q.groupTag) {
+        showToast('يرجى إدخال اسم فئة الكوتا أولاً (مثال: سيدات أو شباب).', 'warning');
+        return;
+      }
+      if (draftOfficeQuotas.some((item) => item.groupTag === q.groupTag)) {
+        showToast(`فئة الكوتا "${q.groupTag}" مضافة بالفعل لهذا المنصب.`, 'warning');
+        return;
+      }
+      draftOfficeQuotas.push(q);
+      clearCurrentQuotaInputs();
+      renderDraftQuotasList();
+      showToast(`تمت إضافة كوتا "${q.groupTag}" لقائمة ضوابط المنصب.`, 'success');
+    }
+
+    function removeDraftQuota(indexStr) {
+      const idx = parseInt(indexStr, 10);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= draftOfficeQuotas.length) return;
+      draftOfficeQuotas.splice(idx, 1);
+      renderDraftQuotasList();
+    }
+
     function addOfficeFromForm() {
       if (!guardBeforeTallyLock()) return;
       const nameAr = (document.getElementById('officeNameInput')?.value || '').trim();
@@ -856,11 +917,11 @@
       const voteMethod = document.getElementById('officeVoteMethodSelect')?.value || 'individual';
       const prMethod = document.getElementById('officePrMethodSelect')?.value || 'dhondt';
       const thresholdPercent = Math.max(0, Math.min(100, parseFloat(document.getElementById('officeThresholdInput')?.value) || 0));
-      const groupTag = (document.getElementById('officeQuotaGroupInput')?.value || '').trim();
-      const reservedSeats = Math.max(0, parseInt(document.getElementById('officeReservedSeatsInput')?.value, 10) || 0);
-      const resultMinimumSeats = Math.max(0, parseInt(document.getElementById('officeResultMinSeatsInput')?.value, 10) || 0);
-      const candidateMinimumPercent = Math.max(0, Math.min(100, parseFloat(document.getElementById('officeCandidateMinPctInput')?.value) || 0));
-      const placementMode = document.getElementById('officePlacementModeSelect')?.value === 'alternating' ? 'alternating' : 'by_votes';
+      const currentQuota = readCurrentQuotaInputs();
+      const quotasList = [...draftOfficeQuotas];
+      if (currentQuota.groupTag && !quotasList.some((q) => q.groupTag === currentQuota.groupTag)) {
+        quotasList.push(currentQuota);
+      }
 
       if (!nameAr) {
         showToast('يرجى إدخال اسم المنصب أولاً.', 'warning');
@@ -875,19 +936,16 @@
         prMethod,
         thresholdPercent,
         acclaimUnopposed: !!state.settings.acclaimUnopposed,
-        quotas: {
-          groupTag,
-          reservedSeats,
-          resultMinimumSeats,
-          candidateMinimumPercent,
-          placementMode
-        }
+        quotas: quotasList
       };
       state.offices.push(newOffice);
       if (!state.activeTallyOfficeId) state.activeTallyOfficeId = newOffice.id;
       syncSettingsOfficesListsMirror();
       const nameEl = document.getElementById('officeNameInput');
       if (nameEl) nameEl.value = '';
+      draftOfficeQuotas = [];
+      clearCurrentQuotaInputs();
+      renderDraftQuotasList();
       saveState();
       renderOfficesAndListsSetup();
       showToast(`تمت إضافة المنصب "${nameAr}" بنجاح.`, 'success');
@@ -990,7 +1048,8 @@
         offContainer.innerHTML = offices.map((o, idx) => {
           const methodLbl = VOTE_METHOD_LABELS_AR[o.voteMethod || 'individual'] || o.voteMethod;
           const prLbl = o.voteMethod === 'list_pr' ? ` • ${PR_METHOD_LABELS_AR[o.prMethod || 'dhondt'] || ''}${o.thresholdPercent > 0 ? ` • العتبة ${o.thresholdPercent}%` : ''}` : '';
-          const qTag = o.quotas?.groupTag ? ` • كوتا: ${escapeHtml(o.quotas.groupTag)}` : '';
+          const qList = normalizeQuotasList(o.quotas);
+          const qTag = qList.length > 0 ? ` • كوتا: ${qList.map((q) => escapeHtml(q.groupTag)).join('، ')}` : '';
           return `
             <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-slate-200 text-xs">
               <div class="font-bold text-slate-800">
@@ -1013,7 +1072,7 @@
       }
 
       const quotaTags = Array.from(new Set(
-        offices.map((o) => String(o.quotas?.groupTag || '').trim()).filter(Boolean)
+        offices.flatMap((o) => normalizeQuotasList(o.quotas).map((q) => String(q.groupTag || '').trim())).filter(Boolean)
       ));
       const candGroupSel = document.getElementById('candidateGroupSelect');
       if (candGroupSel) {
@@ -1444,7 +1503,7 @@
               <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
                 ${c.symbol ? `<span class="text-[11px] text-slate-500 font-semibold">${escapeHtml(c.symbol)}</span>` : ''}
                 ${off ? `<span class="px-1.5 py-0.5 rounded bg-civic-50 text-civic-900 border border-civic-200 text-[10px] font-extrabold">${escapeHtml(off.nameAr)}</span>` : ''}
-                ${c.group ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 text-[10px] font-extrabold">${escapeHtml(c.group)}</span>` : (off?.quotas?.groupTag ? '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-extrabold">عامة</span>' : '')}
+                ${c.group ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 text-[10px] font-extrabold">${escapeHtml(c.group)}</span>` : (normalizeQuotasList(off?.quotas).length > 0 ? '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-extrabold">عامة</span>' : '')}
               </div>
             </div>
           </div>
@@ -6485,6 +6544,7 @@ self.addEventListener('fetch', (event) => {
       closeResetWordConfirmModal,
       closeStatusOverrideModal,
       closeZipPackageModal,
+      addDraftQuotaFromForm,
       addListFromForm,
       addOfficeFromForm,
       assignCandidateToList,
@@ -6552,6 +6612,7 @@ self.addEventListener('fetch', (event) => {
       removeBox,
       removeCandidate,
       removeCommitteeMember,
+      removeDraftQuota,
       removeEnrolledDevice,
       removeObserver,
       resumeTally,

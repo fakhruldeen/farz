@@ -35,6 +35,7 @@ export {
   PR_METHOD_LABELS_AR,
   VOTE_METHOD_LABELS_AR,
   validateOfficesAndLists,
+  normalizeQuotasList,
   allocatePrSeats,
   applyQuotasAfterCount,
   getBallotsForOffice,
