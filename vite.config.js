@@ -12,7 +12,7 @@ function swPrecachePlugin() {
       if (!fs.existsSync(distDir)) return;
 
       // Copy static PWA files to dist
-      for (const file of ['manifest.json', 'icon-192.png', 'icon-512.png']) {
+      for (const file of ['manifest.json', 'icon-192.png', 'icon-512.png', 'fakhr-sm.jpg']) {
         const src = path.join(rootDir, file);
         if (fs.existsSync(src)) {
           fs.copyFileSync(src, path.join(distDir, file));
