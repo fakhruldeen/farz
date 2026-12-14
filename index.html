@@ -17,10 +17,10 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="./icon-192.png">
   <link id="faviconLink" rel="icon" type="image/png" href="./icon-192.png">
 
-  <meta name="farz-app-version" content="498ef58ec15c">
+  <meta name="farz-app-version" content="f61230ae9b11">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
-  <script type="module" crossorigin src="./assets/index-DqsqvnIh.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-De3NWagh.css">
+  <script type="module" crossorigin src="./assets/index-5DKBlCM7.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BPp9MGSN.css">
 </head>
 <body class="bg-slate-50 text-slate-900">
 
@@ -51,7 +51,7 @@
           <button type="button" onclick="openHelpModal()" title="دليل استخدام تطبيق فرز" class="px-2.5 py-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-bold transition">
             ❓ المساعدة
           </button>
-          <button type="button" onclick="handleSmartPwaInstallClick()" title="تثبيت التطبيق على جهازك (PWA)" class="px-2.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition flex items-center gap-1 shadow-sm">
+          <button type="button" onclick="handleSmartPwaInstallClick()" title="تثبيت التطبيق على جهازك (PWA)" class="px-2.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold transition flex items-center gap-1 shadow-sm">
             <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
             </svg>
@@ -68,7 +68,7 @@
         </button>
         <button type="button" id="nav-tally" onclick="switchStage('tally')" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 text-slate-300 hover:bg-civic-700 hover:text-white">
           <span>2. الفرز المباشر</span>
-          <span id="navTallyCount" class="px-1.5 py-0.5 rounded-full text-[11px] bg-emerald-600 text-white">0</span>
+          <span id="navTallyCount" class="px-1.5 py-0.5 rounded-full text-[11px] bg-emerald-700 text-white">0</span>
         </button>
         <button type="button" id="nav-results" onclick="switchStage('results')" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 text-slate-300 hover:bg-civic-700 hover:text-white">
           <span>3. النتيجة</span>
@@ -81,7 +81,7 @@
           <span>❓ المساعدة</span>
         </button>
 
-        <button type="button" id="installPwaBtn" onclick="openInstallPwaModal()" title="تثبيت التطبيق على جهازك (PWA)" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition flex items-center gap-1.5 shadow-sm">
+        <button type="button" id="installPwaBtn" onclick="openInstallPwaModal()" title="تثبيت التطبيق على جهازك (PWA)" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold transition flex items-center gap-1.5 shadow-sm">
           <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
           </svg>
@@ -124,7 +124,7 @@
           <button type="button" onclick="confirmResetAll()" class="lg:hidden px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold">
             🗑️ تصفير
           </button>
-          <button type="button" onclick="startTallyStage()" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
+          <button type="button" onclick="startTallyStage()" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
             <span>الانتقال إلى شاشة الفرز المباشر</span>
             <span>←</span>
           </button>
@@ -473,7 +473,7 @@
           <div class="flex items-center gap-2">
             <select id="activeBoxSelector" aria-label="اختيار الصندوق النشط" onchange="selectActiveBox(this.value)" class="bg-civic-800 text-white border-civic-600 text-xs font-bold rounded-xl py-2 px-3">
             </select>
-            <button type="button" id="nextBoxBtn" onclick="goToNextBox()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">
+            <button type="button" id="nextBoxBtn" onclick="goToNextBox()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold">
               الصندوق التالي ←
             </button>
           </div>
@@ -509,7 +509,7 @@
               <div id="tallyFinishedTitle" class="text-xs sm:text-sm font-black">🔒 تم إنهاء عملية الفرز — لوحة الفرز غير نشطة حالياً</div>
               <p id="tallyFinishedSubtext" class="text-[11px] font-semibold text-slate-600"></p>
             </div>
-            <button type="button" id="tallyReopenFromBannerBtn" onclick="openReopenTallyModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow-sm transition shrink-0">
+            <button type="button" id="tallyReopenFromBannerBtn" onclick="openReopenTallyModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black shadow-sm transition shrink-0">
               🔓 إعادة فتح الفرز
             </button>
           </div>
@@ -523,7 +523,7 @@
               <p id="tallyPausedReasonText" class="text-xs font-bold text-amber-900"></p>
               <p id="tallyPausedTimeText" class="text-[11px] font-semibold text-amber-700"></p>
             </div>
-            <button type="button" onclick="resumeTally()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm transition shrink-0">
+            <button type="button" onclick="resumeTally()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black shadow-sm transition shrink-0">
               ▶️ استئناف عملية الفرز
             </button>
           </div>
@@ -545,12 +545,12 @@
 
             <!-- أزرار اعتماد الورقة -->
             <div class="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <button type="button" id="submitValidBtn" onclick="recordValidBallot()" class="py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
+              <button type="button" id="submitValidBtn" onclick="recordValidBallot()" class="py-3.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
                 <span>✅ اعتماد صوت صحيح</span>
                 <span class="text-[11px] opacity-80">(Enter)</span>
               </button>
 
-              <button type="button" onclick="recordBlankBallot()" class="py-3.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
+              <button type="button" onclick="recordBlankBallot()" class="py-3.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
                 <span>⬜ ورقة فارغة (بيضاء)</span>
                 <span class="text-[11px] opacity-80">(0)</span>
               </button>
@@ -576,7 +576,7 @@
               ↩️ تراجع عن آخر ورقة (Ctrl+Z)
             </button>
 
-            <button type="button" id="pauseTallyBtn" onclick="handlePauseResumeClick()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-black shadow-sm transition">
+            <button type="button" id="pauseTallyBtn" onclick="handlePauseResumeClick()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-black shadow-sm transition">
               ⏸️ إيقاف عملية الفرز
             </button>
 
@@ -623,7 +623,7 @@
           <button type="button" onclick="switchStage('tally')" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">
             ← العودة للفرز
           </button>
-          <button type="button" onclick="exportCsv()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">
+          <button type="button" onclick="exportCsv()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-sm">
             📊 تصدير إكسل (CSV)
           </button>
           <button type="button" id="openPrintPreviewBtn" onclick="openPrintPreviewModal()" disabled title="اضغط «اعتماد النتيجة وإنهاء عملية الفرز» أسفل الصفحة لتفعيل المعاينة والطباعة" class="px-4 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold shadow-sm opacity-50 transition">
@@ -767,7 +767,7 @@
       <div class="space-y-3 pt-2">
         <div id="resultApprovalStatusBox" class="hidden p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm font-bold flex flex-wrap items-center justify-between gap-2">
           <span id="resultApprovalStatusText"></span>
-          <span id="resultApprovalStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-600 text-white">معتمد ✓</span>
+          <span id="resultApprovalStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-700 text-white">معتمد ✓</span>
         </div>
 
         <!-- 1. زر إنهاء عملية الفرز (ينتج نتيجة أولية قابلة للطباعة ويعطل صفحة الفرز) -->
@@ -777,11 +777,11 @@
 
         <!-- 2. أزرار ما بعد إنهاء الفرز وقبل الاعتماد النهائي: اعتماد النتيجة + إعادة فتح الفرز -->
         <div id="postFinishActionsBox" class="hidden space-y-2.5">
-          <button type="button" id="approveResultsBtn" onclick="confirmApproveResults()" class="w-full py-4 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm sm:text-base font-black shadow-md transition flex items-center justify-center gap-2">
+          <button type="button" id="approveResultsBtn" onclick="confirmApproveResults()" class="w-full py-4 px-5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm sm:text-base font-black shadow-md transition flex items-center justify-center gap-2">
             <span>✅ اعتماد النتيجة نهائياً (إغلاق نهائي للبيانات)</span>
           </button>
 
-          <button type="button" id="reopenTallyBtn" onclick="openReopenTallyModal()" class="w-full py-3 px-5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
+          <button type="button" id="reopenTallyBtn" onclick="openReopenTallyModal()" class="w-full py-3 px-5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
             <span>🔓 إعادة فتح عملية الفرز مرة أخرى (مع ذكر السبب)</span>
           </button>
         </div>
@@ -800,7 +800,7 @@
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
             <h2 class="text-sm sm:text-base font-black text-white">يمكنك تثبيت تطبيق (فرز) على جهازك الآن!</h2>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white">تطبيق ويب تقدمي PWA</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-700 text-white">تطبيق ويب تقدمي PWA</span>
           </div>
           <p class="text-xs text-slate-200 mt-0.5 leading-relaxed">
             ثبّت التطبيق على الشاشة الرئيسية لهاتفك أو الكمبيوتر ليعمل كتطبيق مستقل وبسرعة فائقة وبدون الحاجة إلى إنترنت.
@@ -808,7 +808,7 @@
         </div>
       </div>
       <div class="flex items-center gap-2 shrink-0 justify-end">
-        <button type="button" onclick="handleSmartPwaInstallClick()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-black shadow-sm transition flex items-center gap-1.5">
+        <button type="button" onclick="handleSmartPwaInstallClick()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-black shadow-sm transition flex items-center gap-1.5">
           <span>📲 تثبيت التطبيق</span>
         </button>
         <button type="button" onclick="openInstallPwaModal()" class="px-3 py-2.5 rounded-xl bg-civic-800 hover:bg-civic-700 text-white text-xs font-bold transition">
@@ -922,7 +922,7 @@
           <button type="button" onclick="printOfficialReportNow()" class="px-4 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold shadow-sm">
             🖨️ طباعة / حفظ PDF
           </button>
-          <button type="button" onclick="downloadPrintHtml()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">
+          <button type="button" onclick="downloadPrintHtml()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-sm">
             ⬇️ تحميل ملف المحضر
           </button>
           <button type="button" onclick="copyReportText()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">
@@ -966,7 +966,7 @@
       </div>
       <div class="flex items-center justify-end gap-2 pt-2">
         <button type="button" onclick="closePauseTallyModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
-        <button type="button" onclick="confirmPauseTally()" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold">تأكيد الإيقاف</button>
+        <button type="button" onclick="confirmPauseTally()" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-extrabold">تأكيد الإيقاف</button>
       </div>
     </div>
   </div>
@@ -985,7 +985,7 @@
       </div>
       <div class="flex items-center justify-end gap-2 pt-2">
         <button type="button" onclick="closeReopenTallyModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
-        <button type="button" onclick="confirmReopenTally()" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold">تأكيد إعادة الفتح</button>
+        <button type="button" onclick="confirmReopenTally()" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-extrabold">تأكيد إعادة الفتح</button>
       </div>
     </div>
   </div>
@@ -1144,7 +1144,7 @@
 
       <div id="nativeInstallPromptBox" class="hidden p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2.5">
         <p class="text-xs sm:text-sm font-bold text-emerald-950">متصفحك يدعم التثبيت الفوري للتطبيق بضغطة واحدة:</p>
-        <button type="button" onclick="triggerNativePwaInstall()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-sm transition">
+        <button type="button" onclick="triggerNativePwaInstall()" class="w-full py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-black shadow-sm transition">
           📲 تثبيت التطبيق الآن على الجهاز
         </button>
       </div>
@@ -1220,7 +1220,7 @@
           تم تجهيز الملف المضغوط <code class="px-1.5 py-0.5 rounded bg-white border border-emerald-200">farz-pwa-app.zip</code> وبداخله مجلد <code class="px-1.5 py-0.5 rounded bg-white border border-emerald-200">farz-app/</code>:
         </p>
         <div class="flex flex-wrap items-center gap-2">
-          <a id="directZipBlobLink" download="farz-pwa-app.zip" class="hidden px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-black shadow-sm transition inline-flex items-center gap-1.5">
+          <a id="directZipBlobLink" download="farz-pwa-app.zip" class="hidden px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-black shadow-sm transition inline-flex items-center gap-1.5">
             <span>⬇️ تنزيل الملف المضغوط (farz-pwa-app.zip)</span>
           </a>
           <a id="directZipDataLink" download="farz-pwa-app.zip" class="hidden px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-civic-900 border border-slate-300 text-xs font-extrabold transition inline-flex items-center gap-1.5">

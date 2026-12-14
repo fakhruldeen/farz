@@ -202,9 +202,9 @@
       const container = document.getElementById('toastContainer');
       if (!container) return;
       const colors = {
-        success: 'bg-emerald-600 text-white border-emerald-700',
+        success: 'bg-emerald-700 text-white border-emerald-700',
         error: 'bg-rose-600 text-white border-rose-700',
-        warning: 'bg-amber-500 text-white border-amber-600',
+        warning: 'bg-amber-500 text-slate-950 border-amber-600',
         info: 'bg-civic-900 text-white border-civic-800'
       };
       const toast = document.createElement('div');
@@ -1087,7 +1087,7 @@
           submitBtn.className = 'py-3.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2';
           submitBtn.innerHTML = `<span>⚠️ تسجيل ورقة باطلة (${count})</span><span class="text-[11px] opacity-80">(Enter)</span>`;
         } else {
-          submitBtn.className = 'py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2' + (count === 0 ? ' opacity-50' : '');
+          submitBtn.className = 'py-3.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2' + (count === 0 ? ' opacity-50' : '');
           submitBtn.innerHTML = '<span>✅ اعتماد صوت صحيح</span><span class="text-[11px] opacity-80">(Enter)</span>';
         }
       }
@@ -1100,7 +1100,7 @@
         if (checkEl) {
           checkEl.textContent = isSelected ? '✓' : '';
           checkEl.className = isSelected
-            ? 'cand-check-indicator w-6 h-6 rounded-lg bg-emerald-600 text-white text-xs font-black flex items-center justify-center shrink-0'
+            ? 'cand-check-indicator w-6 h-6 rounded-lg bg-emerald-700 text-white text-xs font-black flex items-center justify-center shrink-0'
             : 'cand-check-indicator w-6 h-6 rounded-lg border border-slate-300 bg-white text-xs font-black flex items-center justify-center shrink-0';
         }
       });
@@ -1469,7 +1469,7 @@
             topList.innerHTML = topCandidates.map((c, idx) => {
               const pct = valid > 0 ? ((c.votes / valid) * 100).toFixed(1) : '0.0';
               const rankBadgeClass = idx === 0 && c.votes > 0
-                ? 'bg-emerald-600 text-white'
+                ? 'bg-emerald-700 text-white'
                 : 'bg-slate-200 text-slate-700';
               return `
                 <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
@@ -1560,10 +1560,10 @@
         pauseBtn.style.pointerEvents = isFinished ? 'none' : '';
         if (isPaused) {
           pauseBtn.textContent = '▶️ استئناف عملية الفرز';
-          pauseBtn.className = 'px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-black shadow-sm transition';
+          pauseBtn.className = 'px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-black shadow-sm transition';
         } else {
           pauseBtn.textContent = '⏸️ إيقاف عملية الفرز';
-          pauseBtn.className = 'px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-black shadow-sm transition';
+          pauseBtn.className = 'px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-black shadow-sm transition';
         }
       }
 
@@ -1618,8 +1618,8 @@
         if (entry.kind === 'workflow') {
           const w = entry.item;
           const badgeCls = w.action === 'approve'
-            ? 'bg-emerald-600 text-white'
-            : (w.action === 'reopen' ? 'bg-amber-500 text-white' : 'bg-civic-900 text-white');
+            ? 'bg-emerald-700 text-white'
+            : (w.action === 'reopen' ? 'bg-amber-500 text-slate-950' : 'bg-civic-900 text-white');
           const boxCls = w.action === 'approve'
             ? 'bg-emerald-50 border-emerald-200'
             : (w.action === 'reopen' ? 'bg-amber-50 border-amber-300' : 'bg-civic-50 border-civic-200');
@@ -1637,7 +1637,7 @@
           return `
             <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 space-y-1">
               <div class="flex items-center justify-between gap-2">
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-white">⏸️ إيقاف الفرز</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-slate-950">⏸️ إيقاف الفرز</span>
                 <span class="text-[10px] font-bold text-amber-800">${escapeHtml(p.pausedDate || '')} ${escapeHtml(p.pausedAt || '')}</span>
               </div>
               <p class="text-xs font-bold text-amber-950 leading-snug">السبب: ${escapeHtml(p.reason || '-')}</p>
@@ -1648,7 +1648,7 @@
           return `
             <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1">
               <div class="flex items-center justify-between gap-2">
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white">▶️ استئناف الفرز</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-700 text-white">▶️ استئناف الفرز</span>
                 <span class="text-[10px] font-bold text-emerald-800">${escapeHtml(p.resumedDate || '')} ${escapeHtml(p.resumedAt || '')}</span>
               </div>
               <p class="text-[11px] font-semibold text-emerald-900 truncate">استئناف بعد: ${escapeHtml(p.reason || '-')}</p>
@@ -2093,13 +2093,13 @@
           const decisionLabel = s.committeeDecisionType || 'اعتماد النتيجة وإعلانها';
           approvalText.textContent = `✅ تم اعتماد النتيجة نهائياً (${decisionLabel}) بتاريخ ${sched.approvalStr || sched.endStr} — كافة الخانات مغلقة للقراءة فقط.`;
           approvalBadge.textContent = 'معتمد نهائياً 🔒';
-          approvalBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-600 text-white';
+          approvalBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-700 text-white';
         } else if (isFinished) {
           approvalBox.classList.remove('hidden');
           approvalBox.className = 'p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs sm:text-sm font-bold flex flex-wrap items-center justify-between gap-2';
           approvalText.textContent = `⏳ تم إنهاء عملية الفرز (${sched.endStr}) — التقرير جاهز للطباعة كـ "نتيجة أولية"، ويمكنك الاعتماد النهائي أو إعادة فتح الفرز.`;
           approvalBadge.textContent = 'نتيجة أولية';
-          approvalBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500 text-white';
+          approvalBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500 text-slate-950';
         } else {
           approvalBox.classList.add('hidden');
         }
@@ -2382,7 +2382,7 @@
             ${showOverride ? `
               <div class="flex flex-wrap items-center gap-2 pt-1">
                 <input type="text" id="recOverrideReason_${safeId}" aria-label="سبب تجاوز فرق الصندوق" value="${escapeHtml(b.overrideReason)}" placeholder="اكتب سبب الفرق لتبرير التجاوز..." class="flex-1 min-w-0 text-xs font-semibold" ${state.resultApproved ? 'disabled' : ''}>
-                <button type="button" onclick="saveReconciliationOverride('${safeId}')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold" ${state.resultApproved ? 'disabled' : ''}>حفظ التبرير</button>
+                <button type="button" onclick="saveReconciliationOverride('${safeId}')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold" ${state.resultApproved ? 'disabled' : ''}>حفظ التبرير</button>
               </div>
             ` : ''}
           </div>

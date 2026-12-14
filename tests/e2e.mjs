@@ -41,11 +41,20 @@ async function runAxe(page, stageName) {
   await page.evaluate(AXE_SOURCE);
   const results = await page.evaluate(() => window.axe.run());
   const critical = results.violations.filter((v) => v.impact === 'critical');
-  console.log(`[axe-core:${stageName}] total=${results.violations.length}, critical=${critical.length}`);
+  const contrast = results.violations.filter((v) => v.id === 'color-contrast');
+  console.log(`[axe-core:${stageName}] total=${results.violations.length}, critical=${critical.length}, color-contrast-nodes=${contrast.reduce((s, v) => s + v.nodes.length, 0)}`);
   for (const v of results.violations) {
     console.log(`  - [${v.impact}] ${v.id}: ${v.help} (${v.nodes.length} nodes)`);
+    for (const n of v.nodes) {
+      const checkData = n.any?.[0]?.data || {};
+      const colorInfo = checkData.fgColor
+        ? `fg=${checkData.fgColor} bg=${checkData.bgColor} ratio=${checkData.contrastRatio} expected=${checkData.expectedContrastRatio}`
+        : (n.failureSummary || '').replace(/\s+/g, ' ').trim();
+      console.log(`      selector: ${n.target.join(' ')} | ${colorInfo}`);
+    }
   }
   assert.equal(critical.length, 0, `Expected 0 critical axe-core violations on ${stageName}`);
+  assert.equal(contrast.length, 0, `Expected 0 color-contrast axe-core violations on ${stageName}`);
 }
 
 async function main() {

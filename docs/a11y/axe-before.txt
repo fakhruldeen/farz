@@ -1,0 +1,17 @@
+
+> farz@1.0.0 test:e2e
+> node tests/e2e.mjs
+
+[axe-core:setup] total=1, critical=0, color-contrast-nodes=1
+  - [serious] color-contrast: Elements must meet minimum color contrast ratio thresholds (1 nodes)
+      selector: .py-2\.5.hover\:bg-emerald-700[onclick="handleSmartPwaInstallClick()"] > span | fg=#ffffff bg=#009966 ratio=3.65 expected=4.5:1
+[axe-core:tally] total=1, critical=0, color-contrast-nodes=3
+  - [serious] color-contrast: Elements must meet minimum color contrast ratio thresholds (3 nodes)
+      selector: button[onclick="recordBlankBallot()"] > span:nth-child(1) | fg=#ffffff bg=#fe9a00 ratio=2.13 expected=4.5:1
+      selector: #pauseTallyBtn | fg=#ffffff bg=#fe9a00 ratio=2.13 expected=4.5:1
+      selector: .py-2\.5.hover\:bg-emerald-700[onclick="handleSmartPwaInstallClick()"] > span | fg=#ffffff bg=#009966 ratio=3.65 expected=4.5:1
+[axe-core:results] total=1, critical=0, color-contrast-nodes=2
+  - [serious] color-contrast: Elements must meet minimum color contrast ratio thresholds (2 nodes)
+      selector: button[onclick="exportCsv()"] | fg=#ffffff bg=#009966 ratio=3.65 expected=4.5:1
+      selector: .py-2\.5.hover\:bg-emerald-700[onclick="handleSmartPwaInstallClick()"] > span | fg=#ffffff bg=#009966 ratio=3.65 expected=4.5:1
+ALL E2E & AXE-CORE CHECKS PASSED!

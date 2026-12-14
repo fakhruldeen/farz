@@ -1,0 +1,8 @@
+
+> farz@1.0.0 test:e2e
+> node tests/e2e.mjs
+
+[axe-core:setup] total=0, critical=0, color-contrast-nodes=0
+[axe-core:tally] total=0, critical=0, color-contrast-nodes=0
+[axe-core:results] total=0, critical=0, color-contrast-nodes=0
+ALL E2E & AXE-CORE CHECKS PASSED!
