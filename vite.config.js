@@ -7,12 +7,13 @@ function swPrecachePlugin() {
   return {
     name: 'farz-sw-precache',
     closeBundle() {
+      const rootDir = path.resolve('.');
       const distDir = path.resolve('dist');
       if (!fs.existsSync(distDir)) return;
 
       // Copy static PWA files to dist
       for (const file of ['manifest.json', 'icon-192.png', 'icon-512.png']) {
-        const src = path.resolve(file);
+        const src = path.join(rootDir, file);
         if (fs.existsSync(src)) {
           fs.copyFileSync(src, path.join(distDir, file));
         }
@@ -38,7 +39,7 @@ function swPrecachePlugin() {
       walk(distDir);
 
       const buildDigest = hash.digest('hex').slice(0, 12);
-      const swTemplate = fs.readFileSync(path.resolve('sw.js'), 'utf8');
+      const swTemplate = fs.readFileSync(path.join(rootDir, 'sw.template.js'), 'utf8');
       const swBuilt = swTemplate
         .replace(/const CACHE_NAME = ['"][^'"]+['"];/, `const CACHE_NAME = 'farz-pwa-v6-${buildDigest}';`)
         .replace(/const CORE_ASSETS = \[[\s\S]*?\];/, `const CORE_ASSETS = ${JSON.stringify(assets, null, 2)};`);
@@ -57,10 +58,14 @@ function swPrecachePlugin() {
 }
 
 export default defineConfig({
+  root: 'src',
   base: './',
   plugins: [swPrecachePlugin()],
   build: {
-    outDir: 'dist',
+    outDir: '../dist',
     emptyOutDir: true
+  },
+  test: {
+    root: path.resolve('.')
   }
 });

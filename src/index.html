@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>فرز | تطبيق فرز أصوات الانتخابات الإلكتروني</title>
+
+  <!-- إعدادات التطبيق التقدمي (PWA) والهواتف الذكية -->
+  <meta name="theme-color" content="#102a43">
+  <meta name="application-name" content="فرز">
+  <meta name="description" content="تطبيق فرز الإلكتروني للأصوات الورقية في الانتخابات واللجان - يعمل بدون إنترنت">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="فرز">
+  <link id="pwaManifestLink" rel="manifest" href="./manifest.json">
+  <link id="appleTouchIconLink" rel="apple-touch-icon" href="./icon-192.png">
+  <link id="faviconLink" rel="icon" type="image/png" href="./icon-192.png">
+
+  <meta name="farz-app-version" content="__FARZ_APP_VERSION__">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
+  <script type="module" src="./main.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-900">
+
+  <!-- الشريط العلوي للتطبيق -->
+  <header class="sticky top-0 z-30 bg-civic-900 text-white border-b border-civic-700 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- شعار واسم التطبيق -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <a href="https://fakhr.me/farz" target="_blank" rel="noopener noreferrer" title="موقع تطبيق فرز" class="w-11 h-11 rounded-2xl bg-civic-800 text-white flex items-center justify-center shadow-sm shrink-0 overflow-hidden border border-civic-700">
+            <img src="./icon-192.png" alt="شعار تطبيق فرز" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-cover">
+            <svg class="hidden w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+            </svg>
+          </a>
+          <div class="min-w-0">
+            <h1 id="headerElectionTitle" class="text-base sm:text-lg font-black text-white truncate">فرز أصوات الانتخابات</h1>
+            <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+              <p class="text-xs text-slate-300 font-semibold">تطبيق فرز — نظام الفرز الإلكتروني</p>
+              <span id="pwaConnectionBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200/80"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>جاهز للعمل بدون إنترنت</span></span>
+              <span id="storagePersistBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-civic-800 text-slate-200 border border-civic-700"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- أزرار التحكم السريعة على الهواتف -->
+        <div class="mobile-header-actions flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="openHelpModal()" title="دليل استخدام تطبيق فرز" class="px-2.5 py-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-bold transition">
+            ❓ المساعدة
+          </button>
+          <button type="button" onclick="handleSmartPwaInstallClick()" title="تثبيت التطبيق على جهازك (PWA)" class="px-2.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition flex items-center gap-1 shadow-sm">
+            <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+            </svg>
+            <span>تثبيت</span>
+          </button>
+          <button type="button" onclick="toggleSound()" title="تفعيل أو كتم المؤثرات الصوتية" aria-label="تفعيل أو كتم المؤثرات الصوتية" class="sound-toggle-btn p-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-bold transition">🔊</button>
+        </div>
+      </div>
+
+      <!-- شريط التنقل بين المراحل الثلاث -->
+      <nav aria-label="مراحل الفرز" class="flex items-center bg-civic-800 p-1 rounded-2xl border border-civic-700 order-3 lg:order-2">
+        <button type="button" id="nav-setup" onclick="switchStage('setup')" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 bg-white text-civic-900 shadow-sm">
+          <span>1. الإعداد</span>
+        </button>
+        <button type="button" id="nav-tally" onclick="switchStage('tally')" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 text-slate-300 hover:bg-civic-700 hover:text-white">
+          <span>2. الفرز المباشر</span>
+          <span id="navTallyCount" class="px-1.5 py-0.5 rounded-full text-[11px] bg-emerald-600 text-white">0</span>
+        </button>
+        <button type="button" id="nav-results" onclick="switchStage('results')" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 text-slate-300 hover:bg-civic-700 hover:text-white">
+          <span>3. النتيجة</span>
+        </button>
+      </nav>
+
+      <!-- أزرار التحكم السريعة على الشاشات الكبيرة -->
+      <div class="desktop-header-actions items-center gap-2 order-2 lg:order-3">
+        <button type="button" onclick="openHelpModal()" title="دليل استخدام تطبيق فرز وشرح الإمكانيات" class="px-3 py-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-extrabold transition flex items-center gap-1.5">
+          <span>❓ المساعدة</span>
+        </button>
+
+        <button type="button" id="installPwaBtn" onclick="openInstallPwaModal()" title="تثبيت التطبيق على جهازك (PWA)" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition flex items-center gap-1.5 shadow-sm">
+          <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+          </svg>
+          <span id="installPwaBtnLabel">تثبيت التطبيق</span>
+        </button>
+
+        <button type="button" onclick="toggleSound()" title="تفعيل أو كتم المؤثرات الصوتية" aria-label="تفعيل أو كتم المؤثرات الصوتية" class="sound-toggle-btn p-2.5 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-bold transition">🔊</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- المحتوى الرئيسي -->
+  <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-5 sm:py-6 space-y-6">
+
+    <!-- =========================================================
+         المرحلة 1: إعداد الانتخابات والمرشحين واللجنة والصناديق
+         ========================================================= -->
+    <section id="stage-setup" class="space-y-6">
+      <!-- شريط الإجراءات العلوي للمرحلة الأولى -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-black text-slate-900">إعداد بيانات الانتخابات وقواعد الفرز</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">أدخل أسماء المرشحين وضوابط احتساب الفائزين ولجنة الفرز قبل بدء استقبال الأوراق.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="downloadFullAppZip()" class="lg:hidden px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold">
+            📦 تحميل ZIP
+          </button>
+          <button type="button" onclick="exportBackupJson()" class="lg:hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+            📤 تصدير JSON
+          </button>
+          <label class="lg:hidden px-3 py-2 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 border border-civic-200 text-xs font-extrabold cursor-pointer">
+            🔀 دمج ملفات
+            <input type="file" accept=".json,application/json" multiple onchange="handleCoordinatorMergeFiles(event)" class="hidden">
+          </label>
+          <label class="lg:hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+            📥 استعادة نسخة
+            <input type="file" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden">
+          </label>
+          <button type="button" onclick="confirmResetAll()" class="lg:hidden px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold">
+            🗑️ تصفير
+          </button>
+          <button type="button" onclick="startTallyStage()" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
+            <span>الانتقال إلى شاشة الفرز المباشر</span>
+            <span>←</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- العمود الأيمن: الإعدادات والتواريخ والقواعد -->
+        <div class="lg:col-span-6 space-y-6">
+
+          <!-- بطاقة 1: البيانات الأساسية وضوابط الورقة والفوز -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <h3 class="text-base font-black text-civic-900 border-b border-slate-100 pb-3 flex flex-wrap items-center gap-2">
+              <span>📋</span>
+              <span>بيانات اللجنة وضوابط التصويت والفوز</span>
+              <span id="votingRulesLockedBadge" class="hidden mr-auto px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-extrabold">🔒 الضوابط مقفلة بعد بدء الفرز</span>
+            </h3>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">اسم الانتخابات / اللجنة</label>
+                <input type="text" id="electionTitleInput" oninput="updateSetting('title', this.value)" placeholder="مثال: انتخابات مجلس الإدارة - اللجنة الرئيسية" class="w-full text-sm font-semibold">
+              </div>
+
+              <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">إجمالي من لهم حق التصويت (اختياري)</label>
+                <input type="number" id="eligibleVotersInput" min="0" oninput="updateSetting('eligibleVoters', parseInt(this.value, 10) || 0)" placeholder="مثال: 250" class="w-full text-sm font-semibold">
+              </div>
+
+              <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">عدد الناجحين / المقاعد المطلوبة</label>
+                <input type="number" id="winnersCountInput" aria-label="عدد الناجحين أو المقاعد المطلوبة" min="1" oninput="updateSetting('winnersCount', Math.max(1, parseInt(this.value, 10) || 1))" class="w-full text-sm font-semibold">
+              </div>
+
+              <div class="sm:col-span-2 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <label for="ballotChoicesModeSelect" class="text-xs font-extrabold text-civic-900">ضابط عدد الاختيارات بالورقة لاعتبار الصوت صحيحاً:</label>
+                  <select id="ballotChoicesModeSelect" onchange="updateBallotChoicesMode(this.value)" class="sm:w-48 text-xs font-bold">
+                    <option value="range">حد أدنى وحد أقصى</option>
+                    <option value="exact">رقم ثابت بالضبط</option>
+                  </select>
+                </div>
+
+                <div id="ballotChoicesRangeBox" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label for="minChoicesInput" class="block text-xs font-extrabold text-slate-700 mb-1">الحد الأدنى للاختيارات بالورقة</label>
+                    <input type="number" id="minChoicesInput" min="0" oninput="updateSetting('minChoices', Math.max(0, parseInt(this.value, 10) || 0))" class="w-full text-sm font-semibold">
+                    <span class="text-[11px] text-slate-500 block mt-0.5">اتركه 0 أو 1 لقبول اختيار مرشح واحد على الأقل.</span>
+                  </div>
+                  <div>
+                    <label for="maxChoicesInput" class="block text-xs font-extrabold text-slate-700 mb-1">الحد الأقصى للاختيارات بالورقة</label>
+                    <input type="number" id="maxChoicesInput" min="0" oninput="updateSetting('maxChoices', Math.max(0, parseInt(this.value, 10) || 0))" class="w-full text-sm font-semibold">
+                    <span class="text-[11px] text-slate-500 block mt-0.5">اتركه 0 ليكون الاختيار مفتوحاً بدون حد أقصى.</span>
+                  </div>
+                </div>
+
+                <div id="ballotChoicesExactBox" class="hidden">
+                  <label for="exactChoicesInput" class="block text-xs font-extrabold text-slate-700 mb-1">عدد الاختيارات المطلوب بالضبط بالورقة</label>
+                  <input type="number" id="exactChoicesInput" min="1" oninput="updateSetting('exactChoices', Math.max(1, parseInt(this.value, 10) || 1))" class="w-full sm:w-48 text-sm font-semibold">
+                  <span class="text-[11px] text-slate-500 block mt-0.5">يجب اختيار هذا العدد بالضبط؛ أي زيادة أو نقصان يُسجّل كصوت غير صحيح.</span>
+                </div>
+
+                <p class="text-[11px] text-slate-500 leading-relaxed">
+                  في حال عدم استيفاء الورقة لهذا الشرط، تُسجّل اختيارات المرشحين في السجل ولكن تُحتسب الورقة كـ <strong>صوت غير صحيح (باطل)</strong>.
+                </p>
+              </div>
+
+              <div class="sm:col-span-2 flex items-center">
+                <label class="flex items-center gap-2.5 cursor-pointer p-3 rounded-xl bg-slate-50 border border-slate-200 w-full">
+                  <input type="checkbox" id="hideResultsCheckbox" onchange="updateSetting('hideResultsDuringTally', this.checked)">
+                  <span class="text-xs font-extrabold text-slate-800">إخفاء أرقام النتائج أثناء الفرز</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- النصاب القانوني والحد الأدنى للفوز -->
+            <div class="pt-3 border-t border-slate-100 space-y-3">
+              <label class="flex items-center gap-2.5 cursor-pointer">
+                <input type="checkbox" id="quorumEnabledCheckbox" onchange="toggleQuorumSetting(this.checked)">
+                <span class="text-xs sm:text-sm font-extrabold text-slate-800">تطبيق شرط الحد الأدنى للحاضرين (النصاب القانوني)</span>
+              </label>
+
+              <div id="quorumInputBox" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+                <label class="block text-xs font-extrabold text-amber-900">الحد الأدنى لعدد الحاضرين (الأوراق) لاكتمال النصاب:</label>
+                <input type="number" id="quorumMinInput" aria-label="الحد الأدنى لعدد الحضور للنصاب" min="1" oninput="updateSetting('quorumMinAttendees', Math.max(1, parseInt(this.value, 10) || 1))" class="w-full sm:w-48 text-sm font-bold">
+                <p class="text-[11px] text-amber-800">إذا كان إجمالي الأوراق أقل من هذا العدد، تظهر نتيجة الفرز بدون إعلان فائز ويُعتمد قرار اللجنة.</p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div>
+                  <label class="block text-xs font-extrabold text-slate-700 mb-1">شرط الحد الأدنى للأصوات للفوز</label>
+                  <select id="minVotesTypeSelect" aria-label="نوع الحد الأدنى للأصوات المطلوب للفوز" onchange="updateMinVotesType(this.value)" class="w-full text-xs sm:text-sm font-semibold">
+                    <option value="none">بدون حد أدنى (الأعلى أصواتاً)</option>
+                    <option value="fixed">عدد أصوات ثابت</option>
+                    <option value="pct_attendees">نسبة مئوية (%) من الحاضرين</option>
+                    <option value="pct_eligible">نسبة مئوية (%) ممن لهم حق التصويت</option>
+                    <option value="pct_valid">نسبة مئوية (%) من الأصوات الصحيحة</option>
+                  </select>
+                </div>
+                <div id="minVotesValueBox" class="hidden">
+                  <label id="minVotesValueLabel" class="block text-xs font-extrabold text-slate-700 mb-1">القيمة المطلوبة</label>
+                  <input type="number" id="minVotesValueInput" aria-label="قيمة الحد الأدنى للأصوات" min="1" step="any" oninput="updateSetting('minVotesValue', Math.max(0, parseFloat(this.value) || 0))" class="w-full text-sm font-bold">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- بطاقة 2: تواريخ ومواعيد الانتخابات والفرز -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <h3 class="text-base font-black text-civic-900 border-b border-slate-100 pb-3 flex items-center gap-2">
+              <span>🗓️</span>
+              <span>تواريخ ومواعيد الانتخابات والفرز</span>
+            </h3>
+
+            <div class="space-y-3">
+              <div class="flex flex-wrap items-center gap-4">
+                <label class="flex items-center gap-2 cursor-pointer text-xs font-extrabold text-slate-700">
+                  <input type="radio" name="electionDurationMode" value="single" onchange="setElectionDurationMode('single')">
+                  <span>يوم انتخابي واحد</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer text-xs font-extrabold text-slate-700">
+                  <input type="radio" name="electionDurationMode" value="multi" onchange="setElectionDurationMode('multi')">
+                  <span>أكثر من يوم</span>
+                </label>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label id="electionStartDateLabel" class="block text-xs font-extrabold text-slate-700 mb-1">تاريخ إجراء الانتخابات</label>
+                  <input type="date" id="electionStartDateInput" aria-label="تاريخ بدء الانتخابات" onchange="updateSetting('electionStartDate', this.value)" class="w-full text-sm font-semibold">
+                </div>
+                <div id="electionEndDateBox" class="hidden">
+                  <label class="block text-xs font-extrabold text-slate-700 mb-1">إلى تاريخ</label>
+                  <input type="date" id="electionEndDateInput" aria-label="تاريخ انتهاء الانتخابات" onchange="updateSetting('electionEndDate', this.value)" class="w-full text-sm font-semibold">
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+                <div>
+                  <label class="block text-xs font-extrabold text-slate-700 mb-1">تاريخ الفرز</label>
+                  <input type="date" id="tallyDateInput" aria-label="تاريخ بدء الفرز" onchange="updateSetting('tallyDate', this.value)" class="w-full text-sm font-semibold">
+                </div>
+                <div>
+                  <label class="block text-xs font-extrabold text-slate-700 mb-1">موعد بدء الفرز</label>
+                  <input type="time" id="tallyStartTimeInput" aria-label="ساعة بدء الفرز" onchange="updateSetting('tallyStartTime', this.value)" class="w-full text-sm font-semibold">
+                </div>
+              </div>
+
+              <div class="pt-2 border-t border-slate-100 space-y-2">
+                <label class="flex items-center gap-2.5 cursor-pointer">
+                  <input type="checkbox" id="tallyEndAutoCheckbox" onchange="toggleTallyEndAuto(this.checked)">
+                  <span class="text-xs font-extrabold text-slate-800">تسجيل تاريخ وموعد نهاية الفرز تلقائياً عند اعتماد النتيجة</span>
+                </label>
+                <div id="tallyEndManualBox" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label class="block text-xs font-extrabold text-slate-700 mb-1">تاريخ نهاية الفرز</label>
+                    <input type="date" id="tallyEndDateInput" aria-label="تاريخ نهاية الفرز" onchange="updateSetting('tallyEndDate', this.value)" class="w-full text-sm font-semibold">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-extrabold text-slate-700 mb-1">موعد نهاية الفرز</label>
+                    <input type="time" id="tallyEndTimeInput" aria-label="ساعة نهاية الفرز" onchange="updateSetting('tallyEndTime', this.value)" class="w-full text-sm font-semibold">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- بطاقة 3: صناديق الاقتراع -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <h3 class="text-base font-black text-civic-900 border-b border-slate-100 pb-3 flex items-center gap-2">
+              <span>🗳️</span>
+              <span>صناديق الاقتراع</span>
+            </h3>
+
+            <div class="flex flex-wrap items-center gap-4">
+              <label class="flex items-center gap-2 cursor-pointer text-xs sm:text-sm font-extrabold text-slate-700">
+                <input type="radio" name="boxMode" value="single" onchange="setBoxMode('single')">
+                <span>صندوق واحد (فرز مباشر)</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer text-xs sm:text-sm font-extrabold text-slate-700">
+                <input type="radio" name="boxMode" value="multiple" onchange="setBoxMode('multiple')">
+                <span>أكثر من صندوق (فرز متسلسل)</span>
+              </label>
+            </div>
+
+            <div id="multipleBoxesPanel" class="hidden space-y-3 pt-2 border-t border-slate-100">
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <input type="text" id="newBoxNameInput" aria-label="اسم أو رقم الصندوق" placeholder="اسم أو رقم الصندوق (مثال: صندوق 1)" class="sm:col-span-6 text-xs sm:text-sm font-semibold">
+                <input type="number" id="newBoxCapacityInput" aria-label="سعة الصندوق بالأوراق" min="0" placeholder="عدد الأوراق (اختياري)" class="sm:col-span-4 text-xs sm:text-sm font-semibold">
+                <button type="button" onclick="addBox()" class="sm:col-span-2 px-3 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold">
+                  + إضافة
+                </button>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+                <span class="text-xs font-bold text-slate-600">توليد سريع:</span>
+                <input type="number" id="quickBoxCountInput" aria-label="عدد الصناديق السريع" min="2" max="50" value="3" class="w-16 text-xs font-bold text-center py-1">
+                <span class="text-xs text-slate-600">صناديق ×</span>
+                <input type="number" id="quickBoxCapInput" aria-label="سعة كل صندوق" min="0" placeholder="ورقة/صندوق" class="w-28 text-xs font-bold text-center py-1">
+                <button type="button" onclick="generateQuickBoxes()" class="px-3 py-1.5 rounded-lg bg-civic-100 hover:bg-civic-200 text-civic-900 text-xs font-extrabold">
+                  إنشاء
+                </button>
+              </div>
+
+              <div id="boxesListContainer" class="space-y-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- العمود الأيسر: قائمة المرشحين + لجنة الفرز والحضور -->
+        <div class="lg:col-span-6 space-y-6">
+
+          <!-- بطاقة 4: قائمة المرشحين -->
+          <div id="candidatesCard" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <h3 class="text-base font-black text-civic-900 flex flex-wrap items-center gap-2">
+                <span>👥</span>
+                <span>قائمة المرشحين (<span id="candidatesCountBadge">0</span>)</span>
+                <span id="candidatesLockedBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-extrabold">🔒 مقفل بعد بدء الفرز</span>
+              </h3>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="openBulkModal()" class="px-2.5 py-1.5 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 border border-civic-200 text-xs font-extrabold">
+                  📋 إضافة دفعة
+                </button>
+                <button type="button" onclick="addSampleCandidates()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                  ✨ بيانات تجريبية
+                </button>
+              </div>
+            </div>
+
+            <form onsubmit="handleAddCandidate(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <input type="text" id="candidateNameInput" aria-label="اسم المرشح" placeholder="اسم المرشح كاملاً..." class="sm:col-span-7 text-sm font-semibold">
+              <input type="text" id="candidateSymbolInput" aria-label="رمز أو رقم المرشح" placeholder="الرمز / الرقم (اختياري)" class="sm:col-span-3 text-sm font-semibold">
+              <button type="submit" class="sm:col-span-2 px-3 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">
+                + إضافة
+              </button>
+            </form>
+
+            <div id="candidatesListContainer" class="space-y-2">
+          <div class="p-6 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs sm:text-sm text-slate-500">
+            لم يتم إضافة أي مرشحين بعد. أضف أسماء المرشحين أعلاه أو استخدم زر "بيانات تجريبية".
+          </div></div>
+          </div>
+
+          <!-- بطاقة 5: لجنة الفرز والحضور أثناء الفرز -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
+            <!-- أعضاء لجنة الفرز -->
+            <div class="space-y-3">
+              <h3 class="text-base font-black text-civic-900 border-b border-slate-100 pb-2.5 flex items-center gap-2">
+                <span>⚖️</span>
+                <span>أعضاء لجنة الفرز</span>
+              </h3>
+              <form onsubmit="handleAddCommitteeMember(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <input type="text" id="committeeNameInput" aria-label="اسم عضو اللجنة" placeholder="اسم عضو اللجنة..." class="sm:col-span-6 text-xs sm:text-sm font-semibold">
+                <select id="committeeRoleSelect" aria-label="صفة عضو اللجنة" class="sm:col-span-4 text-xs sm:text-sm font-semibold">
+                  <option value="رئيس لجنة الفرز">رئيس لجنة الفرز</option>
+                  <option value="عضو لجنة الفرز" selected="">عضو لجنة الفرز</option>
+                  <option value="مقرر اللجنة">مقرر اللجنة</option>
+                </select>
+                <button type="submit" class="sm:col-span-2 px-3 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold">
+                  + إضافة
+                </button>
+              </form>
+              <div id="committeeListContainer" class="space-y-2"><p class="text-xs text-slate-400">لم يتم إضافة أعضاء لجنة الفرز بعد.</p></div>
+            </div>
+
+            <!-- الحضور أثناء الفرز (مراقبون / ممثلو مرشحين / مرشحون) -->
+            <div class="space-y-3 pt-4 border-t border-slate-100">
+              <h3 class="text-base font-black text-civic-900 border-b border-slate-100 pb-2.5 flex items-center gap-2">
+                <span>👁️</span>
+                <span>الحضور (مراقبون / ممثلو مرشحين / مرشحون)</span>
+              </h3>
+              <form onsubmit="handleAddObserver(event)" class="space-y-2">
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                  <select id="observerRoleSelect" aria-label="صفة الحاضر" onchange="handleObserverRoleChange()" class="sm:col-span-5 text-xs sm:text-sm font-semibold">
+                    <option value="مراقب / جهة إشرافية">مراقب / جهة إشرافية</option>
+                    <option value="ممثل مرشح / وكيل">ممثل مرشح / وكيل</option>
+                    <option value="مرشح حاضر بنفسه">مرشح حاضر بنفسه</option>
+                  </select>
+
+                  <!-- حقل الاسم النصي (للمراقب وممثل المرشح) -->
+                  <input type="text" id="observerNameTextInput" aria-label="اسم الحاضر" placeholder="اسم الحاضر..." class="sm:col-span-7 text-xs sm:text-sm font-semibold">
+
+                  <!-- قائمة منسدلة بأسماء المرشحين (تظهر تلقائياً عند اختيار مرشح حاضر بنفسه) -->
+                  <select id="observerCandidateSelect" aria-label="اختيار المرشح الحاضر" onchange="handleObserverCandidateSelectChange()" class="hidden sm:col-span-7 text-xs sm:text-sm font-semibold">
+                    <option value="">-- اختر المرشح من القائمة --</option>
+                  </select>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                  <input type="text" id="observerNoteInput" aria-label="الجهة الإشرافية أو الصفة" placeholder="الجهة الإشرافية / الصفة..." class="sm:col-span-10 text-xs sm:text-sm font-semibold">
+                  <!-- قائمة منسدلة بأسماء المرشحين ورقمهم ورمزهم (تظهر عند اختيار ممثل مرشح / وكيل) -->
+                  <select id="observerRepCandidateSelect" aria-label="اختيار المرشح الموكل" class="hidden sm:col-span-10 text-xs sm:text-sm font-semibold">
+                    <option value="">-- اختر المرشح المُوكِّل (الرقم / الاسم / الرمز) --</option>
+                  </select>
+                  <button type="submit" class="sm:col-span-2 px-3 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold">
+                    + إضافة
+                  </button>
+                </div>
+              </form>
+              <div id="observersListContainer" class="space-y-2"><p class="text-xs text-slate-400">لم يتم تسجيل حضور مراقبين أو مرشحين بعد.</p></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         المرحلة 2: شاشة الفرز المباشر (ورقة بورقة)
+         ========================================================= -->
+    <section id="stage-tally" class="hidden space-y-5">
+      <!-- شريط الإحصائيات اللحظية -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <span class="text-xs font-bold text-slate-500 block">إجمالي الأوراق المفروزة</span>
+          <span id="statTotalBallots" class="text-2xl sm:text-3xl font-black text-civic-900 mt-1 block">0</span>
+        </div>
+        <div class="bg-emerald-50 rounded-2xl border border-emerald-200 p-4 shadow-sm">
+          <span class="text-xs font-bold text-emerald-700 block">الأصوات الصحيحة</span>
+          <span id="statValidBallots" class="text-2xl sm:text-3xl font-black text-emerald-800 mt-1 block">0</span>
+        </div>
+        <div class="bg-amber-50 rounded-2xl border border-amber-200 p-4 shadow-sm">
+          <span class="text-xs font-bold text-amber-700 block">أوراق فارغة (بيضاء)</span>
+          <span id="statBlankBallots" class="text-2xl sm:text-3xl font-black text-amber-800 mt-1 block">0</span>
+        </div>
+        <div class="bg-rose-50 rounded-2xl border border-rose-200 p-4 shadow-sm">
+          <span class="text-xs font-bold text-rose-700 block">أصوات باطلة</span>
+          <span id="statInvalidBallots" class="text-2xl sm:text-3xl font-black text-rose-800 mt-1 block">0</span>
+        </div>
+      </div>
+
+      <!-- شريط الصندوق النشط (في حالة تعدد الصناديق) -->
+      <div id="activeBoxBanner" class="hidden bg-civic-900 text-white rounded-2xl p-4 shadow-sm space-y-2.5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="text-xl">🗳️</span>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-slate-300 font-bold">الصندوق النشط حالياً:</span>
+                <span id="activeBoxTitle" class="text-base font-black text-emerald-400">صندوق 1</span>
+              </div>
+              <p id="activeBoxProgressText" class="text-xs text-slate-300 mt-0.5">تم فرز 0 ورقة</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="activeBoxSelector" aria-label="اختيار الصندوق النشط" onchange="selectActiveBox(this.value)" class="bg-civic-800 text-white border-civic-600 text-xs font-bold rounded-xl py-2 px-3">
+            </select>
+            <button type="button" id="nextBoxBtn" onclick="goToNextBox()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">
+              الصندوق التالي ←
+            </button>
+          </div>
+        </div>
+        <div id="activeBoxProgressBarWrap" class="w-full bg-civic-800 rounded-full h-2.5 overflow-hidden">
+          <div id="activeBoxProgressBar" class="bg-emerald-400 h-2.5 rounded-full transition" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- منطقة الإدخال السريع للورقة الحالية -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-black text-slate-900">
+                الورقة الحالية رقم #<span id="currentBallotNumber">1</span>
+              </h2>
+              <p id="tallyRuleHint" class="text-xs text-slate-500 font-semibold mt-0.5">اختر مرشحاً أو أكثر ثم اضغط اعتماد الصوت الصحيح</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="selectedCountBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-civic-50 text-civic-900 border border-civic-200">
+                المختار: 0
+              </span>
+              <button type="button" onclick="clearCurrentSelection()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                مسح الاختيار
+              </button>
+            </div>
+          </div>
+
+          <!-- تنبيه انتهاء عملية الفرز (تصبح الصفحة غير نشطة) -->
+          <div id="tallyFinishedBanner" class="hidden p-4 rounded-xl bg-civic-50 border border-civic-200 text-civic-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-0.5">
+              <div id="tallyFinishedTitle" class="text-xs sm:text-sm font-black">🔒 تم إنهاء عملية الفرز — لوحة الفرز غير نشطة حالياً</div>
+              <p id="tallyFinishedSubtext" class="text-[11px] font-semibold text-slate-600"></p>
+            </div>
+            <button type="button" id="tallyReopenFromBannerBtn" onclick="openReopenTallyModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow-sm transition shrink-0">
+              🔓 إعادة فتح الفرز
+            </button>
+          </div>
+
+          <!-- تنبيه إيقاف عملية الفرز مؤقتاً -->
+          <div id="tallyPausedBanner" class="hidden p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-0.5">
+              <div class="text-xs sm:text-sm font-black flex items-center gap-1.5">
+                <span>⏸️ عملية الفرز متوقفة مؤقتاً — اللوحة غير نشطة حالياً</span>
+              </div>
+              <p id="tallyPausedReasonText" class="text-xs font-bold text-amber-900"></p>
+              <p id="tallyPausedTimeText" class="text-[11px] font-semibold text-amber-700"></p>
+            </div>
+            <button type="button" onclick="resumeTally()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm transition shrink-0">
+              ▶️ استئناف عملية الفرز
+            </button>
+          </div>
+
+          <!-- لوحة التصويت (تصبح غير نشطة عند إيقاف أو إنهاء عملية الفرز) -->
+          <div id="tallyBoardArea" class="space-y-4 transition">
+            <!-- تنبيه تجاوز الحد الأقصى للاختيارات -->
+            <div id="overLimitAlert" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div id="overLimitAlertText" class="text-xs sm:text-sm font-bold text-rose-800">
+                ⚠️ عدد المرشحين المختارين لا يستوفي شروط الورقة الصحيحة!
+              </div>
+              <button type="button" onclick="recordInvalidBallot()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shrink-0">
+                تسجيلها كصوت باطل فوراً
+              </button>
+            </div>
+
+            <!-- شبكة بطاقات المرشحين -->
+            <div id="tallyCandidatesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+
+            <!-- أزرار اعتماد الورقة -->
+            <div class="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <button type="button" id="submitValidBtn" onclick="recordValidBallot()" class="py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
+                <span>✅ اعتماد صوت صحيح</span>
+                <span class="text-[11px] opacity-80">(Enter)</span>
+              </button>
+
+              <button type="button" onclick="recordBlankBallot()" class="py-3.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
+                <span>⬜ ورقة فارغة (بيضاء)</span>
+                <span class="text-[11px] opacity-80">(0)</span>
+              </button>
+
+              <button type="button" onclick="recordInvalidBallot()" class="py-3.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
+                <span>❌ صوت باطل</span>
+                <span class="text-[11px] opacity-80">(X)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- تنبيه التراجع السريع بعد تسجيل الورقة -->
+          <div id="quickUndoBanner" class="hidden p-3 rounded-xl bg-civic-50 border border-civic-200 flex items-center justify-between gap-3">
+            <span id="quickUndoText" class="text-xs font-bold text-civic-900"></span>
+            <button type="button" onclick="undoLastBallot()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-civic-900 border border-civic-200 text-xs font-extrabold shrink-0">
+              ↩️ تراجع عن هذه الورقة
+            </button>
+          </div>
+
+          <!-- أزرار التراجع وإيقاف/استئناف الفرز والانتقال للنتيجة -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <button type="button" id="undoBallotBtn" onclick="undoLastBallot()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold transition">
+              ↩️ تراجع عن آخر ورقة (Ctrl+Z)
+            </button>
+
+            <button type="button" id="pauseTallyBtn" onclick="handlePauseResumeClick()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-black shadow-sm transition">
+              ⏸️ إيقاف عملية الفرز
+            </button>
+
+            <button type="button" onclick="finishTallyAndShowResults()" class="px-5 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-black shadow-sm transition">
+              🏁 الانتقال إلى صفحة النتيجة (Ctrl+Enter) ←
+            </button>
+          </div>
+        </div>
+
+        <!-- العمود الجانبي: أعلى المرشحين + سجل الأوراق المفروزة -->
+        <div class="lg:col-span-4 space-y-4">
+          <!-- أعلى المرشحين بالأصوات (يخفى تلقائياً عند تفعيل إخفاء النتائج أثناء الفرز) -->
+          <div id="tallyTopCandidatesCard" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h3 class="text-base font-black text-slate-900">🏆 أعلى المرشحين بالأصوات</h3>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200/80">أعلى 5</span>
+            </div>
+            <div id="tallyTopCandidatesList" class="space-y-2"></div>
+          </div>
+
+          <!-- سجل الأوراق المفروزة -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 class="text-base font-black text-slate-900">سجل الأوراق المفروزة</h3>
+              <span id="logCountBadge" class="text-xs font-extrabold text-slate-500">0 ورقة</span>
+            </div>
+            <div id="ballotLogContainer" style="max-height: 240px;" class="space-y-2 overflow-y-auto"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         المرحلة 3: النتيجة النهائية ومحضر الفرز
+         ========================================================= -->
+    <section id="stage-results" class="hidden space-y-6">
+      <!-- شريط الإجراءات العلوي للنتائج -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 id="resultsElectionTitle" class="text-lg sm:text-xl font-black text-slate-900">النتيجة النهائية للفرز</h2>
+          <p id="resultsMetaSubtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5"></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="switchStage('tally')" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">
+            ← العودة للفرز
+          </button>
+          <button type="button" onclick="exportCsv()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">
+            📊 تصدير إكسل (CSV)
+          </button>
+          <button type="button" id="openPrintPreviewBtn" onclick="openPrintPreviewModal()" disabled title="اضغط «اعتماد النتيجة وإنهاء عملية الفرز» أسفل الصفحة لتفعيل المعاينة والطباعة" class="px-4 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold shadow-sm opacity-50 transition">
+            🖨️ معاينة وطباعة محضر الفرز / PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- تنبيه النصاب القانوني في حال عدم اكتماله -->
+      <div id="quorumAlertBanner" class="hidden p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 space-y-1">
+        <div class="font-black text-sm sm:text-base flex items-center gap-2">
+          <span>⚠️ تنبيه عدم اكتمال النصاب القانوني للحضور</span>
+        </div>
+        <p id="quorumAlertText" class="text-xs sm:text-sm text-amber-900"></p>
+      </div>
+
+      <!-- ملخص الأرقام النهائية -->
+      <div id="resultsSummaryGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
+
+      <!-- جدول ترتيب المرشحين وحالة الفوز / الإعادة -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h3 class="text-base font-black text-slate-900">ترتيب المرشحين وإعلان النتيجة</h3>
+            <p id="resultsRuleSummary" class="text-xs text-slate-500 mt-0.5"></p>
+          </div>
+          <span class="text-[11px] text-slate-500 font-semibold">يمكن للجنة تعديل حالة أي مرشح يدوياً من العمود الأخير</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-right text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-slate-700 border-b border-slate-200">
+                <th class="p-3 font-extrabold">الترتيب</th>
+                <th class="p-3 font-extrabold">اسم المرشح</th>
+                <th class="p-3 font-extrabold">الرمز / الرقم</th>
+                <th class="p-3 font-extrabold">أصوات صحيحة</th>
+                <th class="p-3 font-extrabold">أصوات غير صحيحة</th>
+                <th class="p-3 font-extrabold">النسبة (من الصحيحة)</th>
+                <th class="p-3 font-extrabold">النتيجة / الحالة</th>
+                <th class="p-3 font-extrabold">تعديل اللجنة</th>
+              </tr>
+            </thead>
+            <tbody id="resultsTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- تفصيل الصناديق (يظهر في حالة تعدد الصناديق) -->
+      <div id="resultsBoxesSection" class="hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+        <h3 class="text-base font-black text-slate-900 border-b border-slate-100 pb-2.5">تفصيل الفرز حسب الصناديق</h3>
+        <div id="resultsBoxesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        <div id="resultsBoxesCandidatesWrap" class="hidden pt-3 border-t border-slate-100 space-y-2.5"></div>
+      </div>
+
+      <!-- قرار اللجنة + بيانات اللجنة والحضور -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+          <h3 class="text-base font-black text-slate-900 border-b border-slate-100 pb-2.5">قرار وملاحظات لجنة الفرز</h3>
+
+          <div>
+            <label for="committeeDecisionTypeSelect" class="block text-xs font-extrabold text-slate-700 mb-1">قرار اللجنة:</label>
+            <select id="committeeDecisionTypeSelect" aria-label="قرار اللجنة" onchange="updateSetting('committeeDecisionType', this.value)" class="w-full text-xs sm:text-sm font-bold">
+              <option value="اعتماد النتيجة وإعلانها">اعتماد النتيجة وإعلانها</option>
+              <option value="إعادة الانتخابات بالكامل">إعادة الانتخابات بالكامل</option>
+              <option value="إعادة الفرز">إعادة الفرز</option>
+              <option value="إعادة بين مرشحين">إعادة بين مرشحين</option>
+              <option value="تأجيل عملية الفرز">تأجيل عملية الفرز</option>
+              <option value="تأجيل الإعلان عن النتيجة">تأجيل الإعلان عن النتيجة</option>
+              <option value="إلغاء الانتخابات">إلغاء الانتخابات</option>
+            </select>
+          </div>
+
+          <textarea id="committeeDecisionInput" rows="3" oninput="updateSetting('committeeDecision', this.value)" placeholder="اكتب هنا ملاحظات اللجنة أو أي تفاصيل إضافية حول سير العملية الانتخابية أو حالات التعادل أو عدم اكتمال النصاب..." class="w-full text-xs sm:text-sm font-semibold"></textarea>
+
+          <!-- تاريخ وساعة نهاية عملية الفرز والاعتماد والإعلان -->
+          <div class="pt-3 border-t border-slate-100 space-y-3">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-black text-civic-900">⏱️ تاريخ وساعة نهاية عملية الفرز</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="setResultsTallyEndNow()" class="px-2.5 py-1 rounded-lg bg-civic-900 hover:bg-civic-800 text-white text-[11px] font-bold transition">الآن (افتراضي)</button>
+                  <button type="button" onclick="importResultsTallyEndFromSetup()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-bold transition">من الصفحة الأولى</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <input type="date" id="resultsTallyEndDate" aria-label="تاريخ نهاية الفرز في النتيجة" oninput="updateResultsTallyEndManual()" class="w-full text-xs font-semibold">
+                <input type="time" id="resultsTallyEndTime" aria-label="ساعة نهاية الفرز في النتيجة" oninput="updateResultsTallyEndManual()" class="w-full text-xs font-semibold">
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-black text-civic-900">📢 تاريخ وساعة الاعتماد والإعلان</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="setResultsApprovalNow()" class="px-2.5 py-1 rounded-lg bg-civic-900 hover:bg-civic-800 text-white text-[11px] font-bold transition">الآن (افتراضي)</button>
+                  <button type="button" onclick="importResultsApprovalFromSetup()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-bold transition">من الصفحة الأولى</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <input type="date" id="resultsApprovalDate" aria-label="تاريخ الاعتماد والإعلان" oninput="updateResultsApprovalManual()" class="w-full text-xs font-semibold">
+                <input type="time" id="resultsApprovalTime" aria-label="ساعة الاعتماد والإعلان" oninput="updateResultsApprovalManual()" class="w-full text-xs font-semibold">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+          <div>
+            <h3 class="text-sm font-black text-civic-900 mb-2">أعضاء لجنة الفرز</h3>
+            <div id="resultsCommitteeList" class="text-xs text-slate-700 space-y-1"></div>
+          </div>
+          <div class="pt-3 border-t border-slate-100">
+            <h3 class="text-sm font-black text-civic-900 mb-2">الحضور أثناء الفرز</h3>
+            <div id="resultsObserversList" class="text-xs text-slate-700 space-y-1"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- مطابقة العدد الورقي الفعلي للصناديق + مصادر الدمج -->
+      <div id="mergeSourcesCard" class="hidden bg-white rounded-2xl border border-civic-200 p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <h3 class="text-sm sm:text-base font-black text-civic-900">🔀 مصادر الدمج والتحقق التشفيري (جهاز المنسق)</h3>
+          <span id="mergeSourcesBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-civic-100 text-civic-900"></span>
+        </div>
+        <div id="mergeSourcesList" class="space-y-2 text-xs"></div>
+      </div>
+
+      <div id="reconciliationCard" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-black text-civic-900">📋 مطابقة العدد الورقي الفعلي للصناديق</h3>
+            <p class="text-xs text-slate-600 mt-0.5">أدخل عدد الأوراق الورقية الفعلي لكل صندوق. يمنع الاعتماد النهائي عند وجود فرق غير مبرر.</p>
+          </div>
+          <span id="reconciliationStatusBadge" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800">بانتظار المطابقة</span>
+        </div>
+        <div id="reconciliationBoxesList" class="space-y-2.5"></div>
+      </div>
+
+      <!-- حالة الفرز والاعتماد + أزرار إنهاء الفرز / إعادة الفتح / الاعتماد النهائي -->
+      <div class="space-y-3 pt-2">
+        <div id="resultApprovalStatusBox" class="hidden p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm font-bold flex flex-wrap items-center justify-between gap-2">
+          <span id="resultApprovalStatusText"></span>
+          <span id="resultApprovalStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-600 text-white">معتمد ✓</span>
+        </div>
+
+        <!-- 1. زر إنهاء عملية الفرز (ينتج نتيجة أولية قابلة للطباعة ويعطل صفحة الفرز) -->
+        <button type="button" id="finishTallyProcessBtn" onclick="finishTallyProcess()" class="w-full py-4 px-5 rounded-2xl bg-civic-900 hover:bg-civic-800 text-white text-sm sm:text-base font-black shadow-md transition flex items-center justify-center gap-2">
+          <span>🏁 إنهاء عملية الفرز (إصدار نتيجة أولية وتفعيل الطباعة)</span>
+        </button>
+
+        <!-- 2. أزرار ما بعد إنهاء الفرز وقبل الاعتماد النهائي: اعتماد النتيجة + إعادة فتح الفرز -->
+        <div id="postFinishActionsBox" class="hidden space-y-2.5">
+          <button type="button" id="approveResultsBtn" onclick="confirmApproveResults()" class="w-full py-4 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm sm:text-base font-black shadow-md transition flex items-center justify-center gap-2">
+            <span>✅ اعتماد النتيجة نهائياً (إغلاق نهائي للبيانات)</span>
+          </button>
+
+          <button type="button" id="reopenTallyBtn" onclick="openReopenTallyModal()" class="w-full py-3 px-5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-black shadow-sm transition flex items-center justify-center gap-2">
+            <span>🔓 إعادة فتح عملية الفرز مرة أخرى (مع ذكر السبب)</span>
+          </button>
+        </div>
+
+        <!-- زر مسح كل النتائج والبيانات المخزنة محلياً والبدء من جديد -->
+        <button type="button" onclick="confirmResetAll()" class="w-full py-3.5 px-5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-sm sm:text-base font-black shadow-sm transition flex items-center justify-center gap-2">
+          <span>🗑️ مسح كل النتائج والبيانات المخزنة محلياً والبدء من جديد</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- شريط تنبيه الزائر بإمكانية تثبيت التطبيق (PWA) -->
+    <div id="pwaPromoBanner" class="bg-civic-900 text-white rounded-2xl p-4 sm:px-5 sm:py-4 shadow-md border border-civic-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <img src="./icon-192.png" alt="شعار تطبيق فرز" onerror="this.style.display='none'" class="w-11 h-11 rounded-xl object-cover border border-slate-200 shrink-0">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-sm sm:text-base font-black text-white">يمكنك تثبيت تطبيق (فرز) على جهازك الآن!</h2>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white">تطبيق ويب تقدمي PWA</span>
+          </div>
+          <p class="text-xs text-slate-200 mt-0.5 leading-relaxed">
+            ثبّت التطبيق على الشاشة الرئيسية لهاتفك أو الكمبيوتر ليعمل كتطبيق مستقل وبسرعة فائقة وبدون الحاجة إلى إنترنت.
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0 justify-end">
+        <button type="button" onclick="handleSmartPwaInstallClick()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-black shadow-sm transition flex items-center gap-1.5">
+          <span>📲 تثبيت التطبيق</span>
+        </button>
+        <button type="button" onclick="openInstallPwaModal()" class="px-3 py-2.5 rounded-xl bg-civic-800 hover:bg-civic-700 text-white text-xs font-bold transition">
+          طريقة التثبيت
+        </button>
+        <button type="button" onclick="dismissPwaBanner()" title="إخفاء الشريط" aria-label="إخفاء شريط التثبيت" class="p-2 rounded-xl text-slate-200 hover:text-white hover:bg-civic-800 text-xs font-bold transition">
+          ✕
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- تذييل الصفحة وحقوق التطوير وأدوات البيانات -->
+  <footer class="bg-white border-t border-slate-200 mt-8 py-4 px-4 sm:px-6">
+    <div class="max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-4">
+      <!-- يمين الفوتر: حقوق التطوير -->
+      <div class="flex flex-col sm:flex-row items-center gap-3 text-center sm:text-right text-xs sm:text-sm text-slate-600 font-semibold">
+        <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="shrink-0" aria-label="موقع المطور">
+          <img src="./icon-192.png" alt="شعار تطبيق فرز" onerror="this.style.display='none'" class="w-9 h-9 rounded-full object-cover border border-slate-300 shadow-sm">
+        </a>
+        <p class="leading-relaxed">
+          تم تطوير تطبيق (<a href="https://fakhr.me/farz" target="_blank" rel="noopener noreferrer" class="text-civic-900 font-black underline">فرز</a>) بواسطة
+          <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="text-civic-900 font-black underline">محمد فؤاد فخرالدين</a>,
+          واتاحته مجانا للمؤسسات الغير هادفة للربح وذلك دون ادنى مسئولية عليه
+        </p>
+      </div>
+
+      <!-- يسار الفوتر: أزرار التصدير والاستيراد والتصفير -->
+      <div class="flex flex-wrap items-center justify-center gap-2 shrink-0">
+        <button type="button" onclick="exportBackupJson()" title="تصدير كافة البيانات إلى ملف JSON" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-extrabold transition">
+          📤 تصدير
+        </button>
+
+        <label title="دمج ملفات الصناديق من عدة أجهزة (جهاز المنسق)" class="px-3 py-2 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 border border-civic-200 text-xs font-extrabold transition cursor-pointer">
+          🔀 دمج ملفات الأجهزة
+          <input type="file" id="mergeDevicesInput" accept=".json,application/json" multiple onchange="handleCoordinatorMergeFiles(event)" class="hidden">
+        </label>
+
+        <label title="استعادة نسخة احتياطية كاملة (تستبدل البيانات الحالية بعد التأكيد)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-extrabold transition cursor-pointer">
+          📥 استعادة نسخة
+          <input type="file" id="importJsonInput" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden">
+        </label>
+
+        <button type="button" onclick="confirmResetAll()" title="تصفير البيانات وبدء انتخابات جديدة" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold transition">
+          🗑️ تصفير
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =========================================================
+       النوافذ المنبثقة (Modals)
+       ========================================================= -->
+
+  <!-- 1. نافذة إضافة مرشحين دفعة واحدة -->
+  <div id="bulkModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeBulkModal()">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-black text-slate-900">إضافة قائمة مرشحين دفعة واحدة</h3>
+        <button type="button" onclick="closeBulkModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
+      </div>
+      <p class="text-xs text-slate-600">اكتب اسم كل مرشح في سطر مستقل (يمكنك إضافة الرمز بعد شرطة `-` مثل: أحمد محمود - 1):</p>
+      <textarea id="bulkCandidatesTextarea" rows="7" placeholder="أحمد محمد علي - 1
+سارة محمود حسن - 2
+خالد إبراهيم سعيد - 3" class="w-full text-sm font-semibold"></textarea>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closeBulkModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
+        <button type="button" onclick="saveBulkCandidates()" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">إضافة القائمة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. نافذة تعديل بيانات مرشح -->
+  <div id="editModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeEditModal()">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-black text-slate-900">تعديل بيانات المرشح</h3>
+        <button type="button" onclick="closeEditModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
+      </div>
+      <input type="hidden" id="editCandidateIdInput">
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">اسم المرشح</label>
+          <input type="text" id="editCandidateNameInput" aria-label="تعديل اسم المرشح" class="w-full text-sm font-semibold">
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">الرمز أو الرقم الانتخابي</label>
+          <input type="text" id="editCandidateSymbolInput" aria-label="تعديل رمز أو رقم المرشح" class="w-full text-sm font-semibold">
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
+        <button type="button" onclick="saveEditCandidate()" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">حفظ التعديلات</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. نافذة معاينة وطباعة محضر الفرز / PDF -->
+  <div id="printPreviewModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4" onclick="if(event.target===this) closePrintPreviewModal()">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-5xl w-full p-3 sm:p-5 space-y-3 h-[90vh] flex flex-col">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">📄</span>
+          <div>
+            <h3 class="text-base sm:text-lg font-black text-slate-900">معاينة محضر الفرز الرسمي (A4)</h3>
+            <p class="text-[11px] text-slate-500 font-semibold">جاهز للطباعة المباشرة أو الحفظ بصيغة PDF شاملاً التوقيعات والاعتماد والأختام</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="printOfficialReportNow()" class="px-4 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold shadow-sm">
+            🖨️ طباعة / حفظ PDF
+          </button>
+          <button type="button" onclick="downloadPrintHtml()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">
+            ⬇️ تحميل ملف المحضر
+          </button>
+          <button type="button" onclick="copyReportText()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">
+            📋 نسخ النص
+          </button>
+          <button type="button" onclick="closePrintPreviewModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="إغلاق">✕</button>
+        </div>
+      </div>
+      <div id="printPreviewBody" class="flex-1 overflow-hidden border border-slate-300 rounded-xl bg-slate-200">
+        <iframe id="printPreviewFrame" class="w-full h-full border-0" title="معاينة محضر الفرز الرسمي"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. نافذة تأكيد الإجراءات -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeConfirmModal()">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="confirmModalTitle" class="text-lg font-black text-slate-900">تأكيد الإجراء</h3>
+        <button type="button" onclick="closeConfirmModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
+      </div>
+      <p id="confirmModalMessage" class="text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
+        <button type="button" id="confirmModalActionBtn" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4b. نافذة إيقاف عملية الفرز وذكر السبب -->
+  <div id="pauseTallyModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closePauseTallyModal()">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-black text-slate-900">⏸️ إيقاف عملية الفرز مؤقتاً</h3>
+        <button type="button" onclick="closePauseTallyModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="space-y-2">
+        <label for="pauseReasonInput" class="block text-xs sm:text-sm font-extrabold text-slate-700">سبب إيقاف عملية الفرز:</label>
+        <textarea id="pauseReasonInput" rows="3" placeholder="مثال: استراحة اللجنة، مراجعة صندوق، ظرف طارئ..." class="w-full text-xs sm:text-sm font-semibold"></textarea>
+        <p class="text-[11px] text-slate-500">سيتم تسجيل سبب ووقت الإيقاف والاستئناف في السجل وملفات التصدير، وتعطيل لوحة التصويت حتى الاستئناف.</p>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closePauseTallyModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
+        <button type="button" onclick="confirmPauseTally()" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold">تأكيد الإيقاف</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4c. نافذة إعادة فتح عملية الفرز وذكر السبب -->
+  <div id="reopenTallyModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeReopenTallyModal()">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-black text-slate-900">🔓 إعادة فتح عملية الفرز</h3>
+        <button type="button" onclick="closeReopenTallyModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="space-y-2">
+        <label for="reopenReasonInput" class="block text-xs sm:text-sm font-extrabold text-slate-700">سبب إعادة فتح عملية الفرز:</label>
+        <textarea id="reopenReasonInput" rows="3" placeholder="مثال: مراجعة أوراق إضافية، تصحيح خطأ في إدخال ورقة، إعادة فرز صندوق..." class="w-full text-xs sm:text-sm font-semibold"></textarea>
+        <p class="text-[11px] text-slate-500">سيتم تسجيل سبب ووقت إعادة الفتح في السجل وملفات JSON و CSV، وإعادة تفعيل لوحة الفرز المباشر.</p>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closeReopenTallyModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
+        <button type="button" onclick="confirmReopenTally()" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold">تأكيد إعادة الفتح</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4d. نافذة التأكيد الثاني لتصفير ومسح كافة البيانات (بكتابة كلمة تأكيد) -->
+  <div id="resetWordConfirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeResetWordConfirmModal()">
+    <div class="bg-white rounded-2xl shadow-xl border border-rose-200 max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-black text-rose-700">⚠️ التأكيد النهائي للمسح</h3>
+        <button type="button" onclick="closeResetWordConfirmModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-800 font-bold leading-relaxed">
+        هذا الإجراء نهائي ولا يمكن التراجع عنه؛ سيتم مسح جميع المرشحين والأصوات والنتائج والبيانات المخزنة محلياً.
+      </div>
+      <div class="space-y-2">
+        <label for="resetConfirmWordInput" class="block text-xs sm:text-sm font-extrabold text-slate-800">
+          للمتابعة، اكتب كلمة <span class="text-rose-700 font-black">(تأكيد)</span> في الخانة التالية:
+        </label>
+        <input type="text" id="resetConfirmWordInput" oninput="validateResetConfirmWord()" onkeydown="if(event.key==='Enter'){ event.preventDefault(); executeResetAll(); }" placeholder="اكتب: تأكيد" autocomplete="off" class="w-full text-sm font-extrabold">
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closeResetWordConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
+        <button type="button" id="resetConfirmWordBtn" onclick="executeResetAll()" disabled class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition" style="opacity:0.45;cursor:not-allowed;">مسح نهائي والبدء من جديد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4e. نافذة المساعدة ودليل الاستخدام الشامل -->
+  <div id="helpGuideModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeHelpModal()">
+    <div style="max-width: 48rem;" class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">❓</span>
+          <div>
+            <h3 class="text-base sm:text-lg font-black text-civic-900">دليل استخدام تطبيق (فرز) — كافة الإمكانيات والمميزات</h3>
+            <p class="text-xs text-slate-500 font-semibold">مرجع شامل خطوة بخطوة لإدارة اللجان، الفرز الإلكتروني، الحوكمة، وإصدار المحاضر الرسمية</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeHelpModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="إغلاق">✕</button>
+      </div>
+
+      <!-- مميزات سريعة -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-[11px]">
+        <div class="p-2.5 rounded-xl bg-civic-50 border border-civic-200">
+          <span class="block font-black text-civic-900">🔒 خصوصية 100%</span>
+          <span class="text-slate-600">حفظ محلي على جهازك فقط</span>
+        </div>
+        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+          <span class="block font-black text-emerald-800">📡 يعمل بدون إنترنت</span>
+          <span class="text-slate-600">تطبيق ويب تقدمي PWA</span>
+        </div>
+        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+          <span class="block font-black text-amber-800">🔐 بصمة SHA-256</span>
+          <span class="text-slate-600">توثيق بيانات المحضر عند الاعتماد</span>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+          <span class="block font-black text-slate-800">✨ بيانات تجريبية</span>
+          <span class="text-slate-600">نموذج جاهز للتجربة الفورية</span>
+        </div>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <!-- 1. فتح اللجنة والإعداد -->
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <h4 class="font-black text-civic-900 text-sm">1️⃣ فتح اللجنة وإعداد البيانات وضوابط التصويت (المرحلة الأولى)</h4>
+          <ul class="space-y-1 pr-4" style="list-style: disc;">
+            <li><strong>البيانات الأساسية:</strong> أدخل اسم الانتخابات/اللجنة، عدد الناجحين/المقاعد المطلوبة، وإجمالي من لهم حق التصويت (اختياري؛ وعند تركه فارغاً تُخفى بطاقة نسبة الحضور تلقائياً).</li>
+            <li><strong>ضابط عدد الاختيارات بالورقة لاعتبار الصوت صحيحاً:</strong> اختر بين <strong>حد أدنى وحد أقصى</strong> (مثل: من 2 إلى 3) أو <strong>رقم ثابت بالضبط</strong>. أي ورقة لا تستوفي الشرط تُحتسب كـ <strong>ورقة صوت باطل</strong>، مع تسجيل اختياراتها كـ <strong>أصوات غير صحيحة</strong> للمرشحين وإعلانها مستقلة في التقارير دون إضافتها لأصواتهم الصحيحة أو التأثير على الفائز.</li>
+            <li><strong>النصاب القانوني وشروط الفوز:</strong> فعّل شرط الحد الأدنى للنصاب القانوني (يُنبّه تلقائياً ويُعلّق إعلان الفائزين عند عدم اكتماله)، وحدّد الحد الأدنى للفوز (أغلبية نسبية، رقم ثابت، أو نسبة مئوية من الصحيحة أو الحضور أو من لهم حق التصويت).</li>
+            <li><strong>إخفاء النتائج أثناء الفرز:</strong> يُخفي أرقام الأصوات وقائمة «أعلى 5 مرشحين» أثناء الفرز للحفاظ على سرية الفرز حتى نهايته.</li>
+            <li><strong>التواريخ ونظام الصناديق:</strong> حدّد تاريخ الانتخابات (يوم واحد أو عدة أيام) وموعد بدء/نهاية الفرز، واختر صندوقاً واحداً أو <strong>صناديق متعددة</strong> مع إمكانية تحديد سعة كل صندوق والتنبيه عند اكتماله.</li>
+            <li><strong>المرشحون واللجنة والحضور:</strong> أضف المرشحين فردياً أو <strong>دفعة واحدة</strong> مع إمكانية التعديل والحذف، وسجّل أعضاء لجنة الفرز والحضور (مراقب / جهة إشرافية، مرشح حاضر بنفسه، أو <strong>ممثل مرشح / وكيل</strong> باختيار المرشح المُوكِّل مباشرةً من القائمة برقم وترتيب ورمز المرشح).</li>
+            <li><strong>زر «✨ بيانات تجريبية»:</strong> يملأ نموذجاً متكاملاً (مقعدان، فائز واحد، وإعادة بين مرشحين، صندوقان، لجنة ومراقبون) ويفتح صفحة النتيجة لتجربة خطوات الإنهاء والاعتماد والطباعة فوراً.</li>
+          </ul>
+        </div>
+
+        <!-- 2. الفرز المباشر -->
+        <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
+          <h4 class="font-black text-emerald-900 text-sm">2️⃣ الفرز المباشر وحساب الأصوات (المرحلة الثانية)</h4>
+          <ul class="space-y-1 pr-4" style="list-style: disc;">
+            <li><strong>تسجيل الأوراق:</strong> اختر المرشحين بالضغط على بطاقاتهم ثم اعتمد الورقة كـ <strong>صوت صحيح</strong>، أو سجّلها كـ <strong>ورقة فارغة</strong> أو <strong>صوت باطل</strong>، مع مؤثرات صوتية قابلة للكتم من الشريط العلوي (🔊).</li>
+            <li><strong>إيقاف واستئناف الفرز مؤقتاً (⏸️ / ▶️):</strong> يمكنك إيقاف الفرز مؤقتاً بذكر السبب، فتتحول لوحة التصويت إلى وضع <strong>غير نشط (Inactive)</strong> ويُوثّق وقت الإيقاف والاستئناف والسبب في السجل وملفات التصدير.</li>
+            <li><strong>المتابعة الحية والسجل:</strong> يعرض العمود الجانبي <strong>قائمة أعلى 5 مرشحين</strong> (عند عدم تفعيل إخفاء النتائج) وفوقها/أسفلها <strong>سجل الأوراق المفروزة</strong> القابل للتمرير الداخلي مع توثيق أحداث الإيقاف والإنهاء وإعادة الفتح، وإمكانية التراجع أو حذف أي ورقة.</li>
+          </ul>
+          <div class="p-2.5 rounded-lg bg-white/80 border border-emerald-200 text-[11px] sm:text-xs">
+            <strong class="block text-emerald-900 mb-1">⌨️ اختصارات لوحة المفاتيح السريعة أثناء الفرز:</strong>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-slate-700">
+              <div>• <code>1</code>–<code>9</code>: اختيار المرشحين <em>(تُعطّل تلقائياً إذا زاد العدد عن 9 ليكون الاختيار يدوياً)</em></div>
+              <div>• <code>Enter</code>: اعتماد الورقة (صحيح أو غير صحيح حسب الضابط)</div>
+              <div>• <code>0</code>: تسجيل <strong>ورقة فارغة</strong></div>
+              <div>• <code>X</code> (أو <code>ء</code>): تسجيل <strong>صوت باطل</strong></div>
+              <div>• <code>Ctrl+Z</code>: التراجع عن آخر ورقة</div>
+              <div>• <code>Ctrl+Enter</code>: الانتقال مباشرةً إلى صفحة النتيجة</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. إنهاء الفرز واعتماد النتيجة -->
+        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
+          <h4 class="font-black text-amber-900 text-sm">3️⃣ إنهاء الفرز، إعادة الفتح، والاعتماد النهائي (المرحلة الثالثة)</h4>
+          <ul class="space-y-1 pr-4" style="list-style: disc;">
+            <li><strong>جدول النتائج والتعديل اليدوي:</strong> يعرض الترتيب، <strong>الأصوات الصحيحة</strong>، <strong>الأصوات غير الصحيحة</strong> (بشكل منفصل)، النسبة من الصحيحة، الحالة التلقائية (فائز / جولة إعادة / لم يوفق / معلق)، مع إمكانية تعديل اللجنة لحالة أي مرشح قبل الاعتماد.</li>
+            <li><strong>1) إنهاء عملية الفرز (🏁):</strong> يحوّل صفحة الفرز إلى وضع <strong>غير نشط</strong>، ويفعّل زر معاينة وطباعة المحضر بصفة <strong>«نتيجة أولية — غير معتمدة نهائياً»</strong>، ويسجّل وقت وتاريخ الإنهاء.</li>
+            <li><strong>2) إعادة فتح الفرز قبل الاعتماد (🔓):</strong> يمكنك إعادة فتح الفرز مرة أخرى قبل الاعتماد النهائي عبر نافذة لكتابة السبب، ويُسجّل السبب والوقت في السجل وملفات JSON وCSV.</li>
+            <li><strong>قرار اللجنة والملاحظات والتوقيتات:</strong> اختر قرار اللجنة من القائمة المنسدلة (<em>اعتماد النتيجة وإعلانها، إعادة الانتخابات بالكامل، إعادة الفرز، إعادة بين مرشحين، تأجيل عملية الفرز، تأجيل الإعلان عن النتيجة، إلغاء الانتخابات</em>)، واكتب الملاحظات (أو يُكتب تلقائياً «لا توجد ملاحظات او قرارات اضافية» عند خلوها)، واضبط <strong>تاريخ وساعة نهاية الفرز</strong> و<strong>تاريخ وساعة الاعتماد والإعلان</strong> (الوقت الحالي <em>الآن</em> أو استيرادهما من الصفحة الأولى أو يدوياً).</li>
+            <li><strong>3) اعتماد النتيجة نهائياً (✅):</strong> يظهر تنبيه تأكيد بأن بعد الاعتماد لا يمكن إعادة فتح الفرز أو تعديل أي قرارات أو ملاحظات، وتتحول <strong>كافة خانات الإدخال</strong> في التطبيق إلى وضع <strong>غير نشط (للقراءة فقط)</strong> ويصدر المحضر كـ <strong>«وثيقة رسمية معتمدة»</strong>.</li>
+          </ul>
+        </div>
+
+        <!-- 4. التقارير والتصدير والاستيراد -->
+        <div class="p-3.5 rounded-xl bg-civic-50 border border-civic-200 space-y-1.5">
+          <h4 class="font-black text-civic-900 text-sm">4️⃣ التقارير الرسمية، التصدير، الاستيراد، والأمان</h4>
+          <ul class="space-y-1 pr-4" style="list-style: disc;">
+            <li><strong>محضر الفرز (PDF / طباعة A4):</strong> مُنسّق لصفحات A4 بهيدر متكرر في كل صفحة يحمل <strong>اسم الانتخابات/اللجنة</strong> و<strong>بصمة SHA-256 لبيانات المحضر</strong> (التي تُحسب وتُحفظ في سجل الأحداث عند الاعتماد النهائي لإثبات عدم تغيّر بيانات المحضر بعد اعتماده)، ويُخفي تلقائياً أي خانة غير محددة، ويتضمن توقيعات اللجنة والحضور، بطاقتَي الاعتماد والختم الرسمي، سطر <strong>«نهاية محضر الفرز»</strong> بين خطّين، وفوتر ثابت أسفل كل ورقة A4 على اليمين مع ترقيم الصفحات (<strong>صفحة X من Y</strong>) على اليسار.</li>
+            <li><strong>ملف الإكسل (CSV):</strong> يصدّر كافة بيانات وضوابط الفرز، ملخص الأصوات والنسب، نتائج المرشحين (الصحيحة وغير الصحيحة)، تفصيل الصناديق، أعضاء اللجنة، المراقبين والحضور، قرار وملاحظات اللجنة، سجل الإيقاف والاستئناف، سجل مراحل الإنهاء وإعادة الفتح والاعتماد، وسجل الأوراق المفروزة التفصيلي.</li>
+            <li><strong>تصدير واستيراد (JSON) من الفوتر (أسفل الصفحة):</strong> أزرار <strong>📤 تصدير</strong> و<strong>📥 استيراد</strong> متاحة دائماً في أسفل الصفحة لحفظ نسخة كاملة من كافة بيانات وسجلات التطبيق واستعادتها في أي وقت أو نقلها لجهاز آخر.</li>
+            <li><strong>التصفير المحمي بتأكيدين (🗑️):</strong> لحماية بياناتك من المسح غير المقصود، يتطلب التصفير تأكيدين متتاليين: أولاً تأكيد بالزر، ثم كتابة كلمة <strong>«تأكيد»</strong> لمسح البيانات المخزنة محلياً والبدء من جديد.</li>
+            <li><strong>التثبيت كتطبيق مستقل (PWA):</strong> اضغط «تثبيت التطبيق» في الشريط العلوي لتثبيت (فرز) على الهاتف أو الكمبيوتر والعمل بسرعة فائقة وبدون اتصال بالإنترنت.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-slate-100 flex justify-end">
+        <button type="button" onclick="closeHelpModal()" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold transition">
+          فهمت، إغلاق
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. نافذة تثبيت التطبيق التقدمي (PWA Install Modal) -->
+  <div id="installPwaModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden" onclick="if(event.target===this) closeInstallPwaModal()">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-3">
+          <img src="./icon-192.png" alt="أيقونة تطبيق فرز" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" class="w-11 h-11 rounded-2xl object-cover shadow-sm border border-slate-200 shrink-0">
+          <div class="hidden w-11 h-11 rounded-2xl bg-civic-900 text-white flex items-center justify-center shadow-sm shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <h3 class="text-base sm:text-lg font-black text-slate-900">تثبيت تطبيق (فرز) على جهازك</h3>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-civic-100 text-civic-900">PWA</span>
+            </div>
+            <p class="text-xs text-slate-500 font-semibold">تطبيق ويب تقدمي يعمل كتطبيق مستقل وبدون إنترنت</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeInstallPwaModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="إغلاق">✕</button>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-civic-50 border border-civic-200 text-xs sm:text-sm text-civic-900 leading-relaxed font-semibold">
+        💡 <strong>مرحباً بك في تطبيق (فرز)!</strong> لأن هذا البرنامج مبني بتقنية <strong>PWA</strong>، يمكنك تثبيته مباشرة على شاشة هاتفك أو جهاز الكمبيوتر كأي تطبيق عادي واستخدامه في لجان الفرز <strong>بدون الحاجة للاتصال بالإنترنت</strong>.
+      </div>
+
+      <div id="nativeInstallPromptBox" class="hidden p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2.5">
+        <p class="text-xs sm:text-sm font-bold text-emerald-950">متصفحك يدعم التثبيت الفوري للتطبيق بضغطة واحدة:</p>
+        <button type="button" onclick="triggerNativePwaInstall()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-sm transition">
+          📲 تثبيت التطبيق الآن على الجهاز
+        </button>
+      </div>
+
+      <div id="alreadyInstalledBox" class="hidden p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm font-bold text-emerald-900 flex items-center gap-2.5">
+        <span class="text-lg">✅</span>
+        <span>التطبيق مثبّت بالفعل ويعمل حالياً كتطبيق مستقل (Standalone) على جهازك.</span>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 text-center text-xs">
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+          <span class="block font-extrabold text-emerald-700">✓ Manifest</span>
+          <span class="text-[11px] text-slate-500">مُفعّل تلقائياً</span>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+          <span class="block font-extrabold text-emerald-700">✓ التخزين المحلي</span>
+          <span class="text-[11px] text-slate-500">حفظ آمن أوفلاين</span>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+          <span id="pwaSwStatusTitle" class="block font-extrabold text-civic-900">جاهز للتثبيت</span>
+          <span id="pwaSwStatusSub" class="text-[11px] text-slate-500">Standalone PWA</span>
+        </div>
+      </div>
+
+      <div class="space-y-2.5 text-xs sm:text-sm text-slate-700">
+        <div id="pwaGuideAndroid" class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 transition">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <p class="font-extrabold text-slate-900">📱 هواتف أندرويد (Google Chrome):</p>
+            <span class="device-current-badge hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">جهازك الحالي</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">اضغط على قائمة المتصفح (<strong>⋮</strong>) بالأعلى ثم اختر <strong>"تثبيت التطبيق" (Install app)</strong> أو <strong>"الإضافة إلى الشاشة الرئيسية"</strong>.</p>
+        </div>
+        <div id="pwaGuideIos" class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 transition">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <p class="font-extrabold text-slate-900">🍎 هواتف آيفون وآيباد (Safari):</p>
+            <span class="device-current-badge hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">جهازك الحالي</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">اضغط على زر المشاركة <strong>(Share)</strong> أسفل الشاشة ثم اختر <strong>"إضافة إلى الصفحة الرئيسية" (Add to Home Screen)</strong>.</p>
+        </div>
+        <div id="pwaGuideDesktop" class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 transition border-emerald-500 bg-emerald-50">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <p class="font-extrabold text-slate-900">💻 الكمبيوتر (Chrome / Edge):</p>
+            <span class="device-current-badge px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">جهازك الحالي</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">اضغط على أيقونة التثبيت في شريط العنوان بالأعلى، أو من القائمة اختر <strong>"تثبيت فرز"</strong>.</p>
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2.5">
+        <button type="button" onclick="closeInstallPwaModal()" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition">
+          متابعة في المتصفح (لاحقاً)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. نافذة تحميل الحزمة المضغوطة (ZIP) وملفات المشروع -->
+  <div id="zipPackageModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeZipPackageModal()">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">📦</span>
+          <div>
+            <h3 class="text-base sm:text-lg font-black text-slate-900">حزمة ملفات تطبيق (فرز) المضغوطة</h3>
+            <p class="text-xs text-slate-500 font-semibold">تحتوي على جميع ملفات التطبيق جاهزة للرفع على الاستضافة كـ PWA</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeZipPackageModal()" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="إغلاق">✕</button>
+      </div>
+
+      <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-3">
+        <p class="text-xs sm:text-sm font-bold text-emerald-950">
+          تم تجهيز الملف المضغوط <code class="px-1.5 py-0.5 rounded bg-white border border-emerald-200">farz-pwa-app.zip</code> وبداخله مجلد <code class="px-1.5 py-0.5 rounded bg-white border border-emerald-200">farz-app/</code>:
+        </p>
+        <div class="flex flex-wrap items-center gap-2">
+          <a id="directZipBlobLink" href="#" download="farz-pwa-app.zip" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-black shadow-sm transition inline-flex items-center gap-1.5">
+            <span>⬇️ تنزيل الملف المضغوط (farz-pwa-app.zip)</span>
+          </a>
+          <a id="directZipDataLink" href="#" download="farz-pwa-app.zip" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-civic-900 border border-slate-300 text-xs font-extrabold transition inline-flex items-center gap-1.5">
+            <span>🔗 رابط تنزيل بديل</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <p class="text-xs font-extrabold text-slate-700">محتويات الحزمة (يمكنك أيضاً تنزيل أو نسخ أي ملف منفرداً):</p>
+        <div id="zipFilesListContainer" class="space-y-2"></div>
+      </div>
+
+      <div class="pt-2 border-t border-slate-100 flex justify-end">
+        <button type="button" onclick="closeZipPackageModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">
+          إغلاق
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- حاوية الإشعارات السريعة (Toasts) -->
+  <div id="toastContainer" class="fixed bottom-4 left-4 z-50 space-y-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- إطار طباعة مخفي لضمان عمل الطباعة داخل جميع المتصفحات -->
+  <iframe id="hiddenPrintFrame" class="hidden" title="إطار الطباعة"></iframe>
+
+  <!-- =========================================================
+       المنطق البرمجي للتطبيق
+       ========================================================= -->
+</body>
+</html>
