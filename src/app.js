@@ -198,9 +198,13 @@
     // =========================================================
     // الإشعارات السريعة والمؤثرات الصوتية
     // =========================================================
+    let tallyLockToastShown = false;
+
     function showToast(message, type = 'info') {
       const container = document.getElementById('toastContainer');
       if (!container) return;
+      const alreadyVisible = Array.from(container.children).some((el) => el.textContent === message);
+      if (alreadyVisible) return;
       const colors = {
         success: 'bg-emerald-700 text-white border-emerald-700',
         error: 'bg-rose-600 text-white border-rose-700',
@@ -317,9 +321,13 @@
 
     function guardBeforeTallyLock() {
       if (isTallyInProgressOrDone()) {
-        showToast('لا يمكن تعديل ضوابط التصويت والفوز أو قائمة المرشحين بعد بدء عملية الفرز.', 'warning');
+        if (!tallyLockToastShown) {
+          tallyLockToastShown = true;
+          showToast('لا يمكن تعديل ضوابط التصويت والفوز أو قائمة المرشحين بعد بدء عملية الفرز.', 'warning');
+        }
         return false;
       }
+      tallyLockToastShown = false;
       return true;
     }
 
