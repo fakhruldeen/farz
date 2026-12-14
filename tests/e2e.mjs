@@ -98,6 +98,16 @@ async function main() {
     assert.equal(visibleHashLinks, 0, 'No visible control should link to "#"');
 
     // Navigate Setup sub-pages smoothly via left-column navigation & next button
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const setupLayout = await page.evaluate(() => {
+      const grid = document.querySelector('#stage-setup > div:nth-child(2)');
+      const mainCol = grid.children[0].getBoundingClientRect();
+      const sideCol = grid.children[1].getBoundingClientRect();
+      return { mainCol, sideCol };
+    });
+    assert.ok(setupLayout.sideCol.right <= setupLayout.mainCol.left, `Setup sidebar should be on the left of main column (side.right=${setupLayout.sideCol.right}, main.left=${setupLayout.mainCol.left})`);
+    assert.ok(Math.abs(setupLayout.sideCol.top - setupLayout.mainCol.top) < 10, `Setup sidebar should align at top with main column (side.top=${setupLayout.sideCol.top}, main.top=${setupLayout.mainCol.top})`);
+
     assert.equal(await page.isVisible('#votingRulesCard'), true, 'Setup should start on Voting Rules page');
     assert.equal(await page.isVisible('#candidatesCard'), false, 'Candidates card should be hidden on page 1');
     await page.click('#setupNextBtn');
