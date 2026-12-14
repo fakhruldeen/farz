@@ -54,10 +54,10 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="./icon-192.png">
   <link id="faviconLink" rel="icon" type="image/png" href="./icon-192.png">
 
-  <meta name="farz-app-version" content="bfebe231371c">
+  <meta name="farz-app-version" content="59a830fb12fa">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
-  <script type="module" crossorigin src="./assets/index-DBK6dlHn.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-Dyi7_Fn3.css">
+  <script type="module" crossorigin src="./assets/index-B8PjFX_X.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-UJde-Zce.css">
 </head>
 <body class="bg-slate-50 text-slate-900">
 
@@ -1359,30 +1359,30 @@
 
       <div class="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
         <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-          <h4 class="font-black text-civic-900 text-sm">⚙️ البنية التحتية والعمل دون إنترنت (Offline-First PWA)</h4>
+          <h4 class="font-black text-civic-900 text-sm">⚙️ البنية التحتية والعمل دون إنترنت (Offline-First PWA &amp; IndexedDB)</h4>
           <ul class="space-y-1 pr-4" style="list-style: disc;">
-            <li><strong>حزمة مجمّعة محلياً بالكامل:</strong> جميع الأنماط (`Tailwind CSS`) والخطوط (`Cairo woff2/woff`) والأيقونات والمنطق البرمجي مضمّنة محلياً ومخزّنة مسبقاً عبر <code>Service Worker</code>.</li>
-            <li><strong>سياسة أمان المحتوى (CSP):</strong> تمنع أي اتصال شبكي خارجي وقت التشغيل، مع حفظ البيانات محلياً وطلب ديمومة التخزين (<code>navigator.storage.persist()</code>).</li>
-            <li><strong>معرّف بناء موثّق:</strong> يحتوي كل إصدار على بصمة بناء (<code>farz-app-version</code>) متطابقة مع ذاكرة التخزين المسبق.</li>
+            <li><strong>حزمة مجمّعة محلياً بالكامل:</strong> جميع الأنماط (<code>Tailwind CSS</code> المجمّع) وخطوط <code>Cairo</code> (<code>woff2</code>/<code>woff</code>) والأيقونات والمنطق البرمجي مضمّنة محلياً ومخزّنة مسبقاً عبر <code>Service Worker</code> (<code>sw.js</code>) مع حذف الكاش القديم تلقائياً.</li>
+            <li><strong>سياسة أمان المحتوى الصارمة (CSP):</strong> تمنع أي اتصال شبكي خارجي وقت التشغيل وتعتمد <code>script-src 'self'</code> بدون سكربتات مضمّنة، مع معرّف بناء موثّق (<code>farz-app-version</code>).</li>
+            <li><strong>محرك التخزين الدائم (<code>IndexedDB</code>):</strong> مخزن <code>farz_app_db_v1</code> (مخازن <code>events</code> و<code>snapshots</code> و<code>settings</code>) يكتب كل حدث في معاملة مستقلة، ويدعم 50,000 إلى 100,000+ صوت، مع ترحيل تلقائي لبيانات <code>v3</code> وحظر الإدخال عند فشل الكتابة، وطلب ديمومة التخزين (<code>navigator.storage.persist()</code>).</li>
           </ul>
         </div>
 
         <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5">
-          <h4 class="font-black text-emerald-900 text-sm">🛡️ التدقيق التشفيري وسلامة البيانات</h4>
+          <h4 class="font-black text-emerald-950 text-sm">🛡️ التدقيق التشفيري ومرساة الثقة (Trust Anchor &amp; Crypto)</h4>
           <ul class="space-y-1 pr-4" style="list-style: disc;">
-            <li><strong>سجل أحداث ملحق فقط (Append-Only Event Log):</strong> كل إجراء يُسجّل برقم تسلسلي وبصمة <code>SHA-256</code> مرتبطة بالحدث السابق (<code>prevHash</code>). التراجع والحذف يُسجّلان كأحداث إبطال (<code>BALLOT_VOID</code>) دون حذف من السجل.</li>
-            <li><strong>التوقيع الرقمي للأجهزة:</strong> يولّد كل جهاز معرّفاً فريداً (<code>crypto.randomUUID()</code>) وزوج مفاتيح <code>ECDSA P-256</code> غير قابل للاستخراج في <code>IndexedDB</code>، مع رصد إعادة توليد المفتاح (<code>KEY_ROTATED</code>) إذا مُسحت بيانات المتصفح.</li>
-            <li><strong>بصمة المحضر الرسمي (SHA-256):</strong> تُحسب لحمولة المحضر القانونية عند الاعتماد النهائي وتُحفظ في حدث الاعتماد وتُطبع في رأس كل صفحة A4.</li>
+            <li><strong>سجل أحداث ملحق فقط (Append-Only Event Log):</strong> كل إجراء (<code>BALLOT_ADD</code>، <code>BALLOT_VOID</code>، <code>TALLY_PAUSE</code>، <code>TALLY_FINISH</code>، <code>STATUS_OVERRIDE</code>، <code>RECONCILIATION_OVERRIDE</code>، <code>RESULT_APPROVE</code>، <code>KEY_ROTATED</code>) يُسجّل برقم تسلسلي وبصمة <code>SHA-256</code> مرتبطة بالحدث السابق (<code>prevHash</code>).</li>
+            <li><strong>التوقيع الرقمي الشامل (<code>ECDSA P-256</code>):</strong> يولّد كل جهاز معرّفاً فريداً (<code>crypto.randomUUID()</code>) ومفتاحاً غير قابل للاستخراج (<code>extractable: false</code>) في <code>farz_crypto_v1</code>، ويوقّع كامل الحزمة القانونية (بما فيها الصناديق والمطابقة واللجنة والتعديلات) مع سجل اعتماد الأجهزة (Trust Anchor) وبصمات JWK.</li>
+            <li><strong>حماية فقدان المفتاح وتدويره:</strong> رصد إعادة توليد المفتاح (<code>KEY_ROTATED</code>) وإيقاف التصدير حتى إعادة اعتماد الجهاز، مع دعم نسخة احتياطية مشفّرة للمفتاح بكلمة مرور (<code>PBKDF2</code> + <code>AES-GCM 256</code>).</li>
+            <li><strong>بصمة المحضر الرسمي (<code>SHA-256</code>):</strong> تُحسب لحمولة المحضر القانونية عند الاعتماد النهائي وتُحفظ في حدث الاعتماد وتُطبع في رأس كل صفحة A4.</li>
           </ul>
         </div>
 
         <div class="p-3.5 rounded-xl bg-civic-50 border border-civic-200 space-y-1.5">
-          <h4 class="font-black text-civic-900 text-sm">🔀 الدمج متعدد الأجهزة والمطابقة الورقية</h4>
+          <h4 class="font-black text-civic-900 text-sm">🔀 الدمج متعدد الأجهزة، المطابقة الورقية، والامتثال</h4>
           <ul class="space-y-1 pr-4" style="list-style: disc;">
-            <li><strong>دمج المنسق الصارم:</strong> يتحقق من <code>schemaVersion</code>، تطابق <code>settingsFingerprint</code> بين الأجهزة، سلامة سلسلة الأحداث، وصحة توقيعات <code>ECDSA</code>، ويرفض تكرار الصناديق بين جهازين مختلفين.</li>
-            <li><strong>الورق هو المرجع الأعلى:</strong> تُحظر الموافقة النهائية على النتيجة حتى تُستكمل مطابقة العدد الورقي الفعلي لكل صندوق أو يُوثّق مبرر التجاوز في السجل.</li>
-            <li><strong>دعم الترحيل والوصول:</strong> يرحّل بيانات الإصدار السابق (<code>v3</code>) تلقائياً مع حفظ نسخة احتياطية، ومطابق لمعايير إمكانية الوصول (<code>WCAG 2.1 AA</code>).</li>
-            <li><strong>الخصوصية والامتثال القانوني (GDPR / ePrivacy / CCPA):</strong> تشغيل محلي بالكامل بدون خوادم أو ملفات تتبع، مع إقرار قانوني عند بدء التشغيل وإخلاء مسؤولية كامل يُلزم المستخدم بالتحقق المستقل من جميع النتائج بنفسه.</li>
+            <li><strong>دمج المنسق الصارم (<code>Schema v3</code> فقط):</strong> يتحقق من <code>schemaVersion</code>، تطابق <code>appVersion</code> و<code>settingsFingerprint</code> (شاملاً القواعد والتواريخ والمرشحين وسجل الأجهزة) وملكية <code>boxIds</code>، وسلسلة الأحداث، وتوقيعات <code>ECDSA</code>، مع حدود أمان للحجم والعمق (50MB / عمق 32) ورفض تضارب الصناديق بين جهازين.</li>
+            <li><strong>الورق هو المرجع الأعلى:</strong> يُطبع إيصال إغلاق الصندوق (<code>chainHead</code> وعدد الأحداث ورمز التحقق) ليُدخل على المنسق، وتُحظر الموافقة النهائية حتى تُستكمل مطابقة العدد الورقي الفعلي على المنسق أو يُوثّق مبرر التجاوز في السجل.</li>
+            <li><strong>التقارير، الوصول، والخصوصية:</strong> تصدير A4/PDF وCSV، إعداد سلس من 5 صفحات مع قفل تلقائي بعد بدء الفرز، امتثال <code>WCAG 2.1 AA</code> (<code>axe-core</code> دون انتهاكات حرجة أو خطيرة)، ووثائق قانونية ثنائية اللغة (<code>GDPR / ePrivacy / CCPA</code>) تُلزم المستخدم بالتحقق المستقل من جميع النتائج بنفسه.</li>
           </ul>
         </div>
       </div>
@@ -1417,19 +1417,19 @@
             <li><strong>منح الترخيص (الاستخدام غير الربحي وغير التجاري فقط):</strong> مع مراعاة الشروط والأحكام الواردة في هذه الرخصة، يمنح مالك حقوق النشر والملكية الفكرية («المؤلف») للمرخَّص له، مجاناً ودون مقابل، ترخيصاً غير حصري وغير قابل للتحويل لاستخدام هذا البرنامج ووثائقه الملحقة («البرنامج»)، ونسخه، وتعديله، وتوزيعه، وذلك حصراً <strong>للأغراض غير الربحية، وغير التجارية، والتعليمية، والشخصية، أو لأعمال فرز الانتخابات المدنية</strong> (بما في ذلك الجمعيات الأهلية، والنقابات، والمؤسسات غير الهادفة للربح، واللجان المجتمعية).</li>
             <li><strong>حظر الاستخدام التجاري:</strong> يُحظر حظراً باتاً على المرخَّص له، بشكل مباشر أو غير مباشر، استخدام البرنامج أو بيعه أو إعادة بيعه أو تأجيره أو ترخيصه من الباطن أو توزيعه مقابل عائد مادي، أو دمجه ضمن منتج تجاري، أو تقديمه كخدمة مستضافة مدفوعة أو ممولة بالإعلانات، أو استغلاله بأي صورة كانت لتحقيق ربح مادي أو منفعة تجارية، دون الحصول على إذن كتابي مسبق وصريح من مالك حقوق النشر.</li>
             <li><strong>الإسناد وحفظ إشعارات الحقوق:</strong> يلتزم المرخَّص له بالإبقاء على إشعار حقوق النشر المذكور أعلاه، ونسبة العمل إلى مؤلفه (محمد فؤاد فخرالدين — fakhr.me)، والنص الكامل لهذه الرخصة في جميع النسخ أو الأجزاء الجوهرية من البرنامج، مع توضيح أي تعديلات أُجريت على النسخة الأصلية.</li>
-            <li><strong>إخلاء المسؤولية المطلق ومسؤولية المستخدم الكاملة:</strong> يُقدَّم البرنامج وكوده البرمجي «كما هو» (AS IS) دون أي ضمانات من أي نوع، ويتم استخدامه على مسؤولية المستخدم وحده دون غيره، ويلتزم المستخدم بالتحقق المستقل واليدوي من صحة جميع النتائج والأرقام ومطابقتها مع الأوراق الفعلية بنفسه. ولا يتحمل المؤلف أو مالك حقوق النشر أو الكود البرمجي في أي وقت وتحت أي ظرف أي مسؤولية قانونية أو تعويضية عن أي أضرار أو نزاعات أو خسائر، ويُبرئ المستخدم ذمة المؤلف من أي مطالبات.</li>
+            <li><strong>إخلاء المسؤولية المطلق ومسؤولية المستخدم الكاملة:</strong> يُقدَّم البرنامج وكوده البرمجي «كما هو» (AS IS) دون أي ضمانات من أي نوع، سواء كانت صريحة أو ضمنية، بما في ذلك — على سبيل المثال لا الحصر — الضمانات المتعلقة بالصلاحية لغرض معين أو الدقة الحسابية أو عدم التعدي على حقوق الغير. ويتم استخدام البرنامج على مسؤولية المستخدم وحده دون غيره، ويلتزم المستخدم واللجنة المُشغّلة بالتحقق المستقل واليدوي من صحة جميع النتائج والأرقام ومطابقتها مع الأوراق الفعلية بأنفسهم قبل الاعتماد. ولا يتحمل المؤلف أو مالك حقوق النشر أو الكود البرمجي نفسه في أي وقت وتحت أي ظرف أي مسؤولية قانونية أو مدنية أو جنائية أو تعويضية عن أي أضرار أو نزاعات انتخابية أو مطالبات أو خسائر تنشأ عن استخدام البرنامج أو الاعتماد على مخرجاته، ويُبرئ المستخدم ذمة المؤلف من أي مطالبات من هذا القبيل.</li>
             <li><strong>طلبات التراخيص التجارية:</strong> للحصول على ترخيص تجاري أو استثناء مكتوب، يُرجى التواصل مع مالك حقوق النشر عبر الموقع الرسمي: <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="underline text-civic-900 font-bold">https://fakhr.me</a></li>
           </ol>
         </div>
 
         <div dir="ltr" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-left">
           <h4 class="font-black text-slate-900 text-sm">English Legal Text</h4>
-          <p class="font-bold text-slate-800">Copyright (c) 2026 Mohamed Fouad Fakhruldeen (https://fakhr.me)</p>
+          <p class="font-bold text-slate-800">Copyright (c) 2026 Mohamed Fouad Fakhruldeen (<a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="underline text-civic-900">https://fakhr.me</a>)</p>
           <ol class="space-y-1.5 pl-4" style="list-style: decimal;">
-            <li><strong>Grant of License (Non-Commercial &amp; Non-Profit Use Only):</strong> Subject to these terms, the copyright holder grants you a free, non-exclusive, non-transferable, revocable license to use, copy, modify, and distribute the Software solely for <strong>non-profit, non-commercial, educational, personal, or civic election-counting purposes</strong> (including NGOs, syndicates, associations, and community committees).</li>
-            <li><strong>Prohibition of Commercial Use:</strong> You may NOT, directly or indirectly, use, sell, resell, rent, lease, sublicense, distribute for a fee, bundle with a commercial product, offer as a paid or ad-supported hosted service (SaaS), or otherwise exploit the Software for financial gain or commercial advantage without prior written permission from the copyright holder.</li>
-            <li><strong>Attribution &amp; Notice Preservation:</strong> You must retain the copyright notice, author attribution (Mohamed Fouad Fakhruldeen — https://fakhr.me), and this License in all copies or substantial portions of the Software, and clearly indicate any modifications.</li>
-            <li><strong>Disclaimer of Warranty, Sole User Risk &amp; Zero Liability:</strong> THE SOFTWARE AND SOURCE CODE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. USE IS STRICTLY AT THE USER'S SOLE RISK, AND THE USER IS SOLELY RESPONSIBLE FOR INDEPENDENTLY VERIFYING ALL COUNTS AND RESULTS AGAINST PAPER BALLOTS. IN NO EVENT AND AT NO TIME SHALL THE AUTHOR, COPYRIGHT HOLDER, OR THE SOFTWARE CODE ITSELF BE LIABLE FOR ANY CLAIM, ELECTION DISPUTE, DATA LOSS, OR DAMAGES, AND THE USER AGREES TO HOLD THE AUTHOR HARMLESS.</li>
+            <li><strong>Grant of License (Non-Commercial &amp; Non-Profit Use Only):</strong> Subject to the terms and conditions of this License, the copyright holder grants you, free of charge, a non-exclusive, non-transferable, revocable license to use, copy, modify, and distribute this software and its associated documentation ("the Software") solely for <strong>non-profit, non-commercial, educational, personal, or civic election-counting purposes</strong> (including non-profit associations, syndicates, NGOs, and community committees).</li>
+            <li><strong>Prohibition of Commercial Use:</strong> You may NOT, directly or indirectly, use, sell, resell, rent, lease, sublicense, distribute for a fee, bundle with a commercial product, offer as a paid or ad-supported hosted service (SaaS), or otherwise exploit the Software for financial gain or commercial advantage without obtaining prior written permission from the copyright holder.</li>
+            <li><strong>Attribution &amp; Notice Preservation:</strong> You must retain the above copyright notice, author attribution (Mohamed Fouad Fakhruldeen — https://fakhr.me), and the full text of this License in all copies, modified versions, or substantial portions of the Software, and clearly indicate any modifications.</li>
+            <li><strong>Disclaimer of Warranty, Sole User Risk &amp; Absolute Exclusion of Liability:</strong> THE SOFTWARE AND ITS SOURCE CODE ARE PROVIDED "AS IS", "WITH ALL FAULTS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, MATHEMATICAL ACCURACY, RELIABILITY, AND NON-INFRINGEMENT. USE OF THE SOFTWARE IS STRICTLY AT THE USER'S SOLE RISK. THE USER AND OPERATING COMMITTEE ARE SOLELY RESPONSIBLE FOR INDEPENDENTLY VERIFYING ALL COUNTS, CALCULATIONS, AND RESULTS AGAINST PHYSICAL PAPER BALLOTS. IN NO EVENT AND AT NO TIME SHALL THE AUTHOR, COPYRIGHT HOLDER, OR THE SOFTWARE CODE ITSELF BE LIABLE FOR ANY CLAIM, ELECTION DISPUTE, RECOUNT, DATA LOSS, OR DAMAGES—WHETHER IN CONTRACT, TORT, NEGLIGENCE, STRICT LIABILITY, OR OTHERWISE—ARISING FROM OR IN CONNECTION WITH THE SOFTWARE OR ITS USE, AND THE USER AGREES TO HOLD THE AUTHOR HARMLESS FROM ANY SUCH CLAIMS.</li>
             <li><strong>Commercial Licensing Inquiries:</strong> Contact the copyright holder via <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="underline text-civic-900 font-bold">https://fakhr.me</a>.</li>
           </ol>
         </div>
@@ -1597,52 +1597,173 @@
         <div id="legalPanelPrivacy" class="space-y-4">
           <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
             <h4 class="font-black text-emerald-950">١. المبدأ الأساسي للخصوصية (تشغيل محلي بالكامل بدون خوادم)</h4>
-            <p>يعمل تطبيق <strong>فرز (Farz)</strong> محلياً بالكامل داخل متصفح جهازك دون اتصال بالإنترنت ودون أي خوادم أو تتبع أو تحليلات. لا يجمع المؤلف أو الناشر أي بيانات شخصية أو انتخابية، وتبقى كافة الأسماء والأصوات ومفاتيح التوقيع على جهازك فقط.</p>
+            <p>تطبيق «فرز» (Farz) هو تطبيق ويب تقدمي (PWA) يعمل محلياً بالكامل على جهاز المستخدم دون اتصال بالإنترنت (Offline-First). بعد تحميل التطبيق في المتصفح، لا يُجري أي اتصالات شبكية، ولا يعتمد على خوادم خارجية أو واجهات برمجة بعيدة أو أدوات تتبع أو إحصائيات.</p>
+            <p><strong>لا يقوم مؤلف التطبيق أو ناشره بجمع أو استقبال أو نقل أو تخزين أو الاطلاع على أو بيع أو مشاركة أي بيانات شخصية أو انتخابية يتم إدخالها في التطبيق.</strong> تظل جميع إعدادات الانتخابات وأسماء المرشحين وأعضاء اللجنة والمراقبين وسجلات أوراق الاقتراع وسجل التدقيق ومفاتيح التوقيع محصورة داخل متصفح جهازك فقط، ما لم تقم أنت بتصدير ملف JSON ونقله يدوياً.</p>
           </div>
-          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-            <h4 class="font-black text-civic-900">٢. اللائحة الأوروبية (GDPR / UK GDPR) وePrivacy وCCPA وغيرها</h4>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <h4 class="font-black text-civic-900">٢. اللائحة الأوروبية (GDPR / UK GDPR)</h4>
             <ul class="list-disc pr-5 space-y-1">
-              <li><strong>GDPR / UK GDPR:</strong> اللجنة المُشغّلة للجهاز هي المتحكم الوحيد في البيانات المحلية؛ لا يتلقى الناشر أي بيانات ولا يوجد نقل دولي أو تنميط. ويمكن ممارسة حقوق الوصول والتصحيح والمحو والنقل مباشرة عبر التصدير (JSON) أو التصفير.</li>
-              <li><strong>ePrivacy Directive:</strong> لا توجد ملفات تعريف ارتباط إعلانية أو تتبعية؛ يُستخدم التخزين المحلي الضروري تقنياً فقط.</li>
-              <li><strong>CCPA / CPRA والتشريعات المماثلة (مثل قانون 151/2020 المصري وLGPD وPIPEDA):</strong> لا يتم جمع أو بيع أو مشاركة أي معلومات شخصية.</li>
+              <li><strong>انعدام المعالجة من قِبل الناشر:</strong> نظراً لعمل التطبيق كلياً على جهاز المستخدم دون أي خادم خلفي، لا يُعد المؤلف أو الناشر متحكماً في البيانات (Data Controller) ولا معالجاً لها (Data Processor).</li>
+              <li><strong>مسؤولية اللجنة المُشغّلة:</strong> تقع مسؤولية الامتثال القانوني (الأساس القانوني، الشفافية، تقليل البيانات، وأمن الجهاز) على عاتق اللجنة أو الجهة غير الربحية التي تشغّل التطبيق وتُدخل أسماء المرشحين أو الأعضاء محلياً.</li>
+              <li><strong>حقوق أصحاب البيانات:</strong> نظراً لوجود البيانات محلياً فقط، يمكن ممارسة حقوق الوصول والتصحيح والمحو (الحق في النسيان) وقابلية نقل البيانات مباشرة عبر أدوات التصدير (JSON) أو التصفير داخل التطبيق أو مسح بيانات المتصفح.</li>
+              <li><strong>عدم وجود نقل دولي أو تنميط:</strong> لا ينقل التطبيق أي بيانات عبر الحدود ولا يُجري أي تنميط آلي أو تتبع سلوكي.</li>
             </ul>
+            <h4 class="font-black text-civic-900 pt-1">٣. إشعار الخصوصية الإلكترونية (ePrivacy)</h4>
+            <p>وفقاً لتوجيه الخصوصية الإلكترونية الأوروبي (2002/58/EC): لا يستخدم التطبيق أي ملفات تعريف ارتباط (Cookies) إعلانية أو تسويقية أو تحليلية، ويقتصر على التخزين المحلي الضروري تقنياً (<code>localStorage</code> و<code>IndexedDB</code> وذاكرة <code>Service Worker</code>).</p>
+            <h4 class="font-black text-civic-900 pt-1">٤. قانون كاليفورنيا (CCPA / CPRA) والتشريعات المماثلة</h4>
+            <p>وفقاً لقانون CCPA/CPRA والتشريعات المماثلة (مثل قانون حماية البيانات الشخصية المصري رقم 151 لسنة 2020 وPIPEDA وLGPD): البيانات التي يجمعها الناشر: <strong>لا شيء (صفر بيانات)</strong>، ولا يتم بيع أو مشاركة أي معلومات شخصية، وتُتاح كافة المزايا مجاناً للأغراض غير الربحية دون قيود تتبع.</p>
+            <h4 class="font-black text-civic-900 pt-1">٥. أمن البيانات ومسؤولية المستخدم</h4>
+            <p>يوفّر التطبيق سجل أحداث متسلسل بالتجزئة (<code>SHA-256</code>) ومفتاح توقيع رقمي (<code>ECDSA P-256</code>) في <code>IndexedDB</code> للمساعدة في التحقق من سلامة الملفات المُصدّرة، وتظل حماية الجهاز الفعلي والنسخ الاحتياطي ومسح البيانات بعد انتهاء أعمال اللجنة مسؤولية مباشرة للجنة المُشغّلة.</p>
           </div>
           <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2" dir="ltr">
-            <h4 class="font-black text-civic-900">English Legal Summary — Privacy Policy (GDPR, ePrivacy, CCPA &amp; More)</h4>
-            <p>Farz operates 100% client-side and offline with zero backend servers, telemetry, or tracking. The Author/Publisher collects, stores, sells, or shares zero personal data. Under GDPR/UK GDPR, the operating committee is the sole local Data Controller; data subjects may exercise access, rectification, erasure, and portability directly via local JSON export or reset controls. Under ePrivacy and CCPA/CPRA, zero advertising/tracking cookies are used and zero personal information is sold or shared.</p>
+            <h4 class="font-black text-civic-900">English Legal Text — Privacy Policy (GDPR, ePrivacy, CCPA &amp; More)</h4>
+            <ol class="list-decimal pl-5 space-y-1.5">
+              <li><strong>Core Privacy Principle (100% Offline, Zero-Server):</strong> Farz operates strictly client-side and offline-first with zero runtime network requests, remote APIs, telemetry, or analytics. <strong>The Author/Publisher does NOT collect, transmit, receive, store, access, sell, or share any personal or election data.</strong> All names, ballots, audit logs, and ECDSA keys remain exclusively on your local device unless exported manually by you.</li>
+              <li><strong>GDPR / UK GDPR (Regulation (EU) 2016/679):</strong> The Author/Publisher is neither a Data Controller nor a Data Processor. The operating committee is the sole local Data Controller responsible for lawful basis, transparency, minimization, and device security. Data subject rights (access, rectification, erasure, and portability) are exercised locally via JSON export, reset controls, or browser storage controls. Zero international transfers or automated profiling occur.</li>
+              <li><strong>ePrivacy Directive (2002/58/EC):</strong> Zero advertising, marketing, analytics, or third-party tracking cookies are used; only strictly necessary browser storage (<code>localStorage</code>, <code>IndexedDB</code>, and <code>Service Worker CacheStorage</code>) is utilized for offline operation.</li>
+              <li><strong>CCPA / CPRA &amp; International Laws (Egypt Law 151/2020, PIPEDA, LGPD):</strong> Categories collected by Publisher: None. Zero sale or sharing of personal information, and non-discriminatory free access for eligible non-profit use.</li>
+              <li><strong>Security &amp; User Responsibility:</strong> Farz maintains a SHA-256 hash-chained log and non-extractable ECDSA P-256 key in <code>IndexedDB</code>; physical device security, backups, and post-election data erasure remain the committee's sole responsibility.</li>
+            </ol>
           </div>
         </div>
 
         <!-- تبويب شروط الخدمة -->
         <div id="legalPanelTerms" class="hidden space-y-4">
           <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-            <h4 class="font-black text-civic-900">شروط الاستخدام والخدمة وإبراء الذمة (النص العربي)</h4>
-            <ul class="list-disc pr-5 space-y-1.5">
-              <li><strong>الاستخدام غير الربحي فقط:</strong> يخضع التطبيق لرخصة الاستخدام غير التجاري وغير الربحي، ويُحظر أي استخدام تجاري أو مقابل أجر دون إذن كتابي مسبق.</li>
-              <li><strong>المسؤولية الكاملة للمستخدم والتحقق المستقل من النتائج:</strong> يتم استخدام البرنامج على مسؤولية المستخدم واللجنة وحدهما، وتظل بطاقات الاقتراع الورقية الفعلية هي المرجع القانوني الوحيد، ويلتزم المستخدم بمراجعة جميع المدخلات <strong>والتحقق اليدوي والمستقل من صحة كافة النتائج والحسابات والنسب والتقارير بنفسه</strong> قبل الاعتماد أو الإعلان.</li>
-              <li><strong>انعدام المسؤولية القانونية على المؤلف أو الكود البرمجي:</strong> يُقدَّم التطبيق وكوده البرمجي «كما هو» (AS IS) دون أي ضمانات، ولا يتحمل المؤلف أو أي مساهم أو الكود البرمجي في أي وقت وتحت أي ظرف أي مسؤولية قانونية (مدنية أو جنائية أو إدارية أو عقدية أو تقصيرية) عن أي أخطاء أو نزاعات انتخابية أو فقدان بيانات، كما يُبرئ المستخدم ذمة المؤلف ويعفيه من أي مطالبات.</li>
-            </ul>
+            <h4 class="font-black text-civic-900">شروط الاستخدام والخدمة وإبراء الذمة (النص العربي القانوني)</h4>
+            <ol class="list-decimal pr-5 space-y-1.5">
+              <li><strong>قبول الشروط والالتزام بها:</strong> بدخولك أو استخدامك لتطبيق «فرز» وكوده البرمجي، فإنك تقرّ إقراراً باتاً لا رجعة فيه بالموافقة الكاملة على شروط الخدمة هذه ورخصة الاستخدام غير التجاري (<code>LICENSE</code>) وسياسة الخصوصية وسياسة التخزين المحلي؛ وإذا لم توافق يجب التوقف والخروج فوراً.</li>
+              <li><strong>نطاق الاستخدام المسموح به (غير ربحي وغير تجاري فقط):</strong> يُتاح التطبيق مجاناً فقط للأغراض غير الربحية وغير التجارية والتعليمية والشخصية ولجان الانتخابات المدنية والنقابات والجمعيات، ويُحظر أي استخدام تجاري دون إذن كتابي مسبق.</li>
+              <li><strong>المسؤولية الكاملة للمستخدم والتحقق المستقل من النتائج:</strong> يتم استخدام البرنامج على مسؤولية المستخدم واللجنة وحدهما؛ <strong>وتظل بطاقات الاقتراع الورقية الفعلية هي المرجع القانوني الوحيد</strong>. ويتحمل المستخدم وحده مسؤولية مراجعة جميع الإعدادات والمرشحين والضوابط والنصاب والحد الأدنى والتساوي والإعادة والصناديق وملفات الدمج <strong>والتحقق اليدوي والمستقل من صحة جميع النتائج والمحاضر النهائية بنفسه</strong> ومطابقتها مع الأوراق قبل الاعتماد، وكذا حفظ نسخ احتياطية منتظمة لتفادي فقدان التخزين المحلي.</li>
+              <li><strong>إخلاء المسؤولية المطلق وانعدام المسؤولية القانونية على المؤلف أو الكود البرمجي:</strong> يُقدَّم البرنامج وكوده البرمجي «كما هو» (AS IS / WITH ALL FAULTS) دون أي ضمانات صريحة أو ضمنية (بما في ذلك الدقة الحسابية أو الملاءمة أو الاستمرارية). وبأقصى حد يسمح به القانون، <strong>لا يتحمل المؤلف (محمد فؤاد فخرالدين) أو أي مساهم أو الكود البرمجي نفسه أي مسؤولية قانونية — مدنية أو جنائية أو إدارية أو عقدية أو تقصيرية — في أي وقت وتحت أي ظرف</strong> عن أي أضرار أو أعطال أو نزاعات انتخابية أو بطلان أو إعادة فرز أو فقدان بيانات، ولا يُعد البرنامج آلة تصويت معتمدة رسمياً أو استشارة قانونية.</li>
+              <li><strong>إبراء الذمة والتعويض (Indemnification):</strong> يلتزم المستخدم والجهة المُشغّلة بإبراء ذمة المؤلف وصاحب الحقوق وحمايتهما وتعويضهما عن أي مطالبات أو طعون انتخابية أو دعاوى أو خسائر أو نفقات قانونية تنشأ عن استخدام البرنامج أو الاعتماد على مخرجاته دون تحقق يدوي أو مخالفة هذه الشروط.</li>
+              <li><strong>التعديلات والتواصل:</strong> يجوز تحديث هذه الشروط مع الإصدارات الجديدة، وللاستفسارات القانونية أو التراخيص التجارية يُرجى التواصل عبر <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="underline text-civic-900 font-bold">https://fakhr.me</a>.</li>
+            </ol>
           </div>
           <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2" dir="ltr">
-            <h4 class="font-black text-civic-900">English Legal Summary — Terms of Service &amp; Absolute Exclusion of Liability</h4>
-            <p>By using Farz, you agree to the Non-Commercial / Non-Profit License, Privacy Policy, and Cookie Policy. Use is strictly at your own sole risk. Physical paper ballots remain the sole authoritative legal source of truth, and the user/committee is solely responsible for independently verifying all counts, calculations, and final results against paper ballots before relying on them. THE SOFTWARE AND SOURCE CODE ARE PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND; IN NO EVENT AND AT NO TIME SHALL THE AUTHOR OR THE SOFTWARE CODE BEAR ANY LEGAL LIABILITY FOR ANY DAMAGES, ERRORS, DATA LOSS, OR ELECTION DISPUTES, AND YOU AGREE TO INDEMNIFY AND HOLD THE AUTHOR HARMLESS.</p>
+            <h4 class="font-black text-civic-900">English Legal Text — Terms of Service &amp; Absolute Exclusion of Liability</h4>
+            <ol class="list-decimal pl-5 space-y-1.5">
+              <li><strong>Acceptance of Terms:</strong> By accessing, installing, or using Farz, you irrevocably agree to these Terms of Service, the Non-Commercial / Non-Profit License, the Privacy Policy, and the Cookie &amp; Local Storage Policy. If you do not agree, you must cease use immediately.</li>
+              <li><strong>Permitted Use (Non-Profit &amp; Non-Commercial Only):</strong> Free solely for non-profit, non-commercial, educational, personal, or civic election-counting use; any commercial or paid use requires prior written permission from the rights holder.</li>
+              <li><strong>Sole User Risk &amp; Mandatory Independent Verification:</strong> Use is strictly at your own sole risk. <strong>Physical paper ballots remain the sole authoritative legal source of truth.</strong> The User and committee are solely responsible for independently verifying all rules, thresholds, tie-breaks, box totals, merged packages, and every final result and printed report against physical paper ballots, and for exporting regular JSON backups.</li>
+              <li><strong>Complete Disclaimer &amp; Zero Liability:</strong> THE SOFTWARE AND SOURCE CODE ARE PROVIDED "AS IS", "WITH ALL FAULTS", AND "AS AVAILABLE" WITHOUT WARRANTY OF ANY KIND. TO THE FULLEST EXTENT PERMITTED BY LAW, <strong>IN NO EVENT AND AT NO TIME SHALL THE AUTHOR (MOHAMED FOUAD FAKHRULDEEN), CONTRIBUTORS, OR THE SOFTWARE/SOURCE CODE ITSELF BE LIABLE</strong>—IN CONTRACT, TORT, NEGLIGENCE, STRICT LIABILITY, OR OTHERWISE—FOR ANY DAMAGES, MISCALCULATIONS, ELECTION DISPUTES, ANNULMENTS, RECOUNTS, OR DATA LOSS. Farz is not a certified voting machine.</li>
+              <li><strong>Indemnification &amp; Hold Harmless:</strong> You agree to defend, indemnify, and hold harmless the Author and Rights Holder from any claims, election challenges, lawsuits, losses, and legal fees arising from your use of the Software, reliance on unverified output, or breach of these Terms.</li>
+              <li><strong>Modifications &amp; Contact:</strong> Terms may be updated with new releases; inquiries via <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="underline text-civic-900 font-bold">https://fakhr.me</a>.</li>
+            </ol>
           </div>
         </div>
 
         <!-- تبويب ملفات الارتباط والتخزين -->
         <div id="legalPanelCookies" class="hidden space-y-4">
-          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-            <h4 class="font-black text-civic-900">سياسة ملفات تعريف الارتباط والتخزين المحلي (ePrivacy)</h4>
-            <p>لا يضع تطبيق فرز أي ملفات تعريف ارتباط (Cookies) إعلانية أو تحليلية. يقتصر التخزين المحلي الضروري تقنياً على:</p>
-            <ul class="list-disc pr-5 space-y-1">
-              <li><code>localStorage</code>: حفظ بيانات الانتخابات (<code>farz_election_app_v3</code>)، ومعرّف الجهاز العشوائي (<code>farz_device_id_v1</code>)، وسجل قبول الشروط (<code>farz_legal_consent_v1</code>).</li>
-              <li><code>IndexedDB</code>: حفظ مفتاح التوقيع الرقمي غير القابل للاستخراج (ECDSA P-256).</li>
-              <li><code>Service Worker Cache</code>: تخزين ملفات التطبيق والخطوط للعمل دون إنترنت.</li>
-            </ul>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+            <h4 class="font-black text-civic-900">١–٣. سياسة ملفات تعريف الارتباط والتخزين المحلي (النص العربي)</h4>
+            <p><strong>انعدام ملفات التتبع والإعلانات:</strong> لا يستخدم تطبيق «فرز» أي ملفات تعريف ارتباط (Cookies) إعلانية أو تسويقية أو تحليلية أو ملفات طرف ثالث للتتبع عبر المواقع، وتقتصر آليات التخزين على ما هو ضروري تقنياً لتشغيل التطبيق محلياً دون إنترنت:</p>
+            <div class="overflow-x-auto">
+              <table class="w-full text-right border-collapse border border-slate-200 text-xs bg-white">
+                <thead class="bg-slate-100 text-civic-900 font-extrabold">
+                  <tr>
+                    <th class="border border-slate-200 px-2.5 py-1.5">آلية التخزين</th>
+                    <th class="border border-slate-200 px-2.5 py-1.5">اسم المفتاح / المخزن</th>
+                    <th class="border border-slate-200 px-2.5 py-1.5">الغرض الضروري تقنياً</th>
+                    <th class="border border-slate-200 px-2.5 py-1.5">مدة الاحتفاظ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">localStorage</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">farz_election_app_v3</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">نسخة التوافق والنسخ الاحتياطي لإعدادات الانتخابات وحالتها</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">حتى التصفير أو مسح بيانات المتصفح</td>
+                  </tr>
+                  <tr>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">localStorage</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">farz_device_id_v1</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">معرّف عشوائي للجهاز لتمييز ملفاته عند الدمج دون اتصال</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">حتى مسح بيانات المتصفح</td>
+                  </tr>
+                  <tr>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">localStorage</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">farz_legal_consent_v1</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">توثيق موافقة المستخدم على الشروط والرخصة وسياسات الخصوصية</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">حتى مسح بيانات المتصفح</td>
+                  </tr>
+                  <tr>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">IndexedDB</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">farz_app_db_v1 (events, snapshots, settings)</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">حفظ سجل الأحداث المتسلسل ولقطة حالة الانتخابات والإعدادات محلياً</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">حتى التصفير أو مسح بيانات المتصفح</td>
+                  </tr>
+                  <tr>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">IndexedDB</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">farz_crypto_v1</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">حفظ مفتاح التوقيع الرقمي (ECDSA P-256) غير القابل للاستخراج وحالة تدوير المفتاح</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">حتى مسح بيانات المتصفح</td>
+                  </tr>
+                  <tr>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">Service Worker</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">farz-cache-*</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">تخزين ملفات التطبيق والخطوط والأيقونات مسبقاً للعمل بدون إنترنت</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">يتحدث مع إصدارات التطبيق</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p><strong>تحكمك في البيانات:</strong> يمكنك في أي وقت مسح جميع البيانات المخزنة محلياً عبر زر التصفير داخل التطبيق أو إعدادات مسح بيانات المواقع في متصفحك.</p>
           </div>
-          <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2" dir="ltr">
-            <h4 class="font-black text-civic-900">English Legal Summary — Cookie &amp; Local Storage Policy</h4>
-            <p>Farz sets zero HTTP, analytics, or advertising cookies. Only strictly necessary local browser storage is used to run offline: <code>localStorage</code> (election state, random device UUID, consent flag), <code>IndexedDB</code> (non-extractable ECDSA P-256 signing key), and Service Worker cache for offline assets.</p>
+          <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2.5" dir="ltr">
+            <h4 class="font-black text-civic-900">English Legal Text — Cookie &amp; Local Storage Policy (ePrivacy / GDPR / CCPA)</h4>
+            <p><strong>Zero Tracking or Advertising Cookies:</strong> Farz sets zero HTTP, third-party, analytics, or advertising cookies. Only strictly necessary local browser storage is used to operate offline:</p>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse border border-slate-200 text-xs bg-slate-50">
+                <thead class="bg-slate-100 text-civic-900 font-extrabold">
+                  <tr>
+                    <th class="border border-slate-200 px-2.5 py-1.5">Storage</th>
+                    <th class="border border-slate-200 px-2.5 py-1.5">Key / Store Name</th>
+                    <th class="border border-slate-200 px-2.5 py-1.5">Strictly Necessary Purpose</th>
+                    <th class="border border-slate-200 px-2.5 py-1.5">Retention</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">localStorage</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">farz_election_app_v3</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">Legacy backup &amp; compatibility mirror for local election state</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">Until reset or cleared</td>
+                  </tr>
+                  <tr>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">localStorage</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">farz_device_id_v1</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">Random local UUID identifying this device during offline merge</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">Until cleared</td>
+                  </tr>
+                  <tr>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">localStorage</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">farz_legal_consent_v1</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">Records acceptance of Terms, License, Privacy, and Cookie policies</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">Until cleared</td>
+                  </tr>
+                  <tr>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">IndexedDB</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">farz_app_db_v1 (events, snapshots, settings)</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">Append-only hash-chained event log, snapshot, and settings offline</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">Until reset or cleared</td>
+                  </tr>
+                  <tr>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">IndexedDB</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">farz_crypto_v1</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">Non-extractable ECDSA P-256 signing key pair and rotation state</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">Until cleared</td>
+                  </tr>
+                  <tr>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">Service Worker</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">farz-cache-*</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">Precaches HTML, CSS, JS, fonts, and icons for offline use</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">Updated on app upgrade</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p><strong>Your Control:</strong> Under ePrivacy, GDPR, and CCPA, strictly necessary storage for a user-requested offline service requires no tracking consent; you can clear all data anytime via the in-app Reset button or browser site-data settings.</p>
           </div>
         </div>
       </div>

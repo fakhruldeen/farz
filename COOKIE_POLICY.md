@@ -19,7 +19,8 @@ To operate 100% offline as a Progressive Web Application (PWA), Farz uses only s
 | `localStorage` | `farz_election_app_v3` | Stores local election configuration, candidates, boxes, ballots, and hash-chained audit events | Until user resets or clears browser data |
 | `localStorage` | `farz_device_id_v1` | Stores a random local UUID identifying this offline counting device during multi-device merge | Until browser site data is cleared |
 | `localStorage` | `farz_legal_consent_v1` | Records that the user accepted the Terms, License, and Privacy/Cookie policies | Until browser site data is cleared |
-| `IndexedDB` | `farz_crypto_v1` | Stores the non-extractable ECDSA P-256 key pair used to sign exported box files locally | Until browser site data is cleared |
+| `IndexedDB` | `farz_app_db_v1` (`events`, `snapshots`, `settings`) | Persists the append-only hash-chained event log, current election state snapshot, and settings offline | Until user resets or clears browser data |
+| `IndexedDB` | `farz_crypto_v1` | Stores the non-extractable ECDSA P-256 key pair and key rotation state used to sign exported box files locally | Until browser site data is cleared |
 | Service Worker Cache | `farz-cache-*` | Precaches HTML, CSS, JS, fonts, and icons so Farz loads with zero internet | Updated on app version upgrade |
 
 ### 3. Your Control
@@ -40,7 +41,8 @@ Under the EU ePrivacy Directive, GDPR, and CCPA, strictly necessary local storag
 | `localStorage` | `farz_election_app_v3` | حفظ إعدادات الانتخابات والمرشحين والصناديق والأصوات وسجل الأحداث محلياً | حتى التصفير أو مسح بيانات المتصفح |
 | `localStorage` | `farz_device_id_v1` | معرّف عشوائي للجهاز لتمييز ملفاته عند الدمج دون اتصال | حتى مسح بيانات المتصفح |
 | `localStorage` | `farz_legal_consent_v1` | توثيق موافقة المستخدم على الشروط والرخصة وسياسات الخصوصية | حتى مسح بيانات المتصفح |
-| `IndexedDB` | `farz_crypto_v1` | حفظ مفتاح التوقيع الرقمي (ECDSA P-256) غير القابل للاستخراج لتوقيع الملفات المُصدّرة | حتى مسح بيانات المتصفح |
+| `IndexedDB` | `farz_app_db_v1` (`events`, `snapshots`, `settings`) | حفظ سجل الأحداث المتسلسل ولقطة حالة الانتخابات والإعدادات محلياً دون إنترنت | حتى التصفير أو مسح بيانات المتصفح |
+| `IndexedDB` | `farz_crypto_v1` | حفظ مفتاح التوقيع الرقمي (ECDSA P-256) غير القابل للاستخراج وحالة تدوير المفتاح لتوقيع الملفات المُصدّرة | حتى مسح بيانات المتصفح |
 | Service Worker | `farz-cache-*` | تخزين ملفات التطبيق والخطوط والأيقونات مسبقاً للعمل بدون إنترنت | يتحدث مع إصدارات التطبيق |
 
 ### ٣. تحكمك في البيانات
