@@ -349,16 +349,10 @@
       document.getElementById('quorumInputBox').classList.toggle('hidden', !enabled);
     }
 
-    function updateMinVotesType(val) {
-      if (!guardBeforeTallyLock()) {
-        renderSetupStage();
-        applyFinalApprovalLock();
-        return;
-      }
-      state.settings.minVotesType = val;
-      saveState();
+    function applyMinVotesTypeUi(val) {
       const box = document.getElementById('minVotesValueBox');
       const lbl = document.getElementById('minVotesValueLabel');
+      if (!box || !lbl) return;
       if (val === 'none') {
         box.classList.add('hidden');
       } else {
@@ -367,11 +361,21 @@
       }
     }
 
-    function setElectionDurationMode(mode) {
-      state.settings.electionDurationMode = mode;
+    function updateMinVotesType(val) {
+      if (!guardBeforeTallyLock()) {
+        renderSetupStage();
+        applyFinalApprovalLock();
+        return;
+      }
+      state.settings.minVotesType = val;
       saveState();
+      applyMinVotesTypeUi(val);
+    }
+
+    function applyElectionDurationModeUi(mode) {
       const endBox = document.getElementById('electionEndDateBox');
       const startLbl = document.getElementById('electionStartDateLabel');
+      if (!endBox || !startLbl) return;
       if (mode === 'multi') {
         endBox.classList.remove('hidden');
         startLbl.textContent = 'من تاريخ';
@@ -381,10 +385,21 @@
       }
     }
 
+    function setElectionDurationMode(mode) {
+      state.settings.electionDurationMode = mode;
+      saveState();
+      applyElectionDurationModeUi(mode);
+    }
+
+    function applyTallyEndAutoUi(isAuto) {
+      const manualBox = document.getElementById('tallyEndManualBox');
+      if (manualBox) manualBox.classList.toggle('hidden', isAuto);
+    }
+
     function toggleTallyEndAuto(isAuto) {
       state.settings.tallyEndAuto = isAuto;
       saveState();
-      document.getElementById('tallyEndManualBox').classList.toggle('hidden', isAuto);
+      applyTallyEndAutoUi(isAuto);
     }
 
     function setBoxMode(mode) {
@@ -973,21 +988,21 @@
 
       document.getElementById('minVotesTypeSelect').value = s.minVotesType || 'none';
       document.getElementById('minVotesValueInput').value = s.minVotesValue || '';
-      updateMinVotesType(s.minVotesType || 'none');
+      applyMinVotesTypeUi(s.minVotesType || 'none');
 
       document.querySelectorAll('input[name="electionDurationMode"]').forEach((r) => {
         r.checked = r.value === (s.electionDurationMode || 'single');
       });
       document.getElementById('electionStartDateInput').value = s.electionStartDate || getTodayDateString();
       document.getElementById('electionEndDateInput').value = s.electionEndDate || s.electionStartDate || getTodayDateString();
-      setElectionDurationMode(s.electionDurationMode || 'single');
+      applyElectionDurationModeUi(s.electionDurationMode || 'single');
 
       document.getElementById('tallyDateInput').value = s.tallyDate || getTodayDateString();
       document.getElementById('tallyStartTimeInput').value = s.tallyStartTime || getNowTimeString();
       document.getElementById('tallyEndAutoCheckbox').checked = s.tallyEndAuto !== false;
       document.getElementById('tallyEndDateInput').value = s.tallyEndDate || getTodayDateString();
       document.getElementById('tallyEndTimeInput').value = s.tallyEndTime || '';
-      toggleTallyEndAuto(s.tallyEndAuto !== false);
+      applyTallyEndAutoUi(s.tallyEndAuto !== false);
 
       renderBoxesList();
       renderCandidatesList();

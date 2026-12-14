@@ -124,6 +124,16 @@ async function main() {
     const totalText = await page.textContent('#statTotalBallots');
     assert.equal(totalText.trim(), '4', 'Expected 4 ballots after keyboard entry + ignored repeat');
 
+    // Visit Setup while tallying is in progress: data must remain visible and rules locked
+    await page.click('#nav-setup');
+    await page.waitForSelector('#stage-setup:not(.hidden)');
+    const setupCandText = await page.textContent('#candidatesListContainer');
+    assert.ok(setupCandText.includes('أحمد علي') && setupCandText.includes('سارة حسن'), 'Candidates must remain visible in Setup during tally');
+    assert.equal(await page.isVisible('#votingRulesLockedBadge'), true, 'Locked badge should be visible in Setup');
+    assert.equal(await page.isDisabled('#winnersCountInput'), true, 'Voting rules should be disabled in Setup');
+    await page.click('#nav-tally');
+    await page.waitForSelector('#stage-tally:not(.hidden)');
+
     // Ctrl+Enter must open confirmation modal instead of jumping directly
     await page.keyboard.press('Control+Enter');
     const confirmVisible = await page.isVisible('#confirmModal');
