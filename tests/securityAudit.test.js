@@ -239,7 +239,7 @@ describe('Security Audit A1-A4 & Fixes 1-4', () => {
     expect(rec.boxes[0].status).toBe('missing');
   });
 
-  it('Fix 2: rejects schemaVersion 2 packages without override, accepts with explicit override', async () => {
+  it('Fix 2 (v3 only): strictly rejects schemaVersion 2 packages even with override', async () => {
     const kp1 = await makeKeyPair();
     const pkg = await makeTestPkg({
       deviceId: 'dev_old',
@@ -256,10 +256,9 @@ describe('Security Audit A1-A4 & Fixes 1-4', () => {
     const rejected = await mergeDevicePackages([pkg]);
     expect(rejected.ok).toBe(false);
 
-    const accepted = await mergeDevicePackages([pkg], {
-      schemaV2Override: { reason: 'استيراد ملف من نسخة سابقة v2 بعد مطابقة الورق' }
+    const stillRejected = await mergeDevicePackages([pkg], {
+      schemaV2Override: { reason: 'محاولة تجاوز v2' }
     });
-    expect(accepted.ok).toBe(true);
-    expect(accepted.mergedState.ballots).toHaveLength(3);
+    expect(stillRejected.ok).toBe(false);
   });
 });

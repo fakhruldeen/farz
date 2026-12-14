@@ -40,23 +40,9 @@ export async function mergeDevicePackages(packages, options = {}) {
       continue;
     }
 
-    const isV3 = pkg.schemaVersion === EXPORT_SCHEMA_VERSION;
-    const isV2 = pkg.schemaVersion === 2;
-    if (!isV3 && !isV2) {
-      errors.push(`${fileLabel}: إصدار المخطط غير مدعوم للدمج (المطلوب schemaVersion=${EXPORT_SCHEMA_VERSION}).`);
+    if (pkg.schemaVersion !== EXPORT_SCHEMA_VERSION) {
+      errors.push(`${fileLabel}: إصدار المخطط غير مدعوم للدمج (المطلوب schemaVersion=${EXPORT_SCHEMA_VERSION} فقط؛ الحزم القديمة v2 غير مقبولة).`);
       continue;
-    }
-
-    let schemaV2OverrideReason = '';
-    if (isV2) {
-      schemaV2OverrideReason = options.schemaV2Override && typeof options.schemaV2Override.reason === 'string'
-        ? options.schemaV2Override.reason.trim()
-        : '';
-      if (!schemaV2OverrideReason) {
-        errors.push(`${fileLabel}: حزمة قديمة (schemaVersion=2) بدون سجل مفاتيح موثوقة؛ تُرفض افتراضياً إلا بتجاوز صريح ومسبب من المنسق.`);
-        continue;
-      }
-      warnings.push(`${fileLabel}: تم قبول حزمة قديمة (schemaVersion=2) بتجاوز صريح من المنسق (${schemaV2OverrideReason}).`);
     }
 
     const val = validateImportedPayload(pkg);
@@ -65,7 +51,7 @@ export async function mergeDevicePackages(packages, options = {}) {
       continue;
     }
 
-    const recomputedFp = await computeSettingsFingerprint(pkg.settings, pkg.candidates, { includeRegistry: isV3 });
+    const recomputedFp = await computeSettingsFingerprint(pkg.settings, pkg.candidates);
     if (recomputedFp !== pkg.settingsFingerprint) {
       errors.push(`${fileLabel}: بصمة الإعدادات لا تطابق الإعدادات والمرشحين داخل الملف.`);
       continue;
@@ -112,19 +98,16 @@ export async function mergeDevicePackages(packages, options = {}) {
     let unsignedOverrideReason = '';
     if (sig.status === 'signed') {
       const pkgThumbprint = await computeJwkThumbprint(sig.publicKeyJwk);
-      let verificationKey = sig.publicKeyJwk;
-      if (isV3) {
-        const trustedEntry = registryMap.get(pkg.deviceId);
-        if (!trustedEntry) {
-          errors.push(`${fileLabel}: الجهاز (${pkg.deviceId}) غير مسجل في سجل المفاتيح الموثوقة للجنة.`);
-          continue;
-        }
-        if (!pkgThumbprint || trustedEntry.thumbprint !== pkgThumbprint) {
-          errors.push(`${fileLabel}: بصمة المفتاح العام للجهاز (${pkg.deviceId}) لا تطابق المفتاح المسجل في سجل الثقة.`);
-          continue;
-        }
-        verificationKey = trustedEntry.publicKeyJwk || sig.publicKeyJwk;
+      const trustedEntry = registryMap.get(pkg.deviceId);
+      if (!trustedEntry) {
+        errors.push(`${fileLabel}: الجهاز (${pkg.deviceId}) غير مسجل في سجل المفاتيح الموثوقة للجنة.`);
+        continue;
       }
+      if (!pkgThumbprint || trustedEntry.thumbprint !== pkgThumbprint) {
+        errors.push(`${fileLabel}: بصمة المفتاح العام للجهاز (${pkg.deviceId}) لا تطابق المفتاح المسجل في سجل الثقة.`);
+        continue;
+      }
+      const verificationKey = trustedEntry.publicKeyJwk || sig.publicKeyJwk;
       const payloadStr = buildExportSignaturePayload(pkg);
       const sigOk = await verifyPayloadSignature(payloadStr, sig.value, verificationKey);
       if (!sigOk) {
@@ -144,7 +127,7 @@ export async function mergeDevicePackages(packages, options = {}) {
       continue;
     }
 
-    verifiedPackages.push({ pkg, fileLabel, unsignedOverrideReason, schemaV2OverrideReason });
+    verifiedPackages.push({ pkg, fileLabel, unsignedOverrideReason });
   }
 
   if (errors.length > 0) {
@@ -206,7 +189,7 @@ export async function mergeDevicePackages(packages, options = {}) {
   const seenCommitteeIds = new Set();
   const seenObserverIds = new Set();
 
-  for (const { pkg, fileLabel, unsignedOverrideReason, schemaV2OverrideReason } of byDevice.values()) {
+  for (const { pkg, fileLabel, unsignedOverrideReason } of byDevice.values()) {
     const pkgBoxMap = new Map((pkg.boxes || []).map((b) => [b.id, b]));
     let boxConflict = false;
     for (const boxId of pkg.boxIds) {
@@ -277,7 +260,6 @@ export async function mergeDevicePackages(packages, options = {}) {
       chainHead: pkg.chainHead,
       signatureStatus: pkg.signature.status,
       unsignedOverrideReason: unsignedOverrideReason || '',
-      schemaV2OverrideReason: schemaV2OverrideReason || '',
       keyRotated,
       appVersion: pkg.appVersion || 'unknown',
       exportedAt: pkg.exportedAt,
