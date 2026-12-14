@@ -12,16 +12,16 @@ export const PR_METHODS = new Set(['dhondt', 'sainte_lague', 'hare_largest_remai
 export const QUOTA_PLACEMENT_MODES = new Set(['by_votes', 'alternating']);
 
 export const PR_METHOD_LABELS_AR = {
-  dhondt: 'طريقة دي هوندت',
-  sainte_lague: 'طريقة سانت ليغو',
-  hare_largest_remainder: 'طريقة هير (أكبر البواقي)',
-  droop: 'طريقة دروب (أكبر البواقي)'
+  dhondt: 'طريقة القواسم المتتالية (١، ٢، ٣...)',
+  sainte_lague: 'طريقة القواسم الفردية (١، ٣، ٥...)',
+  hare_largest_remainder: 'طريقة القاسم البسيط — أكبر البواقي (الأصوات ÷ المقاعد)',
+  droop: 'طريقة القاسم المعدّل — أكبر البواقي (الأصوات ÷ [المقاعد + ١] + ١)'
 };
 
 export const VOTE_METHOD_LABELS_AR = {
-  individual: 'فردي (أعلى الأصوات)',
+  individual: 'النظام الفردي (أعلى الأصوات)',
   list_block: 'القائمة المغلقة (الفائز يحصد كل المقاعد)',
-  list_pr: 'القائمة النسبية (تمثيل نسبي)'
+  list_pr: 'القائمة النسبية (توزيع المقاعد نسبياً)'
 };
 
 /**
