@@ -54,9 +54,9 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="./icon-192.png">
   <link id="faviconLink" rel="icon" type="image/png" href="./icon-192.png">
 
-  <meta name="farz-app-version" content="59a830fb12fa">
+  <meta name="farz-app-version" content="a7331a4d582a">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
-  <script type="module" crossorigin src="./assets/index-B8PjFX_X.js"></script>
+  <script type="module" crossorigin src="./assets/index-DMIf8Xh2.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-UJde-Zce.css">
 </head>
 <body class="bg-slate-50 text-slate-900">
@@ -303,6 +303,17 @@
                 <div id="electionEndDateBox" class="hidden">
                   <label class="block text-xs font-extrabold text-slate-700 mb-1">إلى تاريخ</label>
                   <input type="date" id="electionEndDateInput" aria-label="تاريخ انتهاء الانتخابات" data-ev="change" data-fn="updateSetting" data-arg="electionEndDate" data-val="value" class="w-full text-sm font-semibold">
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="votingOpenTimeInput" class="block text-xs font-extrabold text-slate-700 mb-1">موعد فتح اللجان للتصويت</label>
+                  <input type="time" id="votingOpenTimeInput" aria-label="موعد فتح اللجان للتصويت" data-ev="change" data-fn="updateSetting" data-arg="votingOpenTime" data-val="value" class="w-full text-sm font-semibold">
+                </div>
+                <div>
+                  <label for="votingCloseTimeInput" class="block text-xs font-extrabold text-slate-700 mb-1">موعد إغلاق اللجان للتصويت</label>
+                  <input type="time" id="votingCloseTimeInput" aria-label="موعد إغلاق اللجان للتصويت" data-ev="change" data-fn="updateSetting" data-arg="votingCloseTime" data-val="value" class="w-full text-sm font-semibold">
                 </div>
               </div>
 

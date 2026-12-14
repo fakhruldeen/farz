@@ -29,6 +29,8 @@ export async function computeSettingsFingerprint(settings, candidates, opts = {}
     electionDurationMode: s.electionDurationMode || 'single',
     electionStartDate: String(s.electionStartDate || ''),
     electionEndDate: String(s.electionEndDate || ''),
+    votingOpenTime: String(s.votingOpenTime || ''),
+    votingCloseTime: String(s.votingCloseTime || ''),
     tallyDate: String(s.tallyDate || ''),
     tallyStartTime: String(s.tallyStartTime || ''),
     tallyEndAuto: s.tallyEndAuto !== false,

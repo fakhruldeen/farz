@@ -150,6 +150,8 @@
           electionDurationMode: 'single',
           electionStartDate: today,
           electionEndDate: today,
+          votingOpenTime: '',
+          votingCloseTime: '',
           tallyDate: today,
           tallyStartTime: nowTime,
           tallyEndAuto: true,
@@ -392,6 +394,7 @@
       'winnersCount', 'ballotChoicesMode', 'minChoices', 'maxChoices', 'exactChoices',
       'quorumEnabled', 'quorumMinAttendees', 'minVotesType', 'minVotesValue',
       'electionDurationMode', 'electionStartDate', 'electionEndDate',
+      'votingOpenTime', 'votingCloseTime',
       'tallyDate', 'tallyStartTime', 'tallyEndAuto', 'tallyEndDate', 'tallyEndTime',
       'boxMode'
     ]);
@@ -1028,6 +1031,8 @@
           electionDurationMode: 'single',
           electionStartDate: today,
           electionEndDate: today,
+          votingOpenTime: '09:00',
+          votingCloseTime: '17:00',
           tallyDate: today,
           tallyStartTime: nowTime,
           tallyEndAuto: true,
@@ -1422,6 +1427,8 @@
       });
       document.getElementById('electionStartDateInput').value = s.electionStartDate || getTodayDateString();
       document.getElementById('electionEndDateInput').value = s.electionEndDate || s.electionStartDate || getTodayDateString();
+      document.getElementById('votingOpenTimeInput').value = s.votingOpenTime || '';
+      document.getElementById('votingCloseTimeInput').value = s.votingCloseTime || '';
       applyElectionDurationModeUi(s.electionDurationMode || 'single');
 
       document.getElementById('tallyDateInput').value = s.tallyDate || getTodayDateString();
@@ -2337,6 +2344,9 @@
       const electionDateStr = s.electionDurationMode === 'multi'
         ? `من ${s.electionStartDate || '-'} إلى ${s.electionEndDate || '-'}`
         : `${s.electionStartDate || '-'}`;
+      const votingHoursStr = (s.votingOpenTime || s.votingCloseTime)
+        ? `فتح اللجان: ${s.votingOpenTime || '-'} — إغلاق اللجان: ${s.votingCloseTime || '-'}`
+        : '';
       const startStr = `${s.tallyDate || '-'} الساعة ${s.tallyStartTime || '-'}`;
       const endStr = s.tallyEndDate
         ? `${s.tallyEndDate}${s.tallyEndTime ? ' الساعة ' + s.tallyEndTime : ''}`
@@ -2344,7 +2354,7 @@
       const approvalStr = s.approvalDate
         ? `${s.approvalDate}${s.approvalTime ? ' الساعة ' + s.approvalTime : ''}`
         : '';
-      return { electionDateStr, startStr, endStr, approvalStr };
+      return { electionDateStr, votingHoursStr, startStr, endStr, approvalStr };
     }
 
     function setResultsTallyEndNow() {
@@ -2378,7 +2388,8 @@
       const sched = formatScheduleSummary();
       const subEl = document.getElementById('resultsMetaSubtitle');
       if (subEl) {
-        subEl.textContent = `تاريخ الانتخابات: ${sched.electionDateStr} | بدء الفرز: ${sched.startStr} | نهاية الفرز: ${sched.endStr}`;
+        const votingPart = sched.votingHoursStr ? ` (${sched.votingHoursStr})` : '';
+        subEl.textContent = `تاريخ الانتخابات: ${sched.electionDateStr}${votingPart} | بدء الفرز: ${sched.startStr} | نهاية الفرز: ${sched.endStr}`;
       }
     }
 
@@ -2691,8 +2702,9 @@
       const sched = formatScheduleSummary();
 
       document.getElementById('resultsElectionTitle').textContent = s.title || 'النتيجة النهائية للفرز';
+      const votingMetaPart = sched.votingHoursStr ? ` (${sched.votingHoursStr})` : '';
       document.getElementById('resultsMetaSubtitle').textContent =
-        `تاريخ الانتخابات: ${sched.electionDateStr} | بدء الفرز: ${sched.startStr} | نهاية الفرز: ${sched.endStr}`;
+        `تاريخ الانتخابات: ${sched.electionDateStr}${votingMetaPart} | بدء الفرز: ${sched.startStr} | نهاية الفرز: ${sched.endStr}`;
 
       const isFinished = !!(state.tallyFinished || state.resultApproved);
       const isApproved = !!state.resultApproved;
@@ -3286,6 +3298,9 @@
       const metaItems = [];
       if (sched.electionDateStr && sched.electionDateStr.trim() && sched.electionDateStr !== 'غير محدد') {
         metaItems.push({ label: 'تاريخ الانتخابات', html: `<strong>${escapeHtml(sched.electionDateStr)}</strong>` });
+      }
+      if (sched.votingHoursStr) {
+        metaItems.push({ label: 'مواعيد التصويت باللجان', html: `<strong>${escapeHtml(sched.votingHoursStr)}</strong>` });
       }
       metaItems.push({
         label: 'عدد المرشحين / المقاعد',
@@ -3987,6 +4002,7 @@
       const lines = [
         `محضر فرز أصوات: ${s.title || 'الانتخابات'}`,
         `تاريخ الانتخابات: ${sched.electionDateStr}`,
+        ...(sched.votingHoursStr ? [`مواعيد التصويت: ${sched.votingHoursStr}`] : []),
         `بدء الفرز: ${sched.startStr} | نهاية الفرز: ${sched.endStr}`,
         `----------------------------------------`,
         `إجمالي الأوراق المفروزة: ${data.totalBallots}`,
@@ -4037,6 +4053,7 @@
         ['بيانات وضوابط محضر الفرز', 'القيمة'],
         ['اسم الانتخابات / اللجنة', s.title || 'الانتخابات'],
         ['تاريخ الانتخابات', sched.electionDateStr],
+        ...(sched.votingHoursStr ? [['مواعيد فتح وإغلاق اللجان للتصويت', sched.votingHoursStr]] : []),
         ['موعد بدء الفرز', sched.startStr],
         ['موعد نهاية الفرز', sched.endStr],
         ['حالة الفرز والاعتماد', state.resultApproved ? 'معتمد نهائياً' : (state.tallyFinished ? 'نتيجة أولية (تم إنهاء الفرز قبل الاعتماد)' : 'جاري الفرز')],
