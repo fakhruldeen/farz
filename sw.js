@@ -1,4 +1,4 @@
-const CACHE_NAME = 'farz-pwa-v6-db50f69d1e2e';
+const CACHE_NAME = 'farz-pwa-v6-bfebe231371c';
 const CORE_ASSETS = [
   "./",
   "./assets/cairo-arabic-400-normal-CAYwymWN.woff",
