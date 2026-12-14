@@ -2406,13 +2406,16 @@
         const sigBadge = src.signatureStatus === 'signed'
           ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold">موقّع ECDSA ✓</span>'
           : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-extrabold">غير موقّع (unsigned)</span>';
+        const rotBadge = src.keyRotated
+          ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-extrabold">🔑 مفتاح مُعاد توليده</span>'
+          : '';
         return `
           <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
             <div>
               <span class="font-extrabold text-slate-900">جهاز #${idx + 1}: ${escapeHtml(src.deviceId)}</span>
               <span class="text-slate-600 mr-2">الصناديق: ${escapeHtml((src.boxIds || []).join(', '))} | الأوراق: ${src.ballotCount}</span>
             </div>
-            ${sigBadge}
+            <div class="flex items-center gap-1.5">${rotBadge}${sigBadge}</div>
           </div>
         `;
       }).join('');
@@ -3536,9 +3539,28 @@
     // =========================================================
     // تصدير واستيراد كافة بيانات التطبيق (JSON) والتصفير
     // =========================================================
+    async function ensureSigningKeyAndLogRotation() {
+      const keyPair = await getOrCreateSigningKeyPair();
+      if (keyPair && keyPair.rotated) {
+        logWorkflowEvent(
+          'key_rotated',
+          '🔑 إعادة توليد مفتاح التوقيع الرقمي',
+          `تم فقدان المفتاح السابق (${(keyPair.previousThumbprint || '').slice(0, 12)}...) وتوليد مفتاح جديد`
+        );
+        saveState();
+        await enqueueAuditEvent('KEY_ROTATED', null, {
+          previousThumbprint: keyPair.previousThumbprint || '',
+          newThumbprint: keyPair.newThumbprint || '',
+          reason: 'indexeddb_key_lost'
+        });
+        showToast('تنبيه: تم فقدان مفتاح التوقيع السابق وإعادة توليد مفتاح جديد؛ يُرجى التحقق عبر المطابقة الورقية.', 'warning');
+      }
+      return keyPair;
+    }
+
     async function exportBackupJson() {
       await eventWriteQueue;
-      const keyPair = await getOrCreateSigningKeyPair();
+      const keyPair = await ensureSigningKeyAndLogRotation();
       const exportPkg = await buildExportPackage({
         state,
         deviceId: DEVICE_ID,
@@ -4502,7 +4524,7 @@ self.addEventListener('fetch', (event) => {
       setupDynamicPwaManifest();
       updatePwaInstallUiState();
       requestStoragePersistence();
-      verifyAuditLogOnStartup();
+      verifyAuditLogOnStartup().then(() => ensureSigningKeyAndLogRotation());
       renderApp();
     });
 

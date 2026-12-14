@@ -27,4 +27,7 @@ Farz generates an ECDSA P-256 keypair per device using WebCrypto (`extractable: 
 **Option 1 (Re-key with a new public key and an explicit chain-break marker)** is recommended because it preserves `extractable: false` security, avoids passphrase friction for committee members, and makes key loss explicitly visible during coordinator merge rather than failing silently.
 
 ## Consequences
-- No code changes are implemented yet; this decision is recorded under **Needs decision** for the user/committee to choose between Option 1, Option 2, or Option 3 before implementation.
+- **Implemented (Option 1)**:
+  - `getOrCreateSigningKeyPair()` in `src/core/crypto.js` tracks the SHA-256 thumbprint of the public key in `localStorage` (`farz_signing_pub_thumbprint_v1`). When IndexedDB is cleared and a new keypair is generated while a prior thumbprint exists, it returns `rotated: true`.
+  - `ensureSigningKeyAndLogRotation()` in `src/app.js` appends a `KEY_ROTATED` event to `state.events`, logs to `workflowLogs`, and alerts the user.
+  - `mergeDevicePackages()` in `src/core/merge.js` detects `KEY_ROTATED` events, surfaces a merge warning, and marks `keyRotated: true` in `sources` so the coordinator UI displays a `🔑 مفتاح مُعاد توليده` badge.

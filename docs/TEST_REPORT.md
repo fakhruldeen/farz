@@ -10,11 +10,11 @@
 - `npm run build` (`vite build` + تحديث الأصول الجذرية): **نجاح** — تم بناء `dist/` ونسخ الأصول إلى الجذر مع حزمة Tailwind CSS وخطوط `Cairo` محلياً وتوليد قائمة precache في `sw.js`.
 
 ### ب. اختبارات الوحدة والاختبارات الذهبية (Vitest — `npm test` مع `pretest: vite build`)
-- **27/27 اختباراً ناجحاً** عبر 4 ملفات (بما في ذلك التشغيل من `dist/` فارغ):
+- **28/28 اختباراً ناجحاً** عبر 4 ملفات (بما في ذلك التشغيل من `dist/` فارغ):
   - `tests/buildMeta.test.js` (1 اختبار): التحقق من وجود `<meta name="farz-app-version">` وتطابقه مع تجزئة `CACHE_NAME` في `dist/sw.js`.
   - `tests/core.test.js` (10 اختبارات): `evaluateBallotValidity` (أوضاع `range` و `exact`)، `computeResultsData` (التعادل، النصاب، كل أنواع الحد الأدنى للأصوات، الاختبار الذهبي)، و `escapeHtml`.
   - `tests/eventLog.test.js` (7 اختبارات): اختبار Known-Answer (KAT) لتجزئة `sha256Hex('abc')`، توليد `deviceId`، سلسلة الأحداث الملحقة فقط، كشف التلاعب ببايت واحد، وتوقيع ECDSA P-256.
-  - `tests/mergeAndReconcile.test.js` (9 اختبارات): دمج جهازين، رفض تعارض `boxId` بين جهازين، استبدال التصدير الأقدم لنفس `deviceId` بعد التأكيد، رفض اختلاف `settingsFingerprint`، رفض التوقيع الفاسد، رفض المخطط غير الصالح، ومطابقة العدد الورقي.
+  - `tests/mergeAndReconcile.test.js` (10 اختبارات): دمج جهازين، رفض تعارض `boxId` بين جهازين، استبدال التصدير الأقدم لنفس `deviceId` بعد التأكيد، رصد حدث `KEY_ROTATED` وإظهار التنبيه، رفض اختلاف `settingsFingerprint`، رفض التوقيع الفاسد، رفض المخطط غير الصالح، ومطابقة العدد الورقي.
 
 ### ج. اختبارات الطرف إلى الطرف وإمكانية الوصول (Playwright + axe-core — `npm run test:e2e`)
 - **نجاح كامل (`ALL E2E & AXE-CORE CHECKS PASSED!`)**:

@@ -197,11 +197,17 @@ export async function mergeDevicePackages(packages, options = {}) {
       Object.assign(mergedStatusOverrides, pkg.statusOverrides);
     }
 
+    const keyRotated = (pkg.events || []).some((ev) => ev.type === 'KEY_ROTATED');
+    if (keyRotated) {
+      warnings.push(`جهاز (${pkg.deviceId}): تم رصد إعادة توليد مفتاح التوقيع الرقمي (KEY_ROTATED) — يُرجى مراجعة المطابقة الورقية.`);
+    }
+
     sources.push({
       deviceId: pkg.deviceId,
       boxIds: [...pkg.boxIds],
       chainHead: pkg.chainHead,
       signatureStatus: pkg.signature.status,
+      keyRotated,
       appVersion: pkg.appVersion || 'unknown',
       exportedAt: pkg.exportedAt,
       eventCount: pkg.events.length,

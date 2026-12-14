@@ -129,12 +129,16 @@ function idbPut(db, key, val) {
   });
 }
 
+const PUB_THUMBPRINT_KEY = 'farz_signing_pub_thumbprint_v1';
+
 /**
  * Loads or generates a non-extractable ECDSA P-256 keypair stored in IndexedDB.
+ * Detects key loss when a prior public-key thumbprint exists in localStorage.
  * Returns null if WebCrypto or IndexedDB is unavailable.
- * @returns {Promise<{ privateKey: CryptoKey, publicKeyJwk: JsonWebKey } | null>}
+ * @param {Storage} [storage]
+ * @returns {Promise<{ privateKey: CryptoKey, publicKeyJwk: JsonWebKey, rotated: boolean, previousThumbprint?: string, newThumbprint?: string } | null>}
  */
-export async function getOrCreateSigningKeyPair() {
+export async function getOrCreateSigningKeyPair(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
   if (typeof crypto === 'undefined' || !crypto.subtle || typeof indexedDB === 'undefined') {
     return null;
   }
@@ -142,17 +146,43 @@ export async function getOrCreateSigningKeyPair() {
     const db = await openKeyDb();
     const existing = await idbGet(db, SIGNING_KEY_ID);
     if (existing && existing.privateKey && existing.publicKeyJwk) {
-      return existing;
+      const thumb = await sha256Hex(canonicalJson(existing.publicKeyJwk));
+      if (storage && !storage.getItem(PUB_THUMBPRINT_KEY)) {
+        try {
+          storage.setItem(PUB_THUMBPRINT_KEY, thumb);
+        } catch (_e) {
+          // Ignore storage quota errors
+        }
+      }
+      return { ...existing, rotated: false, newThumbprint: thumb };
     }
+
+    const previousThumbprint = storage ? (storage.getItem(PUB_THUMBPRINT_KEY) || '') : '';
     const keyPair = await crypto.subtle.generateKey(
       { name: 'ECDSA', namedCurve: 'P-256' },
       false, // non-extractable private key
       ['sign', 'verify']
     );
     const publicKeyJwk = await crypto.subtle.exportKey('jwk', keyPair.publicKey);
+    const newThumbprint = await sha256Hex(canonicalJson(publicKeyJwk));
     const record = { privateKey: keyPair.privateKey, publicKeyJwk };
     await idbPut(db, SIGNING_KEY_ID, record);
-    return record;
+
+    if (storage) {
+      try {
+        storage.setItem(PUB_THUMBPRINT_KEY, newThumbprint);
+      } catch (_e) {
+        // Ignore storage quota errors
+      }
+    }
+
+    const rotated = Boolean(previousThumbprint && previousThumbprint !== newThumbprint);
+    return {
+      ...record,
+      rotated,
+      ...(rotated ? { previousThumbprint } : {}),
+      newThumbprint
+    };
   } catch (_e) {
     return null;
   }

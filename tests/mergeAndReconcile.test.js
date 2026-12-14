@@ -178,6 +178,46 @@ describe('mergeDevicePackages', () => {
     expect(confirmed.mergedState.ballots).toHaveLength(6);
     expect(confirmed.warnings.some((w) => w.includes('استبدال'))).toBe(true);
   });
+
+  it('surfaces a warning and keyRotated flag when a package contains a KEY_ROTATED event', async () => {
+    const pkg = await makeSignedDevicePkg({
+      deviceId: 'dev_rot',
+      boxId: 'box_1',
+      boxName: 'صندوق 1',
+      votesByCand: { c1: 3 }
+    });
+    // Append a KEY_ROTATED event and re-sign with a new keypair
+    const kp2 = await crypto.subtle.generateKey(
+      { name: 'ECDSA', namedCurve: 'P-256' },
+      false,
+      ['sign', 'verify']
+    );
+    const pub2 = await crypto.subtle.exportKey('jwk', kp2.publicKey);
+    await appendEvent(pkg.events, {
+      deviceId: 'dev_rot',
+      boxId: null,
+      type: 'KEY_ROTATED',
+      payload: { previousThumbprint: 'old', newThumbprint: 'new', reason: 'indexeddb_key_lost' }
+    });
+    const { buildExportPackage } = await import('../src/core/index.js');
+    const resigned = await buildExportPackage({
+      state: {
+        settings: pkg.settings,
+        boxes: pkg.boxes,
+        candidates: pkg.candidates,
+        ballots: pkg.ballots,
+        events: pkg.events
+      },
+      deviceId: 'dev_rot',
+      appVersion: 'v2-test',
+      keyPair: { privateKey: kp2.privateKey, publicKeyJwk: pub2 }
+    });
+
+    const res = await mergeDevicePackages([resigned]);
+    expect(res.ok).toBe(true);
+    expect(res.sources[0].keyRotated).toBe(true);
+    expect(res.warnings.some((w) => w.includes('KEY_ROTATED'))).toBe(true);
+  });
 });
 
 describe('evaluateReconciliation', () => {
