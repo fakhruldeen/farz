@@ -54,7 +54,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="./icon-192.png">
   <link id="faviconLink" rel="icon" type="image/png" href="./icon-192.png">
 
-  <meta name="farz-app-version" content="d00184f07de6">
+  <meta name="farz-app-version" content="f5a7caf36e9a">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
   <script type="module" crossorigin src="./assets/index-s0ROHhMG.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-C7kba01H.css">
@@ -871,13 +871,15 @@
           تم تطوير تطبيق (<a href="https://fakhr.me/farz" target="_blank" rel="noopener noreferrer" class="text-civic-900 font-black underline">فرز</a>) بواسطة
           <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="text-civic-900 font-black underline">محمد فؤاد فخرالدين</a>,
           واتاحته مجانا للمؤسسات الغير هادفة للربح وذلك دون ادنى مسئولية عليه
-          ·
-          <button type="button" onclick="openAboutModal()" class="text-civic-900 font-black underline hover:text-civic-700">ℹ️ عن فرز</button>
         </p>
       </div>
 
       <!-- يسار الفوتر: أزرار التصدير والاستيراد والتصفير -->
       <div class="flex flex-wrap items-center justify-center gap-2 shrink-0">
+        <button type="button" onclick="openAboutModal()" title="عن تطبيق فرز والإمكانيات التقنية" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-extrabold transition">
+          ℹ️ عن فرز
+        </button>
+
         <button type="button" onclick="openDataActionModal('export')" title="تصدير كافة البيانات إلى ملف JSON" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-extrabold transition">
           📤 تصدير
         </button>
@@ -1228,12 +1230,6 @@
       <div class="pt-2 border-t border-slate-100 flex justify-end">
         <button type="button" onclick="closeAboutModal()" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold transition">
           إغلاق
-        </button>
-      </div>
-    </div>
-  </div>
-        <button type="button" onclick="closeHelpModal()" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold transition">
-          فهمت، إغلاق
         </button>
       </div>
     </div>
