@@ -1,6 +1,12 @@
 export { escapeHtml } from './escape.js';
 export { getAuthorPhotoDataUrl } from './authorPhoto.js';
 export {
+  extractAppVersionFromHtml,
+  isVersionDifferent,
+  fetchRemoteAppVersion,
+  applyLocalAppUpdate
+} from './appUpdate.js';
+export {
   getVoteCountsMap,
   getInvalidVoteCountsMap,
   evaluateBallotValidity,

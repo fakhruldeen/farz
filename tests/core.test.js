@@ -5,7 +5,9 @@ import {
   computePerBoxCandidateVotes,
   computeTaxonomyBreakdown,
   computeSettingsFingerprint,
-  escapeHtml
+  escapeHtml,
+  extractAppVersionFromHtml,
+  isVersionDifferent
 } from '../src/core/index.js';
 
 describe('evaluateBallotValidity', () => {
@@ -329,5 +331,17 @@ describe('computeTaxonomyBreakdown', () => {
       {}
     );
     expect(fp3).not.toBe(fp1);
+  });
+
+  it('extracts farz-app-version meta and detects version updates cleanly', () => {
+    expect(extractAppVersionFromHtml('<meta name="farz-app-version" content="abc123def456">')).toBe('abc123def456');
+    expect(extractAppVersionFromHtml('<meta content="xyz789" name="farz-app-version" />')).toBe('xyz789');
+    expect(extractAppVersionFromHtml('<html></html>')).toBe('');
+
+    expect(isVersionDifferent('abc123', 'def456')).toBe(true);
+    expect(isVersionDifferent('abc123', 'abc123')).toBe(false);
+    expect(isVersionDifferent('dev', 'def456')).toBe(false);
+    expect(isVersionDifferent('__FARZ_APP_VERSION__', 'def456')).toBe(false);
+    expect(isVersionDifferent('abc123', '__FARZ_APP_VERSION__')).toBe(false);
   });
 });

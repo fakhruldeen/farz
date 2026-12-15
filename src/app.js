@@ -1,6 +1,9 @@
     import {
       escapeHtml,
       getAuthorPhotoDataUrl,
+      isVersionDifferent,
+      fetchRemoteAppVersion,
+      applyLocalAppUpdate,
       evaluateBallotValidity as coreEvaluateBallotValidity,
       computePerBoxCandidateVotes as coreComputePerBoxCandidateVotes,
       computeResultsData as coreComputeResultsData,
@@ -7087,6 +7090,61 @@ self.addEventListener('fetch', (event) => {
       });
     }
 
+    let dismissedUpdateVersion = '';
+
+    function hasFarzExistingData() {
+      const s = state.settings || {};
+      const hasTitle = Boolean(String(s.electionTitle || '').trim());
+      const hasCandidates = Array.isArray(state.candidates) && state.candidates.length > 0;
+      const hasBallots = Array.isArray(state.ballots) && state.ballots.length > 0;
+      const hasListsOrQuotas = (Array.isArray(s.lists) && s.lists.length > 0)
+        || (Array.isArray(s.seatsList) && s.seatsList.length > 0)
+        || (Array.isArray(s.quotas) && s.quotas.length > 0);
+      return hasTitle || hasCandidates || hasBallots || hasListsOrQuotas;
+    }
+
+    async function checkForAppUpdate() {
+      try {
+        const isHttpHost = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+        if (!isHttpHost || window.location.href === 'about:srcdoc') return;
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+        const localVersion = getAppVersion();
+        const remoteVersion = await fetchRemoteAppVersion('./index.html');
+        if (!isVersionDifferent(localVersion, remoteVersion)) return;
+        if (dismissedUpdateVersion === remoteVersion) return;
+
+        if (!hasFarzExistingData()) {
+          showToast('🔄 يتوفر إصدار أحدث من التطبيق، جاري التحديث تلقائياً...', 'info');
+          await applyLocalAppUpdate();
+          return;
+        }
+
+        const localEl = document.getElementById('appUpdateLocalVer');
+        const remoteEl = document.getElementById('appUpdateRemoteVer');
+        if (localEl) localEl.textContent = localVersion;
+        if (remoteEl) remoteEl.textContent = remoteVersion;
+        document.getElementById('appUpdateModal')?.classList.remove('hidden');
+      } catch {
+        // Ignore network errors while offline or unreachable
+      }
+    }
+
+    function closeAppUpdateModal() {
+      const remoteVer = document.getElementById('appUpdateRemoteVer')?.textContent || '';
+      if (remoteVer && remoteVer !== '—') dismissedUpdateVersion = remoteVer;
+      document.getElementById('appUpdateModal')?.classList.add('hidden');
+    }
+
+    function exportBeforeAppUpdate() {
+      document.getElementById('appUpdateModal')?.classList.add('hidden');
+      openDataActionModal('export');
+    }
+
+    async function confirmAppUpdateNow() {
+      showToast('🔄 جاري تحديث التطبيق المحلي...', 'info');
+      await applyLocalAppUpdate();
+    }
+
     // التشغيل الأولي عند تحميل الصفحة
     window.addEventListener('DOMContentLoaded', () => {
       setupDelegatedUiEvents();
@@ -7103,7 +7161,9 @@ self.addEventListener('fetch', (event) => {
       initIndexedDbAndMigration()
         .then(() => initAppLockOnLoad())
         .then(() => verifyAuditLogOnStartup())
-        .then(() => ensureSigningKeyAndLogRotation());
+        .then(() => ensureSigningKeyAndLogRotation())
+        .then(() => setTimeout(() => checkForAppUpdate(), 1200));
+      window.addEventListener('online', () => { checkForAppUpdate(); });
       renderApp();
       initLegalConsentOnLoad();
       if (stateLoadCorruptError) {
@@ -7127,6 +7187,9 @@ self.addEventListener('fetch', (event) => {
       toggleExportEncryptedInputs,
       unlockAppWithPin,
       clearCurrentSelection,
+      closeAppUpdateModal,
+      confirmAppUpdateNow,
+      exportBeforeAppUpdate,
       closeBulkModal,
       closeAboutModal,
       closeConfirmModal,

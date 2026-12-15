@@ -27,6 +27,10 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.searchParams.has('_vercheck')) {
+    event.respondWith(fetch(event.request));
+    return;
+  }
 
   const isHtmlOrManifest =
     event.request.mode === 'navigate' ||

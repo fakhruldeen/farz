@@ -1,6 +1,9 @@
 import {
   escapeHtml,
   getAuthorPhotoDataUrl,
+  isVersionDifferent,
+  fetchRemoteAppVersion,
+  applyLocalAppUpdate,
   getOrCreateDeviceId,
   getOrCreateSigningKeyPair,
   computeJwkThumbprint,
@@ -2027,6 +2030,50 @@ function declineLegalConsent() {
   window.location.href = 'https://fakhr.me';
 }
 
+let dismissedUpdateVersion = '';
+
+async function checkForAppUpdate() {
+  try {
+    const isHttpHost = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+    if (!isHttpHost || window.location.href === 'about:srcdoc') return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    const localVersion = getAppVersion();
+    const remoteVersion = await fetchRemoteAppVersion('./index.html');
+    if (!isVersionDifferent(localVersion, remoteVersion)) return;
+    if (dismissedUpdateVersion === remoteVersion) return;
+
+    if (isCheckingStateClean(state)) {
+      showToast('🔄 يتوفر إصدار أحدث من التطبيق، جاري التحديث تلقائياً...', 'info');
+      await applyLocalAppUpdate();
+      return;
+    }
+
+    const localEl = document.getElementById('appUpdateLocalVer');
+    const remoteEl = document.getElementById('appUpdateRemoteVer');
+    if (localEl) localEl.textContent = localVersion;
+    if (remoteEl) remoteEl.textContent = remoteVersion;
+    document.getElementById('appUpdateModal')?.classList.remove('hidden');
+  } catch {
+    // Ignore network errors while offline or unreachable
+  }
+}
+
+function closeAppUpdateModal() {
+  const remoteVer = document.getElementById('appUpdateRemoteVer')?.textContent || '';
+  if (remoteVer && remoteVer !== '—') dismissedUpdateVersion = remoteVer;
+  document.getElementById('appUpdateModal')?.classList.add('hidden');
+}
+
+function exportBeforeAppUpdate() {
+  document.getElementById('appUpdateModal')?.classList.add('hidden');
+  openDataActionModal('export');
+}
+
+async function confirmAppUpdateNow() {
+  showToast('🔄 جاري تحديث التطبيق المحلي...', 'info');
+  await applyLocalAppUpdate();
+}
+
 const ACTIONS = {
   switchMode,
   submitAdminPin,
@@ -2100,7 +2147,10 @@ const ACTIONS = {
   switchLegalDocTab,
   updateConsentBtnState,
   acceptLegalConsent,
-  declineLegalConsent
+  declineLegalConsent,
+  closeAppUpdateModal,
+  exportBeforeAppUpdate,
+  confirmAppUpdateNow
 };
 
 function setupDelegatedEvents() {
@@ -2179,6 +2229,8 @@ async function init() {
   if (!hasConsent) {
     document.getElementById('legalConsentModal')?.classList.remove('hidden');
   }
+  setTimeout(() => { checkForAppUpdate(); }, 1200);
+  window.addEventListener('online', () => { checkForAppUpdate(); });
   if (pendingImportResolve) pendingImportResolve = null;
   switchMode('home');
 }

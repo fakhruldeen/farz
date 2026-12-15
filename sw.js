@@ -1,4 +1,4 @@
-const CACHE_NAME = 'farz-pwa-v6-5f30ec5ba2ef';
+const CACHE_NAME = 'farz-pwa-v6-3ce57a7e30a8';
 const CORE_ASSETS = [
   "./",
   "./assets/cairo-arabic-400-normal-CAYwymWN.woff",
@@ -31,10 +31,10 @@ const CORE_ASSETS = [
   "./assets/cairo-latin-ext-800-normal-RObK5hVW.woff",
   "./assets/cairo-latin-ext-900-normal-BVFDAocv.woff",
   "./assets/cairo-latin-ext-900-normal-B_6SsW4a.woff2",
-  "./assets/checking-BKLMGSax.js",
-  "./assets/core-8tM21HNL.js",
-  "./assets/core-Dnc-yKE7.css",
-  "./assets/main-C2-6wmIe.js",
+  "./assets/checking-Ckh1sT_t.js",
+  "./assets/core-6YPuIw2P.css",
+  "./assets/core-C_vYj1zx.js",
+  "./assets/main-C_QIov0q.js",
   "./checking/index.html",
   "./fakhr-sm.jpg",
   "./icon-192.png",
@@ -65,6 +65,10 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.searchParams.has('_vercheck')) {
+    event.respondWith(fetch(event.request));
+    return;
+  }
 
   const isHtmlOrManifest =
     event.request.mode === 'navigate' ||
