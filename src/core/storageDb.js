@@ -136,6 +136,34 @@ export async function idbClearAllState() {
 }
 
 /**
+ * Atomically replaces snapshot, settings, and events in IndexedDB.
+ * Used when restoring a full backup, applying a coordinator merge, or loading sample data.
+ * @param {object} stateObj
+ */
+export async function idbReplaceFullState(stateObj) {
+  if (simulatedWriteFailure) {
+    throw new Error('فشل محاكى في الكتابة إلى IndexedDB.');
+  }
+  const db = await openFarzDb();
+  const events = Array.isArray(stateObj.events) ? stateObj.events : [];
+  const { settings, events: _ev, ...rest } = stateObj;
+  const tx = db.transaction([STORE_SNAPSHOTS, STORE_SETTINGS, STORE_EVENTS], 'readwrite');
+  const snapStore = tx.objectStore(STORE_SNAPSHOTS);
+  const setStore = tx.objectStore(STORE_SETTINGS);
+  const evStore = tx.objectStore(STORE_EVENTS);
+  snapStore.clear();
+  setStore.clear();
+  evStore.clear();
+  snapStore.put({ id: 'current', ...rest });
+  setStore.put({ id: 'current', ...(settings || {}) });
+  for (const ev of events) {
+    evStore.put(ev);
+  }
+  await txDone(tx);
+  db.close();
+}
+
+/**
  * Migrates legacy localStorage state into IndexedDB and verifies record count.
  * Keeps the original localStorage key intact until user confirms cleanup.
  * @param {object} parsedState

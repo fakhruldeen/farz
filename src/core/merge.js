@@ -316,7 +316,13 @@ export async function mergeDevicePackages(packages, options = {}) {
         }
       }
     }
-    Object.assign(mergedStatusOverrides, derivedOverrides || {});
+    for (const [cid, ovVal] of Object.entries(derivedOverrides || {})) {
+      if (mergedStatusOverrides[cid] && mergedStatusOverrides[cid] !== ovVal) {
+        errors.push(`تعارض تعديلات حالات المرشحين للمرشح (${cid}) بين الأجهزة؛ يُحسم القرار مركزياً على جهاز المنسق.`);
+      } else {
+        mergedStatusOverrides[cid] = ovVal;
+      }
+    }
 
     const keyRotated = (pkg.events || []).some((ev) => ev.type === 'KEY_ROTATED');
     if (keyRotated) {

@@ -53,6 +53,7 @@ export {
   idbSaveStateSnapshot,
   idbLoadFullState,
   idbClearAllState,
+  idbReplaceFullState,
   idbMigrateFromState,
   setSimulatedIdbFailure
 } from './storageDb.js';

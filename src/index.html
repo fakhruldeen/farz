@@ -1846,7 +1846,9 @@
   </div>
 
   <!-- حاوية الإشعارات السريعة (Toasts) -->
-  <div id="toastContainer" class="fixed bottom-4 left-4 z-50 space-y-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+  <aside aria-label="إشعارات النظام">
+    <div id="toastContainer" role="status" aria-live="polite" class="fixed bottom-4 left-4 z-50 space-y-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+  </aside>
 
   <!-- إطار طباعة مخفي لضمان عمل الطباعة داخل جميع المتصفحات -->
   <iframe id="hiddenPrintFrame" class="hidden" title="إطار الطباعة"></iframe>

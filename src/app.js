@@ -30,6 +30,7 @@
       idbSaveStateSnapshot,
       idbLoadFullState,
       idbClearAllState,
+      idbReplaceFullState,
       idbMigrateFromState,
       setSimulatedIdbFailure
     } from './core/index.js';
@@ -254,6 +255,26 @@
         idbSaveStateSnapshot(state).catch((e) => {
           console.error('تعذر حفظ لقطة الحالة في IndexedDB:', e);
           blockOnStorageError(e && e.message ? e.message : 'فشل الحفظ في IndexedDB');
+        });
+      }
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        saveErrorToastShown = false;
+      } catch (e) {
+        console.warn('تعذر حفظ البيانات في localStorage:', e);
+        if (typeof indexedDB === 'undefined' && !saveErrorToastShown) {
+          saveErrorToastShown = true;
+          showToast('تحذير: تعذر حفظ البيانات في المتصفح (قد تكون الذاكرة ممتلئة) — يُرجى تصدير نسخة JSON فوراً!', 'error');
+        }
+      }
+    }
+
+    function saveFullStateWithEvents() {
+      if (typeof indexedDB !== 'undefined') {
+        const snapshotCopy = JSON.parse(JSON.stringify(state));
+        eventWriteQueue = eventWriteQueue.then(() => idbReplaceFullState(snapshotCopy)).catch((e) => {
+          console.error('تعذر استبدال الحالة الكاملة وسجل الأحداث في IndexedDB:', e);
+          blockOnStorageError(e && e.message ? e.message : 'فشل حفظ السجل الكامل في IndexedDB');
         });
       }
       try {
@@ -1068,7 +1089,7 @@
       };
 
       selectedCandidateIds.clear();
-      saveState();
+      saveFullStateWithEvents();
       renderApp();
       showToast(`تم تحميل البيانات التجريبية (${candidates.length} مرشحين، ${boxes.length} صناديق، ${ballots.length} ورقة، ${events.length} حدثاً موثقاً).`, 'success');
     }
@@ -1866,6 +1887,13 @@
         enqueueAuditEvent('TALLY_RESUME', null, { pauseId: resumedLog.id, resumedDate: resumedLog.resumedDate, resumedAt: resumedLog.resumedAt });
       }
       renderTallyStage();
+      const pauseBtnEl = document.getElementById('pauseTallyBtn');
+      if (pauseBtnEl && document.activeElement === pauseBtnEl) {
+        pauseBtnEl.blur();
+      }
+      if (document.activeElement && document.activeElement.closest && document.activeElement.closest('#tallyPausedBanner')) {
+        document.activeElement.blur();
+      }
       showToast('تم استئناف عملية الفرز وتفعيل لوحة التصويت.', 'success');
     }
 
@@ -2106,11 +2134,15 @@
           boardArea.style.pointerEvents = 'none';
           boardArea.style.filter = 'grayscale(45%)';
           boardArea.setAttribute('aria-disabled', 'true');
+          boardArea.querySelectorAll('button').forEach((btn) => { btn.disabled = true; });
         } else {
           boardArea.style.opacity = '';
           boardArea.style.pointerEvents = '';
           boardArea.style.filter = '';
           boardArea.removeAttribute('aria-disabled');
+          boardArea.querySelectorAll('button').forEach((btn) => {
+            if (btn.id !== 'submitValidBtn') btn.disabled = false;
+          });
         }
       }
 
@@ -4446,7 +4478,7 @@
       }
       selectedCandidateIds.clear();
       updateSoundIcons();
-      saveState();
+      saveFullStateWithEvents();
       renderApp();
       if (res.warnings && res.warnings.length > 0) {
         showToast(`تم دمج ${fileCount} ملف بنجاح مع تنبيهات: ${res.warnings[0]}`, 'warning');
@@ -4804,6 +4836,10 @@
             () => {
               const def = createDefaultState();
               const importedBoxes = Array.isArray(source.boxes) && source.boxes.length ? source.boxes : def.boxes;
+              const importedEvents = Array.isArray(source.events) ? source.events : [];
+              const derivedOverrides = importedEvents.length > 0
+                ? deriveStatusOverridesFromEvents(importedEvents)
+                : (source.statusOverrides && typeof source.statusOverrides === 'object' ? source.statusOverrides : {});
               state = {
                 ...def,
                 ...source,
@@ -4818,7 +4854,7 @@
                 committeeMembers: Array.isArray(source.committeeMembers) ? source.committeeMembers : [],
                 observers: Array.isArray(source.observers) ? source.observers : [],
                 ballots: Array.isArray(source.ballots) ? source.ballots : [],
-                statusOverrides: source.statusOverrides && typeof source.statusOverrides === 'object' ? source.statusOverrides : {},
+                statusOverrides: derivedOverrides,
                 tallyPaused: !!source.tallyPaused,
                 pauseLogs: Array.isArray(source.pauseLogs) ? source.pauseLogs : [],
                 tallyFinished: !!(source.tallyFinished || source.resultApproved),
@@ -4828,12 +4864,12 @@
                 approvedReportSha256: source.approvedReportSha256 || '',
                 workflowLogs: Array.isArray(source.workflowLogs) ? source.workflowLogs : [],
                 reconciliation: source.reconciliation && typeof source.reconciliation === 'object' ? source.reconciliation : {},
-                events: Array.isArray(source.events) ? source.events : [],
+                events: importedEvents,
                 mergedFromSources: Array.isArray(source.mergedFromSources) ? source.mergedFromSources : null
               };
               selectedCandidateIds.clear();
               updateSoundIcons();
-              saveState();
+              saveFullStateWithEvents();
               renderApp();
               showToast('تمت استعادة النسخة بنجاح', 'success');
             }
@@ -5069,6 +5105,9 @@
           }
         }
       } else if (e.key === 'Enter') {
+        if (e.target && e.target.id === 'pauseTallyBtn') {
+          return;
+        }
         e.preventDefault();
         recordValidBallot();
       } else if (e.key.toLowerCase() === 'x' || e.key === 'ء' || e.code === 'KeyX') {

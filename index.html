@@ -54,9 +54,9 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="./icon-192.png">
   <link id="faviconLink" rel="icon" type="image/png" href="./icon-192.png">
 
-  <meta name="farz-app-version" content="a0bf89eddb16">
+  <meta name="farz-app-version" content="e2c876107a67">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
-  <script type="module" crossorigin src="./assets/index-BKWYR7Uh.js"></script>
+  <script type="module" crossorigin src="./assets/index-Dj1vckyJ.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-X4K9bDnv.css">
 </head>
 <body class="bg-slate-50 text-slate-900">
@@ -1847,7 +1847,9 @@
   </div>
 
   <!-- حاوية الإشعارات السريعة (Toasts) -->
-  <div id="toastContainer" class="fixed bottom-4 left-4 z-50 space-y-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+  <aside aria-label="إشعارات النظام">
+    <div id="toastContainer" role="status" aria-live="polite" class="fixed bottom-4 left-4 z-50 space-y-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+  </aside>
 
   <!-- إطار طباعة مخفي لضمان عمل الطباعة داخل جميع المتصفحات -->
   <iframe id="hiddenPrintFrame" class="hidden" title="إطار الطباعة"></iframe>
