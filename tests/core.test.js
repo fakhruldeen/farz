@@ -284,6 +284,29 @@ describe('computeTaxonomyBreakdown', () => {
     expect(breakdown.lists[0].status).toBe('above_max');
   });
 
+  it('applies manual taxonomyOverrides for status, winnersCount, and reason', () => {
+    const breakdown = computeTaxonomyBreakdown({
+      ranked: sampleRanked,
+      validBallots: 300,
+      quotaRules: [
+        { id: 'q2', name: 'الشباب', targetMode: 'count', targetValue: 1, min: 1, max: 1 }
+      ],
+      taxonomyOverrides: {
+        'quota:الشباب': {
+          statusOverride: 'ok',
+          winnersOverride: 1,
+          reason: 'اعتماد فوز مرشح الشباب بقرار اللجنة'
+        }
+      }
+    });
+    const youth = breakdown.quotas[0];
+    expect(youth.autoStatus).toBe('below_min');
+    expect(youth.status).toBe('ok');
+    expect(youth.winnersCount).toBe(1);
+    expect(youth.overridden).toBe(true);
+    expect(youth.overrideReason).toBe('اعتماد فوز مرشح الشباب بقرار اللجنة');
+  });
+
   it('keeps settingsFingerprint identical when taxonomy rules are empty', async () => {
     const baseSettings = {
       title: 'انتخابات الجمعية',

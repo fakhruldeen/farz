@@ -247,11 +247,18 @@ export function computeTaxonomyBreakdown({
   validBallots = 0,
   seatRules = [],
   listRules = [],
-  quotaRules = []
+  quotaRules = [],
+  taxonomyOverrides = {}
 }) {
   const totalWinners = ranked.filter((c) => c.finalStatus === 'winner').length;
+  const statusLabelsMap = {
+    ok: 'مستوفي ✓',
+    below_min: 'أقل من الحد الأدنى',
+    above_max: 'تجاوز الحد الأعلى',
+    below_target: 'أقل من المطلوب'
+  };
 
-  const evaluateCategory = (rules, field) => {
+  const evaluateCategory = (rules, field, categoryKey) => {
     if (!Array.isArray(rules) || rules.length === 0) return [];
     return rules
       .filter((r) => r && typeof r.name === 'string' && r.name.trim())
@@ -267,39 +274,53 @@ export function computeTaxonomyBreakdown({
         const matched = ranked.filter((c) => String(c[field] || '').trim() === ruleName);
         const votes = matched.reduce((sum, c) => sum + (c.votes || 0), 0);
         const invalidVotes = matched.reduce((sum, c) => sum + (c.invalidVotes || 0), 0);
-        const winnersCount = matched.filter((c) => c.finalStatus === 'winner').length;
+        const autoWinnersCount = matched.filter((c) => c.finalStatus === 'winner').length;
         const pctVotes = validBallots > 0 ? ((votes / validBallots) * 100).toFixed(1) : '0.0';
-        const pctWinners = totalWinners > 0 ? ((winnersCount / totalWinners) * 100).toFixed(1) : '0.0';
-        const actualMetric = targetMode === 'percent' ? Number(pctWinners) : winnersCount;
+        const autoPctWinners = totalWinners > 0 ? ((autoWinnersCount / totalWinners) * 100).toFixed(1) : '0.0';
+        const actualMetric = targetMode === 'percent' ? Number(autoPctWinners) : autoWinnersCount;
 
-        let status = 'ok';
-        let statusLabel = 'مستوفي ✓';
+        let autoStatus = 'ok';
         if (min !== null && actualMetric + 1e-9 < min) {
-          status = 'below_min';
-          statusLabel = 'أقل من الحد الأدنى';
+          autoStatus = 'below_min';
         } else if (max !== null && actualMetric - 1e-9 > max) {
-          status = 'above_max';
-          statusLabel = 'تجاوز الحد الأعلى';
+          autoStatus = 'above_max';
         } else if (targetValue !== null && targetValue > 0 && actualMetric + 1e-9 < targetValue) {
-          status = 'below_target';
-          statusLabel = 'أقل من المطلوب';
+          autoStatus = 'below_target';
         }
+
+        const ov = (taxonomyOverrides && taxonomyOverrides[`${categoryKey}:${ruleName}`]) || null;
+        const winnersCount = (ov && ov.winnersOverride !== null && ov.winnersOverride !== undefined && ov.winnersOverride !== '')
+          ? Math.max(0, parseInt(ov.winnersOverride, 10) || 0)
+          : autoWinnersCount;
+        const pctWinners = totalWinners > 0 ? ((winnersCount / totalWinners) * 100).toFixed(1) : '0.0';
+        const status = (ov && ov.statusOverride && ov.statusOverride !== 'auto' && statusLabelsMap[ov.statusOverride])
+          ? ov.statusOverride
+          : autoStatus;
+        const statusLabel = statusLabelsMap[status] || 'مستوفي ✓';
+        const overridden = !!(ov && ((ov.statusOverride && ov.statusOverride !== 'auto') || (ov.winnersOverride !== null && ov.winnersOverride !== undefined && ov.winnersOverride !== '')));
+        const overrideReason = ov && ov.reason ? String(ov.reason) : '';
 
         return {
           id: r.id || ruleName,
+          categoryKey,
           name: ruleName,
           targetMode,
           targetValue,
           min,
           max,
           candidatesCount: matched.length,
+          autoWinnersCount,
           winnersCount,
           votes,
           invalidVotes,
           pctVotes,
           pctWinners,
+          autoStatus,
+          autoStatusLabel: statusLabelsMap[autoStatus] || 'مستوفي ✓',
           status,
           statusLabel,
+          overridden,
+          overrideReason,
           winnerNames: matched.filter((c) => c.finalStatus === 'winner').map((c) => c.name),
           candidates: matched.map((c) => ({
             id: c.id,
@@ -317,9 +338,9 @@ export function computeTaxonomyBreakdown({
       });
   };
 
-  const seats = evaluateCategory(seatRules, 'seatName');
-  const lists = evaluateCategory(listRules, 'listName').sort((a, b) => b.votes - a.votes);
-  const quotas = evaluateCategory(quotaRules, 'quotaName');
+  const seats = evaluateCategory(seatRules, 'seatName', 'seat');
+  const lists = evaluateCategory(listRules, 'listName', 'list').sort((a, b) => b.votes - a.votes);
+  const quotas = evaluateCategory(quotaRules, 'quotaName', 'quota');
   return {
     seats,
     lists,

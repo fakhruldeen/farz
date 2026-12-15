@@ -54,10 +54,10 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="./icon-192.png">
   <link id="faviconLink" rel="icon" type="image/png" href="./icon-192.png">
 
-  <meta name="farz-app-version" content="00be04639b99">
+  <meta name="farz-app-version" content="68e08c3773af">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
-  <script type="module" crossorigin src="./assets/index-Dhf5E4EV.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BaeG2inz.css">
+  <script type="module" crossorigin src="./assets/index-WkB8wgNF.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DzDFUXYD.css">
 </head>
 <body class="bg-slate-50 text-slate-900">
 
@@ -1427,6 +1427,42 @@
       <div class="flex items-center justify-end gap-2 pt-2">
         <button type="button" data-ev="click" data-fn="closeStatusOverrideModal" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
         <button type="button" data-ev="click" data-fn="confirmStatusOverride" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">تأكيد وتوثيق التعديل</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تعديل نتيجة منصب أو قائمة أو كوتا -->
+  <div id="taxonomyOverrideModal" role="dialog" aria-modal="true" aria-labelledby="taxonomyOverrideModalTitle" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeTaxonomyOverrideModal">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="taxonomyOverrideModalTitle" class="text-lg font-black text-slate-900">⚖️ تعديل نتيجة بند (منصب / قائمة / كوتا)</h3>
+        <button type="button" data-ev="click" data-fn="closeTaxonomyOverrideModal" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="space-y-3">
+        <p id="taxonomyOverrideSummary" class="text-xs sm:text-sm font-bold text-civic-900 bg-civic-50 border border-civic-200 rounded-xl p-2.5"></p>
+        <div>
+          <label for="taxonomyOverrideStatusSelect" class="block text-xs font-extrabold text-slate-700 mb-1">حالة الاستيفاء:</label>
+          <select id="taxonomyOverrideStatusSelect" class="w-full text-xs sm:text-sm font-bold">
+            <option value="auto">تلقائي (حسب الحساب)</option>
+            <option value="ok">مستوفي ✓</option>
+            <option value="below_target">أقل من المطلوب</option>
+            <option value="below_min">أقل من الحد الأدنى</option>
+            <option value="above_max">تجاوز الحد الأعلى</option>
+          </select>
+        </div>
+        <div>
+          <label for="taxonomyOverrideWinnersInput" class="block text-xs font-extrabold text-slate-700 mb-1">عدد الفائزين المعدّل (اختياري — اتركه فارغاً للحساب التلقائي):</label>
+          <input type="number" id="taxonomyOverrideWinnersInput" min="0" step="1" placeholder="تلقائي" class="w-full text-xs sm:text-sm font-bold">
+        </div>
+        <div>
+          <label for="taxonomyOverrideReasonInput" class="block text-xs font-extrabold text-slate-700 mb-1">التعليق / سبب التعديل (إلزامي):</label>
+          <textarea id="taxonomyOverrideReasonInput" rows="3" placeholder="مثال: اعتماد الفائزين أو استيفاء الكوتا بقرار اللجنة..." class="w-full text-xs sm:text-sm font-semibold"></textarea>
+        </div>
+        <p class="text-[11px] text-slate-500">يُسجّل التعديل كحدث موثق (TAXONOMY_OVERRIDE) في سجل التدقيق ولا يمكن الحفظ بدون ذكر السبب.</p>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" data-ev="click" data-fn="closeTaxonomyOverrideModal" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
+        <button type="button" data-ev="click" data-fn="confirmTaxonomyOverride" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">تأكيد وتوثيق التعديل</button>
       </div>
     </div>
   </div>

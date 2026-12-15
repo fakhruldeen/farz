@@ -200,6 +200,7 @@
         approvedReportSha256: '',
         workflowLogs: [],
         reconciliation: {},
+        taxonomyOverrides: {},
         events: [],
         mergedFromSources: null
       };
@@ -2780,6 +2781,94 @@
       showToast('تم توثيق تعديل حالة المرشح في سجل الأحداث.', 'success');
     }
 
+    let pendingTaxonomyOverride = null;
+
+    function openTaxonomyOverrideModal(encodedKey) {
+      if (state.resultApproved) {
+        showToast('النتيجة معتمدة نهائياً ولا يمكن تعديلها.', 'warning');
+        return;
+      }
+      const sepIdx = String(encodedKey || '').indexOf('::');
+      if (sepIdx < 0) return;
+      const category = encodedKey.slice(0, sepIdx);
+      const name = encodedKey.slice(sepIdx + 2);
+      const catLabels = { seat: 'المنصب / المقعد', list: 'القائمة الانتخابية', quota: 'الكوتا' };
+      const data = computeResultsData();
+      const tax = computeTaxonomyBreakdownForState(data);
+      const listMap = { seat: tax.seats, list: tax.lists, quota: tax.quotas };
+      const item = (listMap[category] || []).find((x) => x.name === name);
+      const existing = (state.taxonomyOverrides && state.taxonomyOverrides[`${category}:${name}`]) || {};
+
+      pendingTaxonomyOverride = { category, name };
+      const sumEl = document.getElementById('taxonomyOverrideSummary');
+      const statusEl = document.getElementById('taxonomyOverrideStatusSelect');
+      const winnersEl = document.getElementById('taxonomyOverrideWinnersInput');
+      const reasonEl = document.getElementById('taxonomyOverrideReasonInput');
+      if (sumEl) {
+        sumEl.textContent = `${catLabels[category] || category}: ${name} — الفائزون الحاليون: ${item ? item.winnersCount : 0} | الحالة التلقائية: ${item ? item.autoStatusLabel : '—'}`;
+      }
+      if (statusEl) statusEl.value = existing.statusOverride || 'auto';
+      if (winnersEl) winnersEl.value = (existing.winnersOverride !== null && existing.winnersOverride !== undefined && existing.winnersOverride !== '') ? String(existing.winnersOverride) : '';
+      if (reasonEl) reasonEl.value = existing.reason || '';
+      const modal = document.getElementById('taxonomyOverrideModal');
+      if (modal) modal.classList.remove('hidden');
+      if (reasonEl) setTimeout(() => reasonEl.focus(), 50);
+    }
+
+    function closeTaxonomyOverrideModal() {
+      pendingTaxonomyOverride = null;
+      const modal = document.getElementById('taxonomyOverrideModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function confirmTaxonomyOverride() {
+      if (!pendingTaxonomyOverride) return;
+      const statusEl = document.getElementById('taxonomyOverrideStatusSelect');
+      const winnersEl = document.getElementById('taxonomyOverrideWinnersInput');
+      const reasonEl = document.getElementById('taxonomyOverrideReasonInput');
+      const statusOverride = statusEl ? statusEl.value : 'auto';
+      const winnersRaw = winnersEl ? winnersEl.value.trim() : '';
+      const winnersOverride = winnersRaw === '' ? null : Math.max(0, parseInt(winnersRaw, 10) || 0);
+      const reason = reasonEl ? reasonEl.value.trim() : '';
+      if (!reason) {
+        showToast('يرجى كتابة التعليق / سبب التعديل قبل الحفظ.', 'warning');
+        if (reasonEl) reasonEl.focus();
+        return;
+      }
+      const { category, name } = pendingTaxonomyOverride;
+      pendingTaxonomyOverride = null;
+      const modal = document.getElementById('taxonomyOverrideModal');
+      if (modal) modal.classList.add('hidden');
+
+      if (!state.taxonomyOverrides || typeof state.taxonomyOverrides !== 'object') {
+        state.taxonomyOverrides = {};
+      }
+      const key = `${category}:${name}`;
+      if (statusOverride === 'auto' && winnersOverride === null) {
+        delete state.taxonomyOverrides[key];
+      } else {
+        state.taxonomyOverrides[key] = {
+          statusOverride,
+          winnersOverride,
+          reason,
+          updatedAt: new Date().toISOString()
+        };
+      }
+
+      await enqueueAuditEvent('TAXONOMY_OVERRIDE', null, {
+        category,
+        name,
+        statusOverride,
+        winnersOverride,
+        reason,
+        coordinatorId: DEVICE_ID
+      });
+      logWorkflowEvent('taxonomy_override', `⚖️ تعديل نتيجة (${name})`, `${statusOverride !== 'auto' ? `الحالة: ${statusOverride} | ` : ''}${winnersOverride !== null ? `الفائزون: ${winnersOverride} | ` : ''}السبب: ${reason}`);
+      saveState();
+      renderResultsStage();
+      showToast('تم توثيق تعديل البند وسبب التعديل في سجل الأحداث.', 'success');
+    }
+
     function getStatusBadgeHtml(status) {
       if (status === 'winner') {
         return `<span class="inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800">🏆 فائز</span>`;
@@ -3180,7 +3269,8 @@
         validBallots: data?.validBallots || 0,
         seatRules: s.seatRules || [],
         listRules: s.listRules || [],
-        quotaRules: s.quotaRules || []
+        quotaRules: s.quotaRules || [],
+        taxonomyOverrides: state.taxonomyOverrides || {}
       });
     }
 
@@ -3193,7 +3283,7 @@
         cont.innerHTML = '';
         return;
       }
-      const renderTableCard = (title, items, showRank = false) => {
+      const renderTableCard = (title, items, showRank = false, categoryKey = 'seat') => {
         if (!items || items.length === 0) return '';
         return `
           <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
@@ -3209,6 +3299,7 @@
                     <th class="p-2.5 font-extrabold">الأصوات</th>
                     <th class="p-2.5 font-extrabold">الفائزون</th>
                     <th class="p-2.5 font-extrabold">الحالة</th>
+                    <th class="p-2.5 font-extrabold">تعديل اللجنة</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -3217,17 +3308,25 @@
                       ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                       : 'bg-amber-50 text-amber-900 border-amber-200';
                     const winnersTxt = item.winnersCount > 0
-                      ? `${item.winnersCount} (${item.pctWinners}%) — ${item.winnerNames.map((n) => escapeHtml(n)).join('، ')}`
+                      ? `${item.winnersCount} (${item.pctWinners}%)${item.winnerNames.length && !item.overridden ? ' — ' + item.winnerNames.map((n) => escapeHtml(n)).join('، ') : ''}`
                       : `0 (0.0%)`;
+                    const reasonHtml = item.overrideReason
+                      ? `<div class="text-[11px] text-civic-800 font-semibold mt-1">📝 ${escapeHtml(item.overrideReason)}</div>`
+                      : '';
                     return `
                       <tr>
                         ${showRank ? `<td class="p-2.5 font-black text-civic-900">#${idx + 1}</td>` : ''}
-                        <td class="p-2.5 font-black text-slate-900">${escapeHtml(item.name)}</td>
+                        <td class="p-2.5 font-black text-slate-900">${escapeHtml(item.name)}${reasonHtml}</td>
                         <td class="p-2.5 text-xs text-slate-600 font-semibold">${escapeHtml(formatRuleSummaryText(item))}</td>
                         <td class="p-2.5 font-bold text-slate-700">${item.candidatesCount}</td>
                         <td class="p-2.5 font-black text-civic-900">${item.votes} <span class="text-[11px] font-semibold text-slate-500">(${item.pctVotes}%)</span></td>
                         <td class="p-2.5 text-xs font-bold text-slate-800">${winnersTxt}</td>
                         <td class="p-2.5"><span class="px-2 py-0.5 rounded-full border text-[11px] font-extrabold ${badgeCls}">${escapeHtml(item.statusLabel)}</span></td>
+                        <td class="p-2.5">
+                          <button type="button" data-ev="click" data-fn="openTaxonomyOverrideModal" data-arg="${escapeHtml(`${categoryKey}::${item.name}`)}" ${state.resultApproved ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-extrabold disabled:opacity-40 disabled:cursor-not-allowed">
+                            ✏️ تعديل
+                          </button>
+                        </td>
                       </tr>`;
                   }).join('')}
                 </tbody>
@@ -3241,27 +3340,20 @@
         const cardsHtml = items.map((item, idx) => {
           const cands = Array.isArray(item.candidates) ? item.candidates : [];
           const rowsHtml = cands.length > 0
-            ? cands.map((c, cIdx) => {
-                const topHighlight = cIdx === 0 && c.votes > 0 ? 'bg-emerald-50/50' : '';
-                return `
-                  <tr class="${topHighlight}">
-                    <td class="p-2 font-black text-slate-700">${cIdx + 1}</td>
-                    <td class="p-2 font-extrabold text-slate-900">
-                      ${escapeHtml(c.name)}
-                      ${cIdx === 0 && c.votes > 0 ? '<span class="mr-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-black">الأعلى أصواتاً</span>' : ''}
-                    </td>
-                    <td class="p-2 text-xs text-slate-600">${formatCandidateMetaBadgesHtml(c) || '—'}</td>
-                    <td class="p-2 font-black text-civic-900">${c.votes}</td>
-                    <td class="p-2 font-bold text-slate-600">${c.pctValid}%</td>
-                    <td class="p-2">${getStatusBadgeHtml(c.finalStatus)}</td>
-                  </tr>`;
-              }).join('')
-            : `<tr><td colspan="6" class="p-3 text-center text-xs text-slate-400">لا يوجد مرشحون مسجلون في هذا البند</td></tr>`;
+            ? cands.map((c, cIdx) => `
+                <tr>
+                  <td class="p-2 font-black text-slate-700">${cIdx + 1}</td>
+                  <td class="p-2 font-extrabold text-slate-900">${escapeHtml(c.name)}</td>
+                  <td class="p-2 text-xs text-slate-600">${formatCandidateMetaBadgesHtml(c) || '—'}</td>
+                  <td class="p-2 font-black text-civic-900">${c.votes}</td>
+                  <td class="p-2 font-bold text-slate-600">${c.pctValid}%</td>
+                </tr>`).join('')
+            : `<tr><td colspan="5" class="p-3 text-center text-xs text-slate-400">لا يوجد مرشحون مسجلون في هذا البند</td></tr>`;
           return `
             <div class="rounded-xl border border-slate-200 bg-slate-50/50 overflow-hidden">
               <div class="px-3.5 py-2.5 bg-slate-100/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
                 <div class="font-black text-xs sm:text-sm text-civic-900">
-                  ${prefixLabel === 'قائمة' ? `#${idx + 1} ` : ''}${escapeHtml(prefixLabel)}: ${escapeHtml(item.name)}
+                  ${prefixLabel === 'قائمة' ? `المركز #${idx + 1} — ` : ''}${escapeHtml(prefixLabel)}: ${escapeHtml(item.name)}
                 </div>
                 <div class="text-xs font-bold text-slate-700">
                   إجمالي الأصوات: <strong class="text-civic-900">${item.votes}</strong> (${item.pctVotes}%) | المرشحون: <strong>${item.candidatesCount}</strong>
@@ -3276,7 +3368,6 @@
                       <th class="p-2 font-extrabold">الصفة</th>
                       <th class="p-2 font-extrabold">الأصوات</th>
                       <th class="p-2 font-extrabold">النسبة</th>
-                      <th class="p-2 font-extrabold">الحالة</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-100">${rowsHtml}</tbody>
@@ -3287,14 +3378,14 @@
         return `
           <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
             <h3 class="text-base font-black text-civic-900 border-b border-slate-100 pb-2.5">${escapeHtml(sectionTitle)}</h3>
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${cardsHtml}</div>
+            <div class="space-y-4">${cardsHtml}</div>
           </div>`;
       };
 
       cont.innerHTML = [
-        renderTableCard('🏛️ ملخص نتائج المناصب أو المقاعد', tax.seats, false),
-        renderTableCard('📜 ترتيب القوائم الانتخابية (مجمّعة ومرتبة حسب الأصوات)', tax.lists, true),
-        renderTableCard('⚖️ ملخص نتائج الكوتا', tax.quotas, false),
+        renderTableCard('🏛️ ملخص نتائج المناصب أو المقاعد', tax.seats, false, 'seat'),
+        renderTableCard('📜 ترتيب القوائم الانتخابية (مجمّعة ومرتبة حسب الأصوات)', tax.lists, true, 'list'),
+        renderTableCard('⚖️ ملخص نتائج الكوتا', tax.quotas, false, 'quota'),
         renderGroupedLeaderCards('🏛️ أعلى الأصوات وتجميع المرشحين حسب المنصب / المقعد', 'المرشحون على منصب/مقعد', tax.seats),
         renderGroupedLeaderCards('⚖️ أعلى الأصوات وتجميع المرشحين حسب الكوتا', 'المرشحون على كوتا', tax.quotas),
         renderGroupedLeaderCards('📜 تجميع وترتيب المرشحين حسب القوائم الانتخابية', 'قائمة', tax.lists)
@@ -4167,11 +4258,11 @@
               <tbody>
                 ${items.map((item) => `
                   <tr>
-                    <td style="text-align:right;font-weight:800;">${escapeHtml(item.name)}</td>
+                    <td style="text-align:right;font-weight:800;">${escapeHtml(item.name)}${item.overrideReason ? `<div style="font-size:10px;color:#102a43;font-weight:600;margin-top:2px;">📝 ${escapeHtml(item.overrideReason)}</div>` : ''}</td>
                     <td>${escapeHtml(formatRuleSummaryText(item))}</td>
                     <td>${item.candidatesCount}</td>
                     <td style="font-weight:800;">${item.votes} (${item.pctVotes}%)</td>
-                    <td style="text-align:right;">${item.winnersCount} (${item.pctWinners}%)${item.winnerNames.length ? ' — ' + item.winnerNames.map(escapeHtml).join('، ') : ''}</td>
+                    <td style="text-align:right;">${item.winnersCount} (${item.pctWinners}%)${item.winnerNames.length && !item.overridden ? ' — ' + item.winnerNames.map(escapeHtml).join('، ') : ''}</td>
                     <td style="font-weight:800;">${escapeHtml(item.statusLabel)}</td>
                   </tr>`).join('')}
               </tbody>
@@ -7048,6 +7139,7 @@ self.addEventListener('fetch', (event) => {
       closeReopenTallyModal,
       closeResetWordConfirmModal,
       closeStatusOverrideModal,
+      closeTaxonomyOverrideModal,
       closeZipPackageModal,
       confirmApproveResults,
       confirmBoxPhysicalCount,
@@ -7056,6 +7148,7 @@ self.addEventListener('fetch', (event) => {
       confirmReopenTally,
       confirmResetAll,
       confirmStatusOverride,
+      confirmTaxonomyOverride,
       copyReportText,
       copySinglePackageFile,
       declineLegalConsent,
@@ -7099,6 +7192,7 @@ self.addEventListener('fetch', (event) => {
       openLicenseModal,
       openPrintPreviewModal,
       openReopenTallyModal,
+      openTaxonomyOverrideModal,
       prevSetupStep,
       printOfficialReportNow,
       recordBlankBallot,
