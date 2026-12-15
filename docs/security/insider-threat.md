@@ -15,3 +15,12 @@ An offline counting device that holds its own ECDSA P-256 private signing key in
 
 ## What Must NOT Be Claimed
 - Never claim that the SHA-256 hash chain or ECDSA signature alone prevents an insider with physical control of a device from fabricating ballots. The guarantee comes from **paper minutes + independent coordinator paper reconciliation + witness oversight**.
+
+## Ballot-Linkage Risk (C1 — Open Decision)
+- **Observation:** Each `BALLOT_ADD` event and exported `ballots` record stores the ballot's `candidateIds`, `boxId`, and exact ISO `timestamp`. The `BALLOT_ADD` format is intentionally unchanged for auditability and deterministic replay.
+- **Risk:** If an observer or insider combines per-ballot timestamps with a separate attendance/check-in log that records exact voter arrival/voting times, they could correlate a voter with their ballot choices (timing correlation / ballot-linkage attack).
+- **Mitigation Options (Open Decision):**
+  1. **Procedural separation (Recommended immediate practice):** Never record per-voter check-in timestamps alongside ballot-entry timestamps, and do not export or share attendance logs together with ballot JSON files.
+  2. **Batch / post-close entry:** Count and enter paper ballots only after the box is closed and shuffled, so entry timestamps reflect post-close tally order rather than voter arrival order.
+  3. **Timestamp coarsening (requires future ADR if chosen):** Coarsen `BALLOT_ADD` timestamps (e.g. to minute/hour or tally-session level) in a future schema version.
+- **Status:** **Open — requires human/committee decision** before altering any event timestamp granularity.

@@ -13,3 +13,12 @@ Farz enforces **one ballot box per offline device** during counting. If a counti
    - Never use an unverified unsigned export unless the committee explicitly authorizes an `unsignedOverrides` exception with a typed reason and reconciles every paper ballot on the coordinator.
 4. **Coordinator Reconciliation:**
    - On the coordinator device, enter the physical paper count for the recovered box independently and verify it matches the merged count before final approval.
+
+## Data Deletion & Retention (C4)
+Browsers cannot guarantee cryptographic or physical secure deletion of flash/disk blocks. Farz documents retention boundaries clearly rather than claiming secure erasure:
+1. **What "Reset" (`تصفير`) Removes:**
+   - Clears `farz_election_app_v3` from `localStorage`, clears `events`, `snapshots`, and `settings` (including `app_lock`) from `IndexedDB` (`farz_app_db_v1`), and clears key rotation markers.
+2. **What Remains Outside the Browser:**
+   - Any exported JSON, CSV, or HTML/PDF files already saved to USB drives, downloads folders, or copied to coordinator/backup devices remain intact until manually deleted by the committee.
+3. **Manual Deletion & Multi-Device Risk:**
+   - Delete exported files manually from Downloads, Trash/Recycle Bin, and all USB drives after final archival, and verify all participating devices and coordinator backups are included when retiring election data.
