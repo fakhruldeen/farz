@@ -37,6 +37,7 @@ import {
   recomputeStationSerials,
   addOrImportVoters,
   computeCheckingStats,
+  isCheckingStateClean,
   buildCheckingPackage,
   verifyCheckingPackage,
   mergeStationAttendancePackages,
@@ -280,9 +281,18 @@ function setAdminStep(stepNum) {
   else if (currentAdminStep === 3) renderAdminStatsStep();
 }
 
+function updateAdminDemoButtonsVisibility() {
+  const clean = isCheckingStateClean(state);
+  ['adminDemoSmallBtn', 'adminDemoLargeBtn'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('hidden', !clean);
+  });
+}
+
 function renderAdminStage() {
   renderAdminGate();
   if (!adminUnlocked) return;
+  updateAdminDemoButtonsVisibility();
   const s = state.settings;
   const setVal = (id, val) => {
     const el = document.getElementById(id);
@@ -340,6 +350,7 @@ async function updateChkSetting(key, value) {
     }
   }
   renderAdminStationsTable();
+  updateAdminDemoButtonsVisibility();
   await saveState();
 }
 
@@ -351,6 +362,7 @@ async function toggleReviewNotVerified(checked) {
 }
 
 function renderAdminStationsTable() {
+  updateAdminDemoButtonsVisibility();
   const tbody = document.getElementById('adminStationsTableBody');
   const banner = document.getElementById('stationsAllocationBanner');
   if (!tbody) return;

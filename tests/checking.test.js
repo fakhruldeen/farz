@@ -12,6 +12,7 @@ import {
   validateUniqueStationSerials,
   addOrImportVoters,
   computeCheckingStats,
+  isCheckingStateClean,
   buildCheckingPackage,
   verifyCheckingPackage,
   mergeStationAttendancePackages,
@@ -246,6 +247,21 @@ describe('/checking core: PIN, CSV templates, stations & parent placement', () =
     const names = generateUniqueArabicNames(20000);
     expect(names.length).toBe(20000);
     expect(new Set(names).size).toBe(20000);
+  });
+
+  it('detects clean vs populated checking state for demo buttons visibility', () => {
+    expect(isCheckingStateClean({
+      settings: { electionTitle: '', totalRegisteredInTables: 0, totalEligibleVoters: 0 },
+      stations: [],
+      voters: [],
+      attendance: {},
+      events: [{ type: 'SETUP_CHANGE' }]
+    })).toBe(true);
+    expect(isCheckingStateClean({ settings: { electionTitle: 'انتخابات 2026' } })).toBe(false);
+    expect(isCheckingStateClean({ settings: { totalEligibleVoters: 20 } })).toBe(false);
+    expect(isCheckingStateClean({ stations: [{ stationNumber: '1' }] })).toBe(false);
+    expect(isCheckingStateClean({ voters: [{ id: 1, name: 'أحمد' }] })).toBe(false);
+    expect(isCheckingStateClean({ attendance: { 101: { station: '1' } } })).toBe(false);
   });
 });
 

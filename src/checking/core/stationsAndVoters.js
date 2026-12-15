@@ -372,3 +372,18 @@ export function computeCheckingStats({ settings = {}, stations = [], voters = []
     perStation
   };
 }
+
+/**
+ * Return true when no election data, stations, voters, or attendance records exist yet.
+ */
+export function isCheckingStateClean(state) {
+  if (!state || typeof state !== 'object') return true;
+  const s = state.settings || {};
+  const hasTitle = String(s.electionTitle || '').trim().length > 0;
+  const hasRegistered = Number(s.totalRegisteredInTables) > 0;
+  const hasEligible = Number(s.totalEligibleVoters) > 0;
+  const hasStations = Array.isArray(state.stations) && state.stations.length > 0;
+  const hasVoters = Array.isArray(state.voters) && state.voters.length > 0;
+  const hasAttendance = Boolean(state.attendance && Object.keys(state.attendance).length > 0);
+  return !(hasTitle || hasRegistered || hasEligible || hasStations || hasVoters || hasAttendance);
+}
