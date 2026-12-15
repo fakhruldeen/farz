@@ -63,6 +63,27 @@
   .mobile-header-actions { display: none !important; }
 }
 
+/* Mobile (portrait & landscape) & Tablet touch-friendly sizing */
+@media (max-width: 1023px) {
+  header button,
+  header nav button,
+  main button:not([aria-label="إغلاق"]),
+  main select,
+  main input[type="text"],
+  main input[type="number"],
+  main input[type="date"],
+  main input[type="time"] {
+    min-height: 44px;
+  }
+}
+
+/* Unstick header in short landscape viewports so content stays visible */
+@media (max-height: 540px) and (orientation: landscape) {
+  header {
+    position: static !important;
+  }
+}
+
 .candidate-card-selected {
   background-color: #ecfdf5 !important;
   border-color: #10b981 !important;

@@ -54,28 +54,28 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="./icon-192.png">
   <link id="faviconLink" rel="icon" type="image/png" href="./icon-192.png">
 
-  <meta name="farz-app-version" content="e7a34ff6bbe3">
+  <meta name="farz-app-version" content="f517d1820555">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
-  <script type="module" crossorigin src="./assets/index-TQa3NUsI.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-ChixGczr.css">
+  <script type="module" crossorigin src="./assets/index-Cifbzmsr.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-C5kqkdC0.css">
 </head>
 <body class="bg-slate-50 text-slate-900">
 
   <!-- الشريط العلوي للتطبيق -->
   <header class="sticky top-0 z-30 bg-civic-900 text-white border-b border-civic-700 shadow-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 lg:py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 lg:gap-3">
       <!-- شعار واسم التطبيق -->
-      <div class="flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
-          <a href="https://fakhr.me/farz" target="_blank" rel="noopener noreferrer" title="موقع تطبيق فرز" class="w-11 h-11 rounded-2xl bg-civic-800 text-white flex items-center justify-center shadow-sm shrink-0 overflow-hidden border border-civic-700">
+      <div class="flex items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <a href="https://fakhr.me/farz" target="_blank" rel="noopener noreferrer" title="موقع تطبيق فرز" class="w-10 h-10 lg:w-11 lg:h-11 rounded-2xl bg-civic-800 text-white flex items-center justify-center shadow-sm shrink-0 overflow-hidden border border-civic-700">
             <img src="./icon-192.png" alt="شعار تطبيق فرز" data-img-fallback="next" class="w-full h-full object-cover">
             <svg class="hidden w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
             </svg>
           </a>
           <div class="min-w-0">
-            <h1 id="headerElectionTitle" class="text-base sm:text-lg font-black text-white truncate">فرز أصوات الانتخابات</h1>
-            <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+            <h1 id="headerElectionTitle" class="text-sm sm:text-base lg:text-lg font-black text-white truncate">فرز أصوات الانتخابات</h1>
+            <div class="hidden lg:flex flex-wrap items-center gap-1.5 mt-0.5">
               <p class="text-xs text-slate-300 font-semibold">تطبيق فرز — نظام الفرز الإلكتروني</p>
               <span id="pwaConnectionBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200/80"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>جاهز للعمل بدون إنترنت</span></span>
               <span id="storagePersistBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-civic-800 text-slate-200 border border-civic-700"></span>
@@ -83,31 +83,30 @@
           </div>
         </div>
 
-        <!-- أزرار التحكم السريعة على الهواتف -->
+        <!-- أزرار التحكم السريعة على الهواتف والتابلت (المساعدة والتثبيت فقط) -->
         <div class="mobile-header-actions flex items-center gap-1.5 shrink-0">
-          <button type="button" data-ev="click" data-fn="openHelpModal" title="دليل استخدام تطبيق فرز" class="px-2.5 py-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-bold transition">
+          <button type="button" data-ev="click" data-fn="openHelpModal" title="دليل استخدام تطبيق فرز" class="min-h-[44px] px-3 py-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-extrabold transition inline-flex items-center justify-center gap-1">
             ❓ المساعدة
           </button>
-          <button type="button" data-ev="click" data-fn="handleSmartPwaInstallClick" title="تثبيت التطبيق على جهازك (PWA)" class="px-2.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold transition flex items-center gap-1 shadow-sm">
+          <button type="button" data-ev="click" data-fn="handleSmartPwaInstallClick" title="تثبيت التطبيق على جهازك (PWA)" class="min-h-[44px] px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold transition inline-flex items-center justify-center gap-1 shadow-sm">
             <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
             </svg>
             <span>تثبيت</span>
           </button>
-          <button type="button" data-ev="click" data-fn="toggleSound" title="تفعيل أو كتم المؤثرات الصوتية" aria-label="تفعيل أو كتم المؤثرات الصوتية" class="sound-toggle-btn p-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-bold transition">🔊</button>
         </div>
       </div>
 
       <!-- شريط التنقل بين المراحل الثلاث -->
-      <nav aria-label="مراحل الفرز" class="flex items-center bg-civic-800 p-1 rounded-2xl border border-civic-700 order-3 lg:order-2">
-        <button type="button" id="nav-setup" data-ev="click" data-fn="switchStage" data-arg="setup" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 bg-white text-civic-900 shadow-sm">
+      <nav aria-label="مراحل الفرز" class="flex items-center gap-1 bg-civic-800 p-1 rounded-2xl border border-civic-700 order-3 lg:order-2">
+        <button type="button" id="nav-setup" data-ev="click" data-fn="switchStage" data-arg="setup" class="flex-1 lg:flex-none min-h-[44px] lg:min-h-0 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 whitespace-nowrap bg-white text-civic-900 shadow-sm">
           <span>1. الإعداد</span>
         </button>
-        <button type="button" id="nav-tally" data-ev="click" data-fn="switchStage" data-arg="tally" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 text-slate-300 hover:bg-civic-700 hover:text-white">
+        <button type="button" id="nav-tally" data-ev="click" data-fn="switchStage" data-arg="tally" class="flex-1 lg:flex-none min-h-[44px] lg:min-h-0 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 whitespace-nowrap text-slate-300 hover:bg-civic-700 hover:text-white">
           <span>2. الفرز المباشر</span>
           <span id="navTallyCount" class="px-1.5 py-0.5 rounded-full text-[11px] bg-emerald-700 text-white">0</span>
         </button>
-        <button type="button" id="nav-results" data-ev="click" data-fn="switchStage" data-arg="results" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 text-slate-300 hover:bg-civic-700 hover:text-white">
+        <button type="button" id="nav-results" data-ev="click" data-fn="switchStage" data-arg="results" class="flex-1 lg:flex-none min-h-[44px] lg:min-h-0 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 whitespace-nowrap text-slate-300 hover:bg-civic-700 hover:text-white">
           <span>3. النتيجة</span>
         </button>
       </nav>
@@ -124,8 +123,6 @@
           </svg>
           <span id="installPwaBtnLabel">تثبيت التطبيق</span>
         </button>
-
-        <button type="button" data-ev="click" data-fn="toggleSound" title="تفعيل أو كتم المؤثرات الصوتية" aria-label="تفعيل أو كتم المؤثرات الصوتية" class="sound-toggle-btn p-2.5 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-bold transition">🔊</button>
       </div>
     </div>
   </header>
@@ -799,6 +796,7 @@
               <button type="button" data-ev="click" data-fn="clearCurrentSelection" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
                 مسح الاختيار
               </button>
+              <button type="button" data-ev="click" data-fn="toggleSound" title="تفعيل أو كتم المؤثرات الصوتية" aria-label="تفعيل أو كتم المؤثرات الصوتية" class="sound-toggle-btn px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold transition">🔊</button>
             </div>
           </div>
 
