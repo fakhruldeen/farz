@@ -857,14 +857,38 @@
       `).join('');
     }
 
+    function formatCandidateMetaBadgesHtml(c) {
+      if (!c) return '';
+      const chips = [];
+      if (c.listName) chips.push(`<span class="px-1.5 py-0.5 rounded bg-civic-50 text-civic-900 border border-civic-200 text-[10px] font-extrabold">📜 ${escapeHtml(c.listName)}</span>`);
+      if (c.seatName) chips.push(`<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-900 border border-emerald-200 text-[10px] font-extrabold">🏛️ ${escapeHtml(c.seatName)}</span>`);
+      if (c.quotaName) chips.push(`<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 text-[10px] font-extrabold">⚖️ ${escapeHtml(c.quotaName)}</span>`);
+      return chips.length > 0 ? `<div class="flex flex-wrap items-center gap-1 mt-1">${chips.join('')}</div>` : '';
+    }
+
+    function formatCandidateMetaPlainText(c) {
+      if (!c) return '';
+      const parts = [];
+      if (c.listName) parts.push(`القائمة: ${c.listName}`);
+      if (c.seatName) parts.push(`المقعد: ${c.seatName}`);
+      if (c.quotaName) parts.push(`الكوتا: ${c.quotaName}`);
+      return parts.join(' • ');
+    }
+
     // إدارة المرشحين
     function handleAddCandidate(e) {
       e.preventDefault();
       if (!guardBeforeTallyLock()) return;
       const nameInput = document.getElementById('candidateNameInput');
       const symbolInput = document.getElementById('candidateSymbolInput');
+      const listInput = document.getElementById('candidateListInput');
+      const seatInput = document.getElementById('candidateSeatInput');
+      const quotaInput = document.getElementById('candidateQuotaInput');
       const name = nameInput.value.trim();
       const symbol = symbolInput.value.trim();
+      const listName = listInput ? listInput.value.trim() : '';
+      const seatName = seatInput ? seatInput.value.trim() : '';
+      const quotaName = quotaInput ? quotaInput.value.trim() : '';
       if (!name) {
         showToast('يرجى إدخال اسم المرشح أولاً.', 'warning');
         return;
@@ -872,12 +896,18 @@
       state.candidates.push({
         id: generateId('cand'),
         name,
-        symbol
+        symbol,
+        ...(listName ? { listName } : {}),
+        ...(seatName ? { seatName } : {}),
+        ...(quotaName ? { quotaName } : {})
       });
       nameInput.value = '';
       symbolInput.value = '';
+      if (listInput) listInput.value = '';
+      if (seatInput) seatInput.value = '';
+      if (quotaInput) quotaInput.value = '';
       saveState();
-      enqueueAuditEvent('SETUP_CHANGE', null, { action: 'candidate_add', name, symbol });
+      enqueueAuditEvent('SETUP_CHANGE', null, { action: 'candidate_add', name, symbol, listName, seatName, quotaName });
       renderCandidatesList();
       refreshObserverCandidateDropdown();
       playTone(620, 0.07);
@@ -1109,6 +1139,202 @@
       showToast(`تم تحميل البيانات التجريبية (${candidates.length} مرشحين، ${boxes.length} صناديق، ${ballots.length} ورقة، ${events.length} حدثاً موثقاً).`, 'success');
     }
 
+    function confirmLoadGuidedDemoData() {
+      const hasExisting = (state.candidates && state.candidates.length > 0) || (state.ballots && state.ballots.length > 0);
+      if (!hasExisting) {
+        loadGuidedDemoData();
+        return;
+      }
+      openConfirmModal(
+        'تعبئة بيانات استرشادية شاملة',
+        'سيتم استبدال البيانات الحالية ببيانات استرشادية لاختبار كافة متغيرات التطبيق (8 مرشحين بقوائم ومقاعد وكوتا، 4 صناديق، وحوالي 800 صوت) والانتقال مباشرة إلى صفحة النتيجة. هل تريد المتابعة؟',
+        () => {
+          loadGuidedDemoData();
+        }
+      );
+    }
+
+    async function loadGuidedDemoData() {
+      const today = getTodayDateString();
+      const nowTime = getNowTimeString();
+      const boxes = [
+        { id: 'box_1', name: 'صندوق 1 (اللجنة الفرعية 1)', capacity: 200 },
+        { id: 'box_2', name: 'صندوق 2 (اللجنة الفرعية 2)', capacity: 200 },
+        { id: 'box_3', name: 'صندوق 3 (اللجنة الفرعية 3)', capacity: 200 },
+        { id: 'box_4', name: 'صندوق 4 (اللجنة الفرعية 4)', capacity: 200 }
+      ];
+      const candidates = [
+        { id: generateId('cand'), name: 'أحمد محمود الشناوي', symbol: '101', listName: 'قائمة الأمل', seatName: 'عضو فوق السن', quotaName: 'عامة' },
+        { id: generateId('cand'), name: 'سارة حسن المنصوري', symbol: '102', listName: 'قائمة الأمل', seatName: 'عضو فوق السن', quotaName: 'سيدات' },
+        { id: generateId('cand'), name: 'خالد إبراهيم نصار', symbol: '103', listName: 'قائمة الأمل', seatName: 'عضو تحت السن', quotaName: 'شباب' },
+        { id: generateId('cand'), name: 'منى عبد الرحمن فؤاد', symbol: '201', listName: 'قائمة المستقبل', seatName: 'عضو فوق السن', quotaName: 'سيدات' },
+        { id: generateId('cand'), name: 'طارق عادل السعيد', symbol: '202', listName: 'قائمة المستقبل', seatName: 'عضو فوق السن', quotaName: 'عامة' },
+        { id: generateId('cand'), name: 'ندى كريم الجوهري', symbol: '203', listName: 'قائمة المستقبل', seatName: 'عضو تحت السن', quotaName: 'شباب' },
+        { id: generateId('cand'), name: 'عمر فاروق البنا', symbol: '301', listName: 'فردي', seatName: 'أمين الصندوق', quotaName: 'عامة' },
+        { id: generateId('cand'), name: 'ريم مصطفى الزيني', symbol: '302', listName: 'فردي', seatName: 'عضو فوق السن', quotaName: 'سيدات' }
+      ];
+
+      const weights = [0.23, 0.20, 0.16, 0.14, 0.11, 0.08, 0.05, 0.03];
+      let seed = 424242;
+      const nextRand = () => {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+      const pickDistinctWeighted = (k) => {
+        const picked = new Set();
+        let guard = 0;
+        while (picked.size < k && guard < 40) {
+          guard++;
+          const r = nextRand();
+          let acc = 0;
+          for (let i = 0; i < candidates.length; i++) {
+            acc += weights[i];
+            if (r <= acc) {
+              picked.add(candidates[i].id);
+              break;
+            }
+          }
+        }
+        return Array.from(picked);
+      };
+
+      const ballots = [];
+      const events = [];
+      const consentRec = getLegalConsentRecord();
+      if (consentRec) {
+        await appendEvent(events, {
+          deviceId: DEVICE_ID,
+          boxId: null,
+          type: 'LEGAL_CONSENT_ACCEPTED',
+          payload: consentRec
+        });
+      }
+
+      const baseMs = Date.now() - 810 * 1500;
+      let seqOffset = 0;
+      for (const box of boxes) {
+        for (let i = 0; i < 200; i++) {
+          const ts = new Date(baseMs + seqOffset * 1500).toISOString();
+          seqOffset++;
+          const roll = nextRand();
+          let type = 'valid';
+          let candidateIds = [];
+          let invalidReason = '';
+          if (roll < 0.055) {
+            type = 'blank';
+          } else if (roll < 0.10) {
+            type = 'invalid';
+            candidateIds = pickDistinctWeighted(5);
+            invalidReason = 'عدد المختارين (5) تجاوز الحد الأقصى المسموح به (4) لاعتبار الصوت صحيحاً';
+          } else {
+            type = 'valid';
+            const sizeRoll = nextRand();
+            const k = sizeRoll < 0.25 ? 1 : (sizeRoll < 0.65 ? 2 : 3);
+            candidateIds = pickDistinctWeighted(k);
+          }
+
+          const balId = generateId('bal');
+          ballots.push({ id: balId, type, candidateIds, ...(invalidReason ? { invalidReason } : {}), boxId: box.id, timestamp: ts });
+          await appendEvent(events, {
+            deviceId: DEVICE_ID,
+            boxId: box.id,
+            type: 'BALLOT_ADD',
+            payload: type === 'invalid'
+              ? { ballotId: balId, ballotType: 'invalid', candidateIds, invalidReason }
+              : { ballotId: balId, ballotType: type, candidateIds },
+            ts
+          });
+        }
+      }
+
+      await appendEvent(events, {
+        deviceId: DEVICE_ID,
+        boxId: null,
+        type: 'TALLY_FINISH',
+        payload: { tallyEndDate: today, tallyEndTime: nowTime }
+      });
+
+      const def = createDefaultState();
+      state = {
+        ...def,
+        stage: 'results',
+        soundEnabled: state.soundEnabled,
+        legalConsent: consentRec || null,
+        settings: {
+          ...def.settings,
+          title: 'انتخابات مجلس الإدارة الاسترشادية 2026',
+          eligibleVoters: 1200,
+          winnersCount: 4,
+          ballotChoicesMode: 'range',
+          minChoices: 1,
+          maxChoices: 4,
+          quorumEnabled: true,
+          quorumMinAttendees: 500,
+          minVotesType: 'fixed',
+          minVotesValue: 50,
+          electionDurationMode: 'single',
+          electionStartDate: today,
+          votingOpenTime: '09:00',
+          votingCloseTime: '17:00',
+          tallyStartDate: today,
+          tallyStartTime: '17:15',
+          tallyEndDate: today,
+          tallyEndTime: nowTime,
+          resultsTallyEndMode: 'now',
+          approvalMode: 'now',
+          boxMode: 'multiple',
+          committeeDecisionType: 'اعتماد النتيجة وإعلانها',
+          committeeDecision: 'تمت مراجعة جميع الصناديق الأربعة والتحقق من اكتمال النصاب القانوني.'
+        },
+        boxes,
+        activeBoxId: boxes[boxes.length - 1].id,
+        candidates,
+        committeeMembers: [
+          { id: generateId('cm'), name: 'د. طارق عبد الله المنياوي', role: 'رئيس لجنة الفرز' },
+          { id: generateId('cm'), name: 'أ. ندى سمير حسين', role: 'أمين السر' },
+          { id: generateId('cm'), name: 'م. عمر فاروق السيد', role: 'عضو لجنة الفرز' }
+        ],
+        observers: [
+          { id: generateId('obs'), role: 'مراقب / جهة إشرافية', name: 'مراقب اللجنة العليا', candidateId: '', note: 'ممثل الجهة المشرفة' },
+          { id: generateId('obs'), role: 'ممثل مرشح / وكيل', name: 'وكيل قائمة الأمل', candidateId: candidates[0].id, note: `عن المرشح: ${candidates[0].name}` },
+          { id: generateId('obs'), role: 'مرشح حاضر بنفسه', name: candidates[3].name, candidateId: candidates[3].id, note: candidates[3].symbol }
+        ],
+        ballots,
+        events,
+        statusOverrides: {},
+        tallyPaused: false,
+        pauseLogs: [{
+          id: generateId('pause'),
+          reason: 'استراحة اللجنة ومراجعة محضر الصندوق الثاني',
+          pausedDate: today,
+          pausedAt: '18:10',
+          pausedIso: new Date(baseMs + 400 * 1500).toISOString(),
+          resumedDate: today,
+          resumedAt: '18:25',
+          resumedIso: new Date(baseMs + 405 * 1500).toISOString()
+        }],
+        tallyFinished: true,
+        tallyFinishedIso: new Date().toISOString(),
+        resultApproved: false,
+        approvedIso: '',
+        workflowLogs: [{
+          id: generateId('wf'),
+          action: 'finish',
+          label: '🏁 إنهاء عملية الفرز (نتيجة أولية)',
+          reason: `تعبئة بيانات استرشادية (${ballots.length} صوت على ${boxes.length} صناديق)`,
+          date: today,
+          time: nowTime,
+          iso: new Date().toISOString()
+        }]
+      };
+
+      selectedCandidateIds.clear();
+      saveFullStateWithEvents();
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast(`تمت تعبئة البيانات الاسترشادية (${candidates.length} مرشحين، ${ballots.length} ورقة على ${boxes.length} صناديق) والانتقال للنتيجة.`, 'success');
+    }
+
     function openEditModal(candId) {
       if (!guardBeforeTallyLock()) return;
       const cand = state.candidates.find((c) => c.id === candId);
@@ -1116,6 +1342,12 @@
       document.getElementById('editCandidateIdInput').value = cand.id;
       document.getElementById('editCandidateNameInput').value = cand.name;
       document.getElementById('editCandidateSymbolInput').value = cand.symbol || '';
+      const lEl = document.getElementById('editCandidateListInput');
+      const sEl = document.getElementById('editCandidateSeatInput');
+      const qEl = document.getElementById('editCandidateQuotaInput');
+      if (lEl) lEl.value = cand.listName || '';
+      if (sEl) sEl.value = cand.seatName || '';
+      if (qEl) qEl.value = cand.quotaName || '';
       document.getElementById('editModal').classList.remove('hidden');
     }
 
@@ -1128,6 +1360,9 @@
       const id = document.getElementById('editCandidateIdInput').value;
       const name = document.getElementById('editCandidateNameInput').value.trim();
       const symbol = document.getElementById('editCandidateSymbolInput').value.trim();
+      const listName = (document.getElementById('editCandidateListInput')?.value || '').trim();
+      const seatName = (document.getElementById('editCandidateSeatInput')?.value || '').trim();
+      const quotaName = (document.getElementById('editCandidateQuotaInput')?.value || '').trim();
       if (!name) {
         showToast('اسم المرشح لا يمكن أن يكون فارغاً.', 'warning');
         return;
@@ -1136,8 +1371,14 @@
       if (cand) {
         cand.name = name;
         cand.symbol = symbol;
+        if (listName) cand.listName = listName;
+        else delete cand.listName;
+        if (seatName) cand.seatName = seatName;
+        else delete cand.seatName;
+        if (quotaName) cand.quotaName = quotaName;
+        else delete cand.quotaName;
         saveState();
-        enqueueAuditEvent('SETUP_CHANGE', null, { action: 'candidate_edit', candidateId: id, name, symbol });
+        enqueueAuditEvent('SETUP_CHANGE', null, { action: 'candidate_edit', candidateId: id, name, symbol, listName, seatName, quotaName });
         renderCandidatesList();
         refreshObserverCandidateDropdown();
         showToast('تم تحديث بيانات المرشح', 'success');
@@ -1194,6 +1435,7 @@
             <div class="min-w-0">
               <p class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${escapeHtml(c.name)}</p>
               ${c.symbol ? `<span class="text-[11px] text-slate-500 font-semibold">${escapeHtml(c.symbol)}</span>` : ''}
+              ${formatCandidateMetaBadgesHtml(c)}
             </div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
@@ -2049,6 +2291,7 @@
               <div class="min-w-0">
                 <p class="text-sm font-black text-slate-900 leading-snug">${escapeHtml(c.name)}</p>
                 ${c.symbol ? `<span class="text-xs text-slate-500 font-semibold block mt-0.5">${escapeHtml(c.symbol)}</span>` : ''}
+                ${formatCandidateMetaBadgesHtml(c)}
               </div>
               <span class="cand-check-indicator w-6 h-6 rounded-lg border border-slate-300 bg-white text-xs font-black flex items-center justify-center shrink-0"></span>
             </div>
@@ -2863,7 +3106,10 @@
         return `
           <tr class="${rowHighlight}">
             <td class="p-3 font-black text-slate-900">${idx + 1}</td>
-            <td class="p-3 font-extrabold text-slate-900">${escapeHtml(c.name)}</td>
+            <td class="p-3 font-extrabold text-slate-900">
+              <div>${escapeHtml(c.name)}</div>
+              ${formatCandidateMetaBadgesHtml(c)}
+            </td>
             <td class="p-3 text-slate-600 font-semibold">${escapeHtml(c.symbol || '-')}</td>
             <td class="p-3 font-black text-civic-900 text-base">${c.votes}</td>
             <td class="p-3 font-extrabold ${c.invalidVotes > 0 ? 'text-rose-700' : 'text-slate-400'}">${c.invalidVotes || 0}</td>
@@ -3195,10 +3441,11 @@
           ? 'background:#ecfdf5;color:#065f46;'
           : (c.finalStatus === 'runoff' ? 'background:#fffbeb;color:#92400e;' : 'color:#334155;');
         const invStyle = (c.invalidVotes || 0) > 0 ? 'font-weight:800;color:#9f1239;background:#fff1f2;' : 'color:#94a3b8;';
+        const metaPlain = formatCandidateMetaPlainText(c);
         return `
         <tr>
           <td style="font-weight:800;">${idx + 1}</td>
-          <td style="text-align:right;font-weight:800;color:#0f172a;">${escapeHtml(c.name)}</td>
+          <td style="text-align:right;font-weight:800;color:#0f172a;">${escapeHtml(c.name)}${metaPlain ? `<div style="font-size:10px;color:#475569;font-weight:600;margin-top:2px;">${escapeHtml(metaPlain)}</div>` : ''}</td>
           <td>${escapeHtml(c.symbol || '-')}</td>
           <td style="font-weight:900;font-size:14px;color:#102a43;">${c.votes}</td>
           <td style="${invStyle}">${c.invalidVotes || 0}</td>
@@ -4259,7 +4506,9 @@
       );
 
       data.ranked.forEach((c, idx) => {
-        rows.push([idx + 1, c.name, c.symbol || '-', c.votes, c.invalidVotes || 0, `${c.pctValid}%`, getStatusPlainLabel(c.finalStatus)]);
+        const metaPlain = formatCandidateMetaPlainText(c);
+        const nameWithMeta = metaPlain ? `${c.name} (${metaPlain})` : c.name;
+        rows.push([idx + 1, nameWithMeta, c.symbol || '-', c.votes, c.invalidVotes || 0, `${c.pctValid}%`, getStatusPlainLabel(c.finalStatus)]);
       });
       rows.push(['', 'إجمالي الأصوات الممنوحة للمرشحين', '', totalCandidateVotes, totalCandidateInvalidVotes, '100%', '']);
 
@@ -6361,6 +6610,7 @@ self.addEventListener('fetch', (event) => {
       closeZipPackageModal,
       confirmApproveResults,
       confirmBoxPhysicalCount,
+      confirmLoadGuidedDemoData,
       confirmPauseTally,
       confirmReopenTally,
       confirmResetAll,
