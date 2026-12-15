@@ -3319,7 +3319,8 @@
       const printBtn = document.getElementById('openPrintPreviewBtn');
       if (printBtn) {
         printBtn.disabled = !isFinished;
-        printBtn.style.opacity = isFinished ? '' : '0.45';
+        printBtn.classList.toggle('opacity-50', !isFinished);
+        printBtn.style.opacity = isFinished ? '1' : '0.45';
         printBtn.style.cursor = isFinished ? 'pointer' : 'not-allowed';
         printBtn.title = isApproved
           ? 'معاينة وطباعة محضر الفرز النهائي المعتمد (PDF)'
