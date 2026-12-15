@@ -672,7 +672,7 @@ function renderAdminVotersTable() {
       <td class="p-2 font-bold text-civic-900">${escapeHtml(v.id_number)}</td>
       <td class="p-2">
         <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${v.qualified === 1 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
-          ${v.qualified === 1 ? '1 — نعم' : '0 — لا'}
+          ${v.qualified === 1 ? 'نعم' : 'لا'}
         </span>
       </td>
       <td class="p-2 font-bold">${escapeHtml(v.station)}</td>
@@ -840,8 +840,8 @@ function renderAdminStatsStep() {
       ['اللجان', stats.stationsCount, 'bg-civic-50 text-civic-900 border-civic-200'],
       ['العدد المستهدف', stats.totalEligibleSetting, 'bg-slate-50 text-slate-900 border-slate-200'],
       ['المسجلون فعلياً', stats.totalRegistered, 'bg-white text-civic-900 border-slate-200'],
-      ['مؤهلون (1)', stats.totalQualified, 'bg-emerald-50 text-emerald-800 border-emerald-200'],
-      ['غير مؤهلين (0)', stats.totalUnqualified, 'bg-rose-50 text-rose-800 border-rose-200'],
+      ['مؤهلون', stats.totalQualified, 'bg-emerald-50 text-emerald-800 border-emerald-200'],
+      ['غير مؤهلين', stats.totalUnqualified, 'bg-rose-50 text-rose-800 border-rose-200'],
       ['التابعون / الحضور', `${stats.totalDependents} / ${stats.totalCheckedIn}`, 'bg-amber-50 text-amber-900 border-amber-200']
     ];
     grid.innerHTML = cards.map(([lbl, val, cls]) => `
@@ -1105,7 +1105,7 @@ function openFullPdfPrintPreview() {
       <td>${escapeHtml(v.id)}</td>
       <td style="text-align:right;font-weight:bold;">${escapeHtml(v.name)}</td>
       <td>${escapeHtml(v.id_number)}</td>
-      <td style="font-weight:bold;color:${v.qualified === 1 ? '#047857' : '#be123c'};">${v.qualified === 1 ? 'نعم (1)' : 'لا (0)'}</td>
+      <td style="font-weight:bold;color:${v.qualified === 1 ? '#047857' : '#be123c'};">${v.qualified === 1 ? 'نعم' : 'لا'}</td>
       <td>${escapeHtml(v.station)} — ${escapeHtml(getStationName(v.station))}</td>
       <td style="font-weight:bold;">#${escapeHtml(v.id_station)}</td>
       <td>${escapeHtml(v.parent || '—')}</td>
@@ -1195,7 +1195,7 @@ function renderStationManagementStage() {
               <td class="p-2 font-black text-civic-900">#${escapeHtml(v.id_station)}</td>
               <td class="p-2 font-extrabold">${escapeHtml(v.name)}</td>
               <td class="p-2 font-bold">${escapeHtml(v.id_number)}</td>
-              <td class="p-2 font-bold ${v.qualified === 1 ? 'text-emerald-700' : 'text-rose-700'}">${v.qualified === 1 ? 'مؤهل (1)' : 'غير مؤهل (0)'}</td>
+              <td class="p-2 font-bold ${v.qualified === 1 ? 'text-emerald-700' : 'text-rose-700'}">${v.qualified === 1 ? 'مؤهل' : 'غير مؤهل'}</td>
               <td class="p-2">
                 ${v.qualified === 1 ? `<button type="button" data-ev="click" data-fn="checkInVoter" data-arg="${escapeHtml(v.id_number)}" class="px-2.5 py-1 rounded-lg ${state.attendance[v.id_number] ? 'bg-civic-900 text-white' : 'bg-emerald-700 text-white'} text-[11px] font-extrabold">${state.attendance[v.id_number] ? '✓ مسجّل' : 'تسجيل حضور'}</button>` : '—'}
               </td>
@@ -1642,7 +1642,7 @@ function buildVotersListCsvString(votersList) {
       v.id,
       v.name,
       v.id_number,
-      v.qualified === 1 ? '1 (نعم)' : '0 (لا)',
+      v.qualified === 1 ? '1' : '0',
       v.station,
       getStationName(v.station),
       v.id_station,
@@ -1659,7 +1659,7 @@ function buildVotersPrintableHtmlString(votersList, stationNum = null) {
       <td>${escapeHtml(v.id)}</td>
       <td style="text-align:right;font-weight:bold;">${escapeHtml(v.name)}</td>
       <td>${escapeHtml(v.id_number)}</td>
-      <td style="font-weight:bold;color:${v.qualified === 1 ? '#047857' : '#be123c'};">${v.qualified === 1 ? 'نعم (1)' : 'لا (0)'}</td>
+      <td style="font-weight:bold;color:${v.qualified === 1 ? '#047857' : '#be123c'};">${v.qualified === 1 ? 'نعم' : 'لا'}</td>
       <td>${escapeHtml(v.station)} — ${escapeHtml(getStationName(v.station))}</td>
       <td style="font-weight:bold;">#${escapeHtml(v.id_station)}</td>
       <td>${escapeHtml(v.parent || '—')}</td>
@@ -1807,8 +1807,8 @@ async function buildLegalFinalReportHtml() {
   <h3>أولاً: البيان الإجمالي للمقيدين والأهلية والعمليات</h3>
   <div class="summary-grid">
     <div class="summary-box"><span>عدد المقيدين في الجداول</span><strong>${regTotal}</strong></div>
-    <div class="summary-box"><span>من لهم حق التصويت (مؤهل 1)</span><strong style="color:#047857;">${stats.totalQualified} (المعلن: ${eligTotal})</strong></div>
-    <div class="summary-box"><span>من ليس لهم حق التصويت (0)</span><strong style="color:#be123c;">${stats.totalUnqualified}</strong></div>
+    <div class="summary-box"><span>من لهم حق التصويت (مؤهلون)</span><strong style="color:#047857;">${stats.totalQualified} (المعلن: ${eligTotal})</strong></div>
+    <div class="summary-box"><span>من ليس لهم حق التصويت (غير مؤهلين)</span><strong style="color:#be123c;">${stats.totalUnqualified}</strong></div>
     <div class="summary-box"><span>عدد اللجان الانتخابية</span><strong>${stats.stationsCount}</strong></div>
   </div>
   <div class="summary-grid" style="grid-template-columns: repeat(4, 1fr);">
@@ -1827,8 +1827,8 @@ async function buildLegalFinalReportHtml() {
         <th>نوع التوزيع</th>
         <th>المصوتون المتوقعون</th>
         <th>المسجلون فعلياً</th>
-        <th>مؤهل (1)</th>
-        <th>غير مؤهل (0)</th>
+        <th>مؤهل</th>
+        <th>غير مؤهل</th>
         <th>التابعون</th>
         <th>الحضور</th>
       </tr>
