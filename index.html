@@ -54,9 +54,9 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="./icon-192.png">
   <link id="faviconLink" rel="icon" type="image/png" href="./icon-192.png">
 
-  <meta name="farz-app-version" content="3340339a0dd6">
+  <meta name="farz-app-version" content="f8ac2a18f6c7">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
-  <script type="module" crossorigin src="./assets/index-B2mzNkuM.js"></script>
+  <script type="module" crossorigin src="./assets/index-fyuoYVyR.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-D794C-XN.css">
 </head>
 <body class="bg-slate-50 text-slate-900">
@@ -1427,7 +1427,7 @@
         <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
           <h4 class="font-black text-civic-900 text-sm">1️⃣ فتح اللجنة والإعداد (المرحلة الأولى)</h4>
           <ul class="space-y-1.5 pr-4" style="list-style: disc;">
-            <li><strong>التنقل السلس متعدد الصفحات:</strong> تنقسم صفحة الإعداد إلى <strong>5 صفحات متسلسلة</strong> (بيانات اللجنة والضوابط، التواريخ والمواعيد، صناديق الاقتراع، قائمة المرشحين، ولجنة الفرز والحضور) مع عمود تنقل جانبي على اليسار يعرض ملخصاً حياً لكل قسم وأزرار <strong>السابق / التالي</strong> بالأسفل.</li>
+            <li><strong>التنقل السلس متعدد الخطوات:</strong> تنقسم صفحة الإعداد إلى <strong>6 خطوات متسلسلة</strong> (بيانات اللجنة والضوابط، التواريخ والمواعيد، صناديق الاقتراع، المناصب والقوائم والكوتا، قائمة المرشحين، ولجنة الفرز والحضور) مع عمود تنقل جانبي على اليسار يعرض ملخصاً حياً لكل قسم وأزرار <strong>السابق / التالي</strong> بالأسفل.</li>
             <li><strong>البيانات الأساسية:</strong> أدخل اسم الانتخابات/اللجنة، عدد الناجحين/المقاعد المطلوبة، وإجمالي من لهم حق التصويت (اختياري؛ وعند تركه فارغاً تُخفى بطاقة نسبة الحضور تلقائياً).</li>
             <li><strong>ضابط صحة الورقة:</strong> اختر بين <strong>حد أدنى وحد أقصى</strong> (مثل: من 2 إلى 3) أو <strong>رقم ثابت بالضبط</strong>. أي ورقة لا تستوفي الشرط تُحتسب كـ <strong>ورقة باطلة</strong>، وتُسجّل اختياراتها كأصوات غير صحيحة لكل مرشح مختار وتُعرض مستقلة دون إضافتها لأصواته الصحيحة.</li>
             <li><strong>النصاب القانوني والحد الأدنى للفوز:</strong> فعّل شرط النصاب القانوني (يُعلّق إعلان الفائزين عند عدم اكتماله)، وحدّد الحد الأدنى للفوز (بدون حد أدنى، عدد أصوات ثابت، أو نسبة مئوية من الحاضرين / ممن لهم حق التصويت / من الأصوات الصحيحة).</li>
@@ -1565,7 +1565,7 @@
           <ul class="space-y-1 pr-4" style="list-style: disc;">
             <li><strong>دمج المنسق الصارم (<code>Schema v3</code> فقط):</strong> يتحقق من <code>schemaVersion</code>، تطابق <code>appVersion</code> و<code>settingsFingerprint</code> (شاملاً القواعد والتواريخ والمرشحين وسجل الأجهزة) وملكية <code>boxIds</code>، وسلسلة الأحداث، وتوقيعات <code>ECDSA</code>، مع حدود أمان للحجم والعمق (50MB / عمق 32) ورفض تضارب الصناديق بين جهازين.</li>
             <li><strong>الورق هو المرجع الأعلى:</strong> يُطبع إيصال إغلاق الصندوق (<code>chainHead</code> وعدد الأحداث ورمز التحقق) ليُدخل على المنسق، وتُحظر الموافقة النهائية حتى تُستكمل مطابقة العدد الورقي الفعلي على المنسق أو يُوثّق مبرر التجاوز في السجل.</li>
-            <li><strong>التقارير، الوصول، والخصوصية:</strong> تصدير A4/PDF وCSV، إعداد سلس من 5 صفحات مع قفل تلقائي بعد بدء الفرز، امتثال <code>WCAG 2.1 AA</code> (<code>axe-core</code> دون انتهاكات حرجة أو خطيرة)، ووثائق قانونية ثنائية اللغة (<code>GDPR / ePrivacy / CCPA</code>) تُلزم المستخدم بالتحقق المستقل من جميع النتائج بنفسه.</li>
+            <li><strong>التقارير، الوصول، والخصوصية:</strong> تصدير A4/PDF وCSV، إعداد سلس من 6 خطوات مع قفل تلقائي بعد بدء الفرز، امتثال <code>WCAG 2.1 AA</code> (<code>axe-core</code> دون انتهاكات حرجة أو خطيرة)، ووثائق قانونية ثنائية اللغة (<code>GDPR / ePrivacy / CCPA</code>) تُلزم المستخدم بالتحقق المستقل من جميع النتائج بنفسه.</li>
           </ul>
         </div>
       </div>
@@ -2014,7 +2014,9 @@
   </div>
 
   <!-- حاوية الإشعارات السريعة (Toasts) -->
-  <div id="toastContainer" class="fixed bottom-4 left-4 z-50 space-y-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+  <aside aria-label="إشعارات النظام">
+    <div id="toastContainer" role="status" aria-live="polite" class="fixed bottom-4 left-4 z-50 space-y-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+  </aside>
 
   <!-- إطار طباعة مخفي لضمان عمل الطباعة داخل جميع المتصفحات -->
   <iframe id="hiddenPrintFrame" class="hidden" title="إطار الطباعة"></iframe>

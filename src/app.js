@@ -1446,12 +1446,17 @@
 
       if (groupWrap) groupWrap.classList.toggle('hidden', quotaTags.length === 0);
       if (groupSel) {
-        const curGroup = preferredGroup !== null ? preferredGroup : (groupSel.value || '');
-        groupSel.innerHTML = [
-          '<option value="">عامة (بدون كوتا محددة)</option>',
-          ...quotaTags.map((tag) => `<option value="${escapeHtml(tag)}">${escapeHtml(tag)}</option>`)
-        ].join('');
-        groupSel.value = quotaTags.includes(curGroup) ? curGroup : '';
+        if (quotaTags.length === 0) {
+          groupSel.innerHTML = '<option value="">عامة (بدون كوتا محددة)</option>';
+          groupSel.value = '';
+        } else {
+          const curGroup = preferredGroup !== null ? preferredGroup : (groupSel.value || '');
+          groupSel.innerHTML = [
+            '<option value="">عامة (بدون كوتا محددة)</option>',
+            ...quotaTags.map((tag) => `<option value="${escapeHtml(tag)}">${escapeHtml(tag)}</option>`)
+          ].join('');
+          groupSel.value = quotaTags.includes(curGroup) ? curGroup : '';
+        }
       }
 
       const offLists = lists.filter((l) => !l.officeId || l.officeId === selectedOffId);
@@ -2426,6 +2431,13 @@
         enqueueAuditEvent('TALLY_RESUME', null, { pauseId: resumedLog.id, resumedDate: resumedLog.resumedDate, resumedAt: resumedLog.resumedAt });
       }
       renderTallyStage();
+      const pauseBtnEl = document.getElementById('pauseTallyBtn');
+      if (pauseBtnEl && document.activeElement === pauseBtnEl) {
+        pauseBtnEl.blur();
+      }
+      if (document.activeElement && document.activeElement.closest && document.activeElement.closest('#tallyPausedBanner')) {
+        document.activeElement.blur();
+      }
       showToast('تم استئناف عملية الفرز وتفعيل لوحة التصويت.', 'success');
     }
 
@@ -2632,20 +2644,23 @@
       const topCard = document.getElementById('tallyTopCandidatesCard');
       const topList = document.getElementById('tallyTopCandidatesList');
       if (topCard && topList) {
-        if (hideCounts) {
+        if (hideCounts || isListMode) {
           topCard.classList.add('hidden');
         } else {
           topCard.classList.remove('hidden');
-          const topCandidates = state.candidates
+          const scopedValidCount = activeOff
+            ? state.ballots.filter((b) => b.type === 'valid' && (b.officeId === activeOff.id || (!b.officeId && offices.length === 1))).length
+            : valid;
+          const topCandidates = visibleCandidates
             .map((c) => ({ ...c, votes: voteMap[c.id] || 0, invalidVotes: invalidVoteMap[c.id] || 0 }))
             .sort((a, b) => b.votes - a.votes)
             .slice(0, 5);
 
-          if (topCandidates.length === 0 || valid === 0) {
+          if (topCandidates.length === 0 || scopedValidCount === 0) {
             topList.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">لم تُسجل أصوات صحيحة بعد.</p>`;
           } else {
             topList.innerHTML = topCandidates.map((c, idx) => {
-              const pct = valid > 0 ? ((c.votes / valid) * 100).toFixed(1) : '0.0';
+              const pct = scopedValidCount > 0 ? ((c.votes / scopedValidCount) * 100).toFixed(1) : '0.0';
               const rankBadgeClass = idx === 0 && c.votes > 0
                 ? 'bg-emerald-700 text-white'
                 : 'bg-slate-200 text-slate-700';
@@ -2718,11 +2733,15 @@
           boardArea.style.pointerEvents = 'none';
           boardArea.style.filter = 'grayscale(45%)';
           boardArea.setAttribute('aria-disabled', 'true');
+          boardArea.querySelectorAll('button').forEach((btn) => { btn.disabled = true; });
         } else {
           boardArea.style.opacity = '';
           boardArea.style.pointerEvents = '';
           boardArea.style.filter = '';
           boardArea.removeAttribute('aria-disabled');
+          boardArea.querySelectorAll('button').forEach((btn) => {
+            if (btn.id !== 'submitValidBtn') btn.disabled = false;
+          });
         }
       }
 
@@ -4231,9 +4250,12 @@
       if (sched.votingHoursStr) {
         metaItems.push({ label: 'مواعيد التصويت باللجان', html: `<strong>${escapeHtml(sched.votingHoursStr)}</strong>` });
       }
+      const totalRequiredSeats = (Array.isArray(state.offices) && state.offices.length > 0)
+        ? state.offices.reduce((sum, o) => sum + (parseInt(o.seats, 10) || 1), 0)
+        : (parseInt(s.winnersCount, 10) || 1);
       metaItems.push({
         label: 'عدد المرشحين / المقاعد',
-        html: `<strong>${state.candidates.length}</strong> مرشح — <strong>${s.winnersCount || 1}</strong> ${(s.winnersCount || 1) === 1 ? 'مقعد مطلوب' : 'مقاعد مطلوبة'}`
+        html: `<strong>${state.candidates.length}</strong> مرشح — <strong>${totalRequiredSeats}</strong> ${totalRequiredSeats === 1 ? 'مقعد مطلوب' : 'مقاعد مطلوبة'}`
       });
       if (sched.startStr && sched.startStr.trim() && sched.startStr !== 'غير محدد') {
         metaItems.push({ label: 'بدء عملية الفرز', html: `<strong>${escapeHtml(sched.startStr)}</strong>` });
@@ -5958,14 +5980,25 @@
         e.preventDefault();
         recordBlankBallot();
       } else if (e.key >= '1' && e.key <= '9') {
-        if (state.candidates.length <= 9) {
-          const idx = parseInt(e.key, 10) - 1;
-          if (state.candidates[idx]) {
-            e.preventDefault();
-            toggleCandidateSelection(state.candidates[idx].id);
+        const offices = Array.isArray(state.offices) ? state.offices : [];
+        const activeOff = getActiveTallyOffice();
+        const isListMode = !!(activeOff && (activeOff.voteMethod === 'list_block' || activeOff.voteMethod === 'list_pr'));
+        if (!isListMode) {
+          const visibleCandidates = activeOff
+            ? state.candidates.filter((c) => (c.officeId || offices[0].id) === activeOff.id)
+            : state.candidates;
+          if (visibleCandidates.length <= 9) {
+            const idx = parseInt(e.key, 10) - 1;
+            if (visibleCandidates[idx]) {
+              e.preventDefault();
+              toggleCandidateSelection(visibleCandidates[idx].id);
+            }
           }
         }
       } else if (e.key === 'Enter') {
+        if (e.target && e.target.id === 'pauseTallyBtn') {
+          return;
+        }
         e.preventDefault();
         recordValidBallot();
       } else if (e.key.toLowerCase() === 'x' || e.key === 'ء' || e.code === 'KeyX') {

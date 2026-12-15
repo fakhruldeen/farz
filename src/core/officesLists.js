@@ -288,12 +288,18 @@ export function normalizeQuotasList(quotas) {
  *   resultQuotaMet: boolean
  * }}
  */
-export function applyQuotasAfterCount({ candidatesWithVotes, seats, quotas = {}, minVotes = 0 }) {
+export function applyQuotasAfterCount({ candidatesWithVotes, seats, quotas = {}, minVotes = 0, preferredIds = [] }) {
   const totalSeats = Math.max(1, parseInt(seats, 10) || 1);
   const minEligibleVotes = Math.max(1, Number(minVotes) || 0);
+  const prefSet = new Set(Array.isArray(preferredIds) ? preferredIds : []);
   const quotaList = normalizeQuotasList(quotas);
   const warnings = [];
-  const sorted = [...candidatesWithVotes].sort((a, b) => b.votes - a.votes);
+  const sorted = [...candidatesWithVotes].sort((a, b) => {
+    if (b.votes !== a.votes) return b.votes - a.votes;
+    const aPref = prefSet.has(a.id) ? 1 : 0;
+    const bPref = prefSet.has(b.id) ? 1 : 0;
+    return bPref - aPref;
+  });
 
   if (quotaList.length === 0) {
     const winnerIds = sorted.filter((c) => c.votes >= minEligibleVotes).slice(0, totalSeats).map((c) => c.id);
@@ -711,6 +717,17 @@ export function computeMultiOfficeResults(state) {
           }
         }
       }
+      if (quorumMet) {
+        for (const l of rankedLists) {
+          if (l.seatsWon > 0) {
+            const availCount = Array.isArray(l.candidateIds) ? l.candidateIds.length : 0;
+            if (l.seatsWon > availCount) {
+              quotaCheck.needsCommitteeReview = true;
+              quotaCheck.warnings.push(`قائمة «${l.nameAr}» حصدت ${l.seatsWon} مقاعد لكن عدد مرشحيها المسجلين (${availCount}) أقل من ذلك؛ يتبقى ${l.seatsWon - availCount} مقعد شاغر لمراجعة اللجنة.`);
+            }
+          }
+        }
+      }
       if (quotaCheck.needsCommitteeReview) hasUnmetQuotas = true;
 
       officeResults.push({
@@ -765,11 +782,16 @@ export function computeMultiOfficeResults(state) {
       }
     }
 
+    const preferredIds = (offTieDecision && runoffIds.includes(offTieDecision.chosenId))
+      ? [offTieDecision.chosenId]
+      : [];
+
     const quotaRes = applyQuotasAfterCount({
       candidatesWithVotes: baseRes.ranked,
       seats: offSettings.winnersCount,
       quotas: off.quotas || {},
-      minVotes: baseRes.requiredMinVotes
+      minVotes: baseRes.requiredMinVotes,
+      preferredIds
     });
     if (quotaRes.needsCommitteeReview) hasUnmetQuotas = true;
 

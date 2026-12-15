@@ -523,4 +523,69 @@ describe('Golden v3 Backward Compatibility & Multi-Device Merge with Offices/Lis
     expect(mergeForged.ok).toBe(false);
     expect(mergeForged.errors.some((e) => e.includes('tieDecisions'))).toBe(true);
   });
+
+  it('preserves TIE_DECISION winner when quotas apply on an individual office, and warns on PR list candidate shortfall', () => {
+    // 1) Tie + Quota on individual office: c3 and c4 tie for the 3rd seat (1 vote each);
+    //    Committee picks c4 (منى) via TIE_DECISION -> c4 MUST win, not c3 (خالد)!
+    const tieWithQuotaState = {
+      settings: { quorumEnabled: false },
+      offices: [{
+        id: 'off_m',
+        nameAr: 'عضوية المجلس',
+        seats: 3,
+        voteMethod: 'individual',
+        quotas: [
+          { groupTag: 'سيدات', reservedSeats: 1, resultMinimumSeats: 1, candidateMinimumPercent: 0 },
+          { groupTag: 'شباب', reservedSeats: 1, resultMinimumSeats: 1, candidateMinimumPercent: 0 }
+        ]
+      }],
+      candidates: [
+        { id: 'c1', name: 'أحمد', officeId: 'off_m', group: 'شباب' },
+        { id: 'c2', name: 'سارة', officeId: 'off_m', group: 'سيدات' },
+        { id: 'c3', name: 'خالد', officeId: 'off_m', group: '' },
+        { id: 'c4', name: 'منى', officeId: 'off_m', group: '' }
+      ],
+      ballots: [
+        { id: 'b1', type: 'valid', officeId: 'off_m', candidateIds: ['c1', 'c2'] },
+        { id: 'b2', type: 'valid', officeId: 'off_m', candidateIds: ['c1', 'c2'] },
+        { id: 'b3', type: 'valid', officeId: 'off_m', candidateIds: ['c3'] },
+        { id: 'b4', type: 'valid', officeId: 'off_m', candidateIds: ['c4'] }
+      ],
+      tieDecisions: {
+        off_m: { chosenId: 'c4', chosenType: 'candidate', tiedIds: ['c3', 'c4'], reason: 'القرعة الرسمية' }
+      }
+    };
+    const tieQuotaRes = computeMultiOfficeResults(tieWithQuotaState);
+    expect(tieQuotaRes.hasUnresolvedTies).toBe(false);
+    const winners = tieQuotaRes.offices[0].ranked.filter((c) => c.finalStatus === 'winner').map((c) => c.id);
+    expect(winners).toContain('c1');
+    expect(winners).toContain('c2');
+    expect(winners).toContain('c4');
+    expect(winners).not.toContain('c3');
+
+    // 2) PR list wins 3 seats but only has 2 candidates -> shortfall warning + needsCommitteeReview
+    const prShortfallState = {
+      settings: { quorumEnabled: false },
+      offices: [{ id: 'off_pr', nameAr: 'التمثيل النسبي', seats: 4, voteMethod: 'list_pr', prMethod: 'dhondt' }],
+      lists: [
+        { id: 'la', officeId: '', nameAr: 'قائمة الأمل', candidateIds: ['p1', 'p2'] },
+        { id: 'lb', officeId: '', nameAr: 'قائمة المستقبل', candidateIds: ['p3', 'p4'] }
+      ],
+      candidates: [
+        { id: 'p1', name: 'طارق', officeId: 'off_pr' },
+        { id: 'p2', name: 'ندى', officeId: 'off_pr' },
+        { id: 'p3', name: 'عمر', officeId: 'off_pr' },
+        { id: 'p4', name: 'ريم', officeId: 'off_pr' }
+      ],
+      ballots: [
+        { id: 'b1', type: 'valid', officeId: 'off_pr', listIds: ['la'] },
+        { id: 'b2', type: 'valid', officeId: 'off_pr', listIds: ['la'] },
+        { id: 'b3', type: 'valid', officeId: 'off_pr', listIds: ['lb'] }
+      ]
+    };
+    const prRes = computeMultiOfficeResults(prShortfallState);
+    expect(prRes.offices[0].listResults.find((l) => l.id === 'la')?.seatsWon).toBe(3);
+    expect(prRes.offices[0].quotaState.needsCommitteeReview).toBe(true);
+    expect(prRes.offices[0].quotaState.warnings.some((w) => w.includes('أقل من ذلك'))).toBe(true);
+  });
 });
