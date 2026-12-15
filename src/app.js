@@ -14,6 +14,13 @@
       clearKeyRotationMarker,
       exportWrappedSigningKey,
       importWrappedSigningKey,
+      MIN_EXPORT_PASSPHRASE_LENGTH,
+      isEncryptedExportContainer,
+      encryptExportPackage,
+      decryptExportPackage,
+      isValidPinFormat,
+      hashPin,
+      verifyPin,
       appendEvent,
       verifyEventChain,
       deriveBallotsFromEvents,
@@ -32,6 +39,9 @@
       idbClearAllState,
       idbReplaceFullState,
       idbMigrateFromState,
+      idbSaveAppLock,
+      idbLoadAppLock,
+      idbClearAppLock,
       setSimulatedIdbFailure
     } from './core/index.js';
 
@@ -2658,6 +2668,7 @@
       if (votingRulesCard) {
         const isLocked = locked || tallyLocked;
         votingRulesCard.querySelectorAll('input, select, textarea').forEach((el) => {
+          if (el.closest && el.closest('#appLockSection')) return;
           el.disabled = isLocked;
           el.style.opacity = isLocked ? '0.6' : '';
           el.style.cursor = isLocked ? 'not-allowed' : '';
@@ -4431,7 +4442,7 @@
       return keyPair;
     }
 
-    async function exportBackupJson() {
+    async function exportBackupJson({ passphrase = '' } = {}) {
       await eventWriteQueue;
       const keyPair = await ensureSigningKeyAndLogRotation();
       if (!keyPair || signingUnavailable) {
@@ -4452,17 +4463,28 @@
         showToast('⛔ تعذر توقيع الحزمة رقمياً؛ تم إلغاء التصدير.', 'error');
         return;
       }
-      const payload = JSON.stringify(exportPkg, null, 2);
+      let outputObj = exportPkg;
+      let suffixTag = DEVICE_ID.slice(0, 8);
+      if (passphrase) {
+        outputObj = await encryptExportPackage({ pkg: exportPkg, passphrase });
+        suffixTag = `${DEVICE_ID.slice(0, 8)}_encrypted`;
+      }
+      const payload = JSON.stringify(outputObj, null, 2);
       const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = buildExportFilename('full_export', 'json', DEVICE_ID.slice(0, 8));
+      a.download = buildExportFilename('full_export', 'json', suffixTag);
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast('تم تصدير حزمة الجهاز موقّعة رقمياً (ECDSA P-256) بنجاح', 'success');
+      showToast(
+        passphrase
+          ? 'تم تصدير حزمة الجهاز موقّعة ومشفّرة بكلمة مرور (PBKDF2 + AES-GCM) بنجاح'
+          : 'تم تصدير حزمة الجهاز موقّعة رقمياً (ECDSA P-256) بنجاح',
+        'success'
+      );
     }
 
     function applyMergeResult(res, fileCount, missingReceiptBoxes = []) {
@@ -4587,10 +4609,20 @@
       const dropInput = document.getElementById('dataDropzoneInput');
       const dropTitle = document.getElementById('dataDropzoneTitle');
       const dropHint = document.getElementById('dataDropzoneHint');
+      const encWrap = document.getElementById('exportEncryptedWrap');
+      const encChk = document.getElementById('exportEncryptedCheckbox');
+      const encBox = document.getElementById('exportEncryptedPassphraseBox');
+      const encP1 = document.getElementById('exportPassphraseInput');
+      const encP2 = document.getElementById('exportPassphraseConfirmInput');
       const primaryBtn = document.getElementById('dataActionPrimaryBtn');
       if (!modal || !titleEl || !descEl || !primaryBtn) return;
 
       if (dropInput) dropInput.value = '';
+      if (encChk) encChk.checked = false;
+      if (encBox) encBox.classList.add('hidden');
+      if (encP1) encP1.value = '';
+      if (encP2) encP2.value = '';
+      if (encWrap) encWrap.classList.toggle('hidden', mode !== 'export');
       updateSelectedFilesDisplay();
 
       if (mode === 'export') {
@@ -4623,8 +4655,26 @@
         primaryBtn.textContent = '📤 تنزيل ملف التصدير';
         primaryBtn.onclick = async () => {
           if (signingUnavailable || keyRotationBlocked) return;
+          let passphrase = '';
+          if (encChk && encChk.checked) {
+            const p1 = encP1 ? encP1.value : '';
+            const p2 = encP2 ? encP2.value : '';
+            if (p1.length < MIN_EXPORT_PASSPHRASE_LENGTH) {
+              showToast(`كلمة مرور التشفير يجب أن تكون ${MIN_EXPORT_PASSPHRASE_LENGTH} حرفاً على الأقل.`, 'error');
+              if (encP1) encP1.focus();
+              return;
+            }
+            if (p1 !== p2) {
+              showToast('كلمتا مرور التشفير غير متطابقتين.', 'error');
+              if (encP2) encP2.focus();
+              return;
+            }
+            passphrase = p1;
+          }
+          if (encP1) encP1.value = '';
+          if (encP2) encP2.value = '';
           closeDataActionModal();
-          await exportBackupJson();
+          await exportBackupJson({ passphrase });
         };
       } else if (mode === 'merge') {
         titleEl.textContent = '🔀 دمج ملفات الأجهزة (جهاز المنسق)';
@@ -4741,7 +4791,15 @@
             if (isEvent) filesOrEvent.target.value = '';
             return;
           }
-          packages.push(parsedRes.value);
+          let pkgObj = parsedRes.value;
+          if (isEncryptedExportContainer(pkgObj)) {
+            pkgObj = await promptDecryptExportContainer(pkgObj, f.name);
+            if (!pkgObj) {
+              if (isEvent) filesOrEvent.target.value = '';
+              return;
+            }
+          }
+          packages.push(pkgObj);
         }
         const registry = Array.isArray(state.settings?.deviceKeyRegistry) ? state.settings.deviceKeyRegistry : [];
         const mergeOpts = {
@@ -4805,7 +4863,14 @@
             if (isEvent) fileOrEvent.target.value = '';
             return;
           }
-          const parsed = parsedRes.value;
+          let parsed = parsedRes.value;
+          if (isEncryptedExportContainer(parsed)) {
+            parsed = await promptDecryptExportContainer(parsed, file.name);
+            if (!parsed) {
+              if (isEvent) fileOrEvent.target.value = '';
+              return;
+            }
+          }
           const validation = validateImportedPayload(parsed);
           if (!validation.valid) {
             showToast(validation.errors[0] || 'ملف JSON غير صالح.', 'error');
@@ -4968,6 +5033,12 @@
       }
       storageWriteBlocked = false;
       keyRotationBlocked = false;
+      appLockRecord = null;
+      if (appLockIdleTimer) {
+        clearTimeout(appLockIdleTimer);
+        appLockIdleTimer = null;
+      }
+      updateAppLockUi();
       const blockedBanner = document.getElementById('storageBlockedBanner');
       if (blockedBanner) blockedBanner.classList.add('hidden');
       selectedCandidateIds.clear();
@@ -5014,6 +5085,7 @@
     // =========================================================
     function getOpenModalEl() {
       const modalIds = [
+        'appLockOverlay', 'decryptExportModal',
         'bulkModal', 'editCandidateModal', 'printPreviewModal', 'dataActionModal',
         'confirmModal', 'pauseTallyModal', 'reopenTallyModal', 'resetWordConfirmModal',
         'helpGuideModal', 'aboutFarzModal', 'licenseModal', 'installPwaModal', 'zipPackageModal'
@@ -5930,6 +6002,219 @@ self.addEventListener('fetch', (event) => {
       }
     }
 
+    // =========================================================
+    // التشفير الاختياري للتصدير (C2) وقفل الشاشة برمز PIN (C3)
+    // =========================================================
+    let pendingDecryptState = null;
+
+    function toggleExportEncryptedInputs() {
+      const chk = document.getElementById('exportEncryptedCheckbox');
+      const box = document.getElementById('exportEncryptedPassphraseBox');
+      if (box) box.classList.toggle('hidden', !(chk && chk.checked));
+    }
+
+    function promptDecryptExportContainer(container, fileName) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('decryptExportModal');
+        const label = document.getElementById('decryptExportFileLabel');
+        const input = document.getElementById('decryptExportPassphraseInput');
+        if (!modal || !input) {
+          resolve(null);
+          return;
+        }
+        pendingDecryptState = { container, resolve };
+        if (label) label.textContent = `الملف «${fileName || 'تصدير مشفّر'}» محمي بكلمة مرور. أدخل كلمة المرور لفك التشفير والتحقق من التوقيع.`;
+        input.value = '';
+        modal.classList.remove('hidden');
+        setTimeout(() => input.focus(), 50);
+      });
+    }
+
+    function cancelDecryptExportModal() {
+      const modal = document.getElementById('decryptExportModal');
+      const input = document.getElementById('decryptExportPassphraseInput');
+      if (input) input.value = '';
+      if (modal) modal.classList.add('hidden');
+      if (pendingDecryptState) {
+        const { resolve } = pendingDecryptState;
+        pendingDecryptState = null;
+        resolve(null);
+      }
+    }
+
+    async function submitDecryptExportModal() {
+      if (!pendingDecryptState) return;
+      const input = document.getElementById('decryptExportPassphraseInput');
+      const modal = document.getElementById('decryptExportModal');
+      const passphrase = input ? input.value : '';
+      if (!passphrase) {
+        showToast('يرجى إدخال كلمة مرور فك التشفير.', 'warning');
+        if (input) input.focus();
+        return;
+      }
+      try {
+        const decrypted = await decryptExportPackage({ container: pendingDecryptState.container, passphrase });
+        if (input) input.value = '';
+        if (modal) modal.classList.add('hidden');
+        const { resolve } = pendingDecryptState;
+        pendingDecryptState = null;
+        resolve(decrypted);
+      } catch (err) {
+        showToast(err && err.message ? err.message : 'كلمة المرور غير صحيحة أو الملف تالف.', 'error');
+        if (input) input.select();
+      }
+    }
+
+    let appLockRecord = null;
+    let appLockIdleTimer = null;
+
+    function updateAppLockUi() {
+      const chk = document.getElementById('appLockToggleCheckbox');
+      const box = document.getElementById('appLockConfigBox');
+      const badge = document.getElementById('appLockStatusBadge');
+      const lockNowBtn = document.getElementById('lockAppNowBtn');
+      const disableBtn = document.getElementById('disableAppLockBtn');
+      const idleInput = document.getElementById('appLockIdleMinutesInput');
+      const enabled = Boolean(appLockRecord && appLockRecord.enabled);
+
+      if (chk) chk.checked = enabled;
+      if (box) box.classList.toggle('hidden', !enabled && !(chk && chk.checked));
+      if (lockNowBtn) lockNowBtn.classList.toggle('hidden', !enabled);
+      if (disableBtn) disableBtn.classList.toggle('hidden', !enabled);
+      if (idleInput && appLockRecord && appLockRecord.idleMinutes) {
+        idleInput.value = String(appLockRecord.idleMinutes);
+      }
+      if (badge) {
+        badge.textContent = enabled
+          ? `مفعّل (${appLockRecord.idleMinutes || 10} د خمول)`
+          : 'غير مفعّل';
+        badge.className = enabled
+          ? 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-700 text-white'
+          : 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-700';
+      }
+    }
+
+    function toggleAppLockPanel() {
+      const chk = document.getElementById('appLockToggleCheckbox');
+      const box = document.getElementById('appLockConfigBox');
+      if (box && chk) {
+        box.classList.toggle('hidden', !chk.checked);
+      }
+    }
+
+    function resetAppLockIdleTimer() {
+      if (appLockIdleTimer) {
+        clearTimeout(appLockIdleTimer);
+        appLockIdleTimer = null;
+      }
+      if (!appLockRecord || !appLockRecord.enabled) return;
+      const overlay = document.getElementById('appLockOverlay');
+      if (overlay && !overlay.classList.contains('hidden')) return;
+      const mins = Math.max(1, parseInt(appLockRecord.idleMinutes, 10) || 10);
+      appLockIdleTimer = setTimeout(() => {
+        lockAppNow();
+      }, mins * 60 * 1000);
+    }
+
+    async function saveAppLockSettings() {
+      const pinEl = document.getElementById('appLockPinInput');
+      const confEl = document.getElementById('appLockPinConfirmInput');
+      const idleEl = document.getElementById('appLockIdleMinutesInput');
+      const pin = pinEl ? pinEl.value.trim() : '';
+      const conf = confEl ? confEl.value.trim() : '';
+      const idleMinutes = Math.max(1, parseInt(idleEl ? idleEl.value : '10', 10) || 10);
+
+      if (!isValidPinFormat(pin)) {
+        showToast('رمز القفل (PIN) يجب أن يتكون من 4 إلى 8 أرقام فقط.', 'error');
+        if (pinEl) pinEl.focus();
+        return;
+      }
+      if (pin !== conf) {
+        showToast('رمزا القفل (PIN) غير متطابقين.', 'error');
+        if (confEl) confEl.focus();
+        return;
+      }
+      const hashed = await hashPin(pin);
+      const record = {
+        enabled: true,
+        ...hashed,
+        idleMinutes
+      };
+      await idbSaveAppLock(record);
+      appLockRecord = record;
+      if (pinEl) pinEl.value = '';
+      if (confEl) confEl.value = '';
+      updateAppLockUi();
+      resetAppLockIdleTimer();
+      showToast(`تم تفعيل قفل الشاشة برمز PIN (قفل تلقائي بعد ${idleMinutes} دقيقة).`, 'success');
+    }
+
+    function lockAppNow() {
+      if (!appLockRecord || !appLockRecord.enabled) return;
+      const overlay = document.getElementById('appLockOverlay');
+      const input = document.getElementById('appLockUnlockInput');
+      const errEl = document.getElementById('appLockUnlockError');
+      if (errEl) errEl.classList.add('hidden');
+      if (input) input.value = '';
+      if (overlay) overlay.classList.remove('hidden');
+      if (appLockIdleTimer) {
+        clearTimeout(appLockIdleTimer);
+        appLockIdleTimer = null;
+      }
+      setTimeout(() => { if (input) input.focus(); }, 50);
+    }
+
+    async function unlockAppWithPin() {
+      if (!appLockRecord || !appLockRecord.enabled) return;
+      const input = document.getElementById('appLockUnlockInput');
+      const errEl = document.getElementById('appLockUnlockError');
+      const overlay = document.getElementById('appLockOverlay');
+      const pin = input ? input.value.trim() : '';
+      const ok = await verifyPin(pin, appLockRecord);
+      if (!ok) {
+        if (errEl) {
+          errEl.textContent = 'رمز PIN غير صحيح.';
+          errEl.classList.remove('hidden');
+        }
+        if (input) input.select();
+        return;
+      }
+      if (input) input.value = '';
+      if (errEl) errEl.classList.add('hidden');
+      if (overlay) overlay.classList.add('hidden');
+      resetAppLockIdleTimer();
+    }
+
+    async function disableAppLock() {
+      await idbClearAppLock();
+      appLockRecord = null;
+      if (appLockIdleTimer) {
+        clearTimeout(appLockIdleTimer);
+        appLockIdleTimer = null;
+      }
+      updateAppLockUi();
+      showToast('تم إلغاء قفل الشاشة برمز PIN.', 'info');
+    }
+
+    async function initAppLockOnLoad() {
+      if (typeof indexedDB === 'undefined') return;
+      try {
+        const rec = await idbLoadAppLock();
+        if (rec && rec.enabled) {
+          appLockRecord = rec;
+          updateAppLockUi();
+          lockAppNow();
+        } else {
+          updateAppLockUi();
+        }
+      } catch (_e) {
+        // Ignore if IndexedDB unavailable
+      }
+      ['pointerdown', 'keydown', 'touchstart'].forEach((evt) => {
+        document.addEventListener(evt, () => resetAppLockIdleTimer(), { passive: true });
+      });
+    }
+
     // التشغيل الأولي عند تحميل الصفحة
     window.addEventListener('DOMContentLoaded', () => {
       setupDelegatedUiEvents();
@@ -5944,6 +6229,7 @@ self.addEventListener('fetch', (event) => {
       requestStoragePersistence();
       setupDataDropzone();
       initIndexedDbAndMigration()
+        .then(() => initAppLockOnLoad())
         .then(() => verifyAuditLogOnStartup())
         .then(() => ensureSigningKeyAndLogRotation());
       renderApp();
@@ -5959,6 +6245,14 @@ self.addEventListener('fetch', (event) => {
       acceptLegalConsent,
       addBox,
       addSampleCandidates,
+      cancelDecryptExportModal,
+      disableAppLock,
+      lockAppNow,
+      saveAppLockSettings,
+      submitDecryptExportModal,
+      toggleAppLockPanel,
+      toggleExportEncryptedInputs,
+      unlockAppWithPin,
       clearCurrentSelection,
       closeBulkModal,
       closeAboutModal,

@@ -54,10 +54,10 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="./icon-192.png">
   <link id="faviconLink" rel="icon" type="image/png" href="./icon-192.png">
 
-  <meta name="farz-app-version" content="e2c876107a67">
+  <meta name="farz-app-version" content="9c618cdb80a3">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
-  <script type="module" crossorigin src="./assets/index-Dj1vckyJ.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-X4K9bDnv.css">
+  <script type="module" crossorigin src="./assets/index-32ElQcK1.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DKcw5cc-.css">
 </head>
 <body class="bg-slate-50 text-slate-900">
 
@@ -270,6 +270,47 @@
                 <div id="minVotesValueBox" class="hidden">
                   <label id="minVotesValueLabel" class="block text-xs font-extrabold text-slate-700 mb-1">القيمة المطلوبة</label>
                   <input type="number" id="minVotesValueInput" aria-label="قيمة الحد الأدنى للأصوات" min="1" step="any" data-ev="input" data-fn="updateSetting" data-arg="minVotesValue" data-val="float0" class="w-full text-sm font-bold">
+                </div>
+              </div>
+            </div>
+
+            <!-- قفل الشاشة برمز PIN (اختياري) -->
+            <div id="appLockSection" class="pt-3 border-t border-slate-100 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="flex items-center gap-2 cursor-pointer text-xs sm:text-sm font-extrabold text-slate-800">
+                  <input type="checkbox" id="appLockToggleCheckbox" data-ev="change" data-fn="toggleAppLockPanel" class="w-4 h-4 rounded">
+                  <span>🔒 قفل الشاشة برمز PIN (اختياري)</span>
+                </label>
+                <span id="appLockStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-700">غير مفعّل</span>
+              </div>
+              <p class="text-[11px] text-slate-600 leading-relaxed">
+                تنبيه: القفل وسيلة راحة على الشاشة المشتركة فقط؛ وهو <strong>لا يشفر البيانات المخزنة ولا يغني عن أمان الجهاز</strong>، ولا يعطّل التوقيع أو التصدير داخلياً.
+              </p>
+              <div id="appLockConfigBox" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div>
+                    <label for="appLockPinInput" class="block text-[11px] font-extrabold text-slate-700 mb-1">رمز PIN (4 إلى 8 أرقام)</label>
+                    <input type="password" inputmode="numeric" maxlength="8" id="appLockPinInput" aria-label="رمز PIN" placeholder="••••" class="w-full text-xs font-mono" dir="ltr">
+                  </div>
+                  <div>
+                    <label for="appLockPinConfirmInput" class="block text-[11px] font-extrabold text-slate-700 mb-1">تأكيد رمز PIN</label>
+                    <input type="password" inputmode="numeric" maxlength="8" id="appLockPinConfirmInput" aria-label="تأكيد رمز PIN" placeholder="••••" class="w-full text-xs font-mono" dir="ltr">
+                  </div>
+                  <div>
+                    <label for="appLockIdleMinutesInput" class="block text-[11px] font-extrabold text-slate-700 mb-1">القفل التلقائي (بالدقائق)</label>
+                    <input type="number" min="1" max="240" value="10" id="appLockIdleMinutesInput" aria-label="مدة الخمول للقفل التلقائي بالدقائق" class="w-full text-xs font-bold">
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" data-ev="click" data-fn="saveAppLockSettings" class="px-3.5 py-1.5 rounded-lg bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold">
+                    حفظ وتفعيل القفل
+                  </button>
+                  <button type="button" id="lockAppNowBtn" data-ev="click" data-fn="lockAppNow" class="hidden px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold">
+                    🔒 قفل الشاشة الآن
+                  </button>
+                  <button type="button" id="disableAppLockBtn" data-ev="click" data-fn="disableAppLock" class="hidden px-3.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold">
+                    إلغاء القفل
+                  </button>
                 </div>
               </div>
             </div>
@@ -1100,6 +1141,26 @@
       <p id="dataActionModalDesc" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
       <div id="dataActionMetaInfo" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 font-semibold"></div>
 
+      <div id="exportEncryptedWrap" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-2.5">
+        <label class="flex items-center gap-2 cursor-pointer text-xs sm:text-sm font-extrabold text-amber-950">
+          <input type="checkbox" id="exportEncryptedCheckbox" data-ev="change" data-fn="toggleExportEncryptedInputs" class="w-4 h-4 rounded">
+          <span>🔐 تصدير مشفّر بكلمة مرور</span>
+        </label>
+        <p class="text-[11px] text-amber-900 leading-relaxed">
+          يحمي ملف التصدير أثناء النقل عبر USB أو الشبكة المحلية باستخدام PBKDF2-SHA256 وAES-GCM-256. لا تُحفظ كلمة المرور في المتصفح مطلقاً.
+        </p>
+        <div id="exportEncryptedPassphraseBox" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label for="exportPassphraseInput" class="block text-[11px] font-extrabold text-slate-700 mb-1">كلمة المرور (12 حرفاً على الأقل)</label>
+            <input type="password" id="exportPassphraseInput" aria-label="كلمة مرور تشفير التصدير" placeholder="••••••••••••" class="w-full text-xs font-mono" dir="ltr">
+          </div>
+          <div>
+            <label for="exportPassphraseConfirmInput" class="block text-[11px] font-extrabold text-slate-700 mb-1">تأكيد كلمة المرور</label>
+            <input type="password" id="exportPassphraseConfirmInput" aria-label="تأكيد كلمة مرور تشفير التصدير" placeholder="••••••••••••" class="w-full text-xs font-mono" dir="ltr">
+          </div>
+        </div>
+      </div>
+
       <div id="dataDropzoneWrap" class="hidden space-y-2">
         <label id="dataDropzone" for="dataDropzoneInput" class="block p-6 rounded-2xl border-2 border-dashed border-civic-200 bg-civic-50 hover:bg-civic-100 text-center cursor-pointer transition space-y-1.5">
           <div class="text-2xl">📂</div>
@@ -1325,6 +1386,15 @@
             <li><strong>🔐 النسخ الاحتياطي المشفّر للمفتاح (`key_backup`):</strong> من صفحة <strong>صناديق الاقتراع</strong>، يمكنك تصدير نسخة مشفّرة لمفتاح الجهاز بكلمة مرور (8 أحرف على الأقل) عبر `PBKDF2-SHA256` و`AES-256-GCM` دون كشف المفتاح الخاص كنص صريح أبداً. وعند مسح بيانات المتصفح، استعده عبر <strong>🗝️ استعادة مفتاح مشفّر</strong> وبنفس كلمة المرور (مع تسجيل حدث `KEY_RESTORED`).</li>
             <li><strong>🔑 تدوير المفتاح (`KEY_ROTATED`):</strong> إذا مُسح المفتاح دون استعادة نسخة مشفّرة، يُولّد مفتاح جديد ويُحظر التصدير حتى تعيد تصدير ملف التعريف الجديد وتسجيله لدى المنسق.</li>
             <li><strong>💾 تخزين `IndexedDB` والتوقف الآمن:</strong> تُحفظ كل ورقة وحدث في معاملة مستقلة داخل قاعدة بيانات المتصفح `IndexedDB` لدعم عشرات الآلاف من الأوراق، مع ترحيل تلقائي لبيانات `localStorage` السابقة. وإذا تعذرت الكتابة في قاعدة البيانات، يتوقف تسجيل الأوراق فوراً مع شريط تحذير أحمر لحماية الأصوات.</li>
+          </ul>
+        </div>
+        <!-- 6. السرية، التشفير الاختياري، القفل، والحذف -->
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <h4 class="font-black text-civic-900 text-sm">6️⃣ السرية، التصدير المشفّر، قفل الشاشة، والحذف والاحتفاظ</h4>
+          <ul class="space-y-1.5 pr-4" style="list-style: disc;">
+            <li><strong>🔐 التصدير المشفّر بكلمة مرور (اختياري):</strong> عند تفعيل «تصدير مشفّر بكلمة مرور»، يُشفَّر الملف الموقّع بكلمة مرور لا تقل عن 12 حرفاً (عبر `PBKDF2` و`AES-GCM-256`) دون حفظ كلمة المرور في المتصفح مطلقاً. عند الاستيراد أو الدمج، يطلب التطبيق كلمة المرور لفك التشفير ثم يتحقق من التوقيع الرقمي.</li>
+            <li><strong>🔒 قفل الشاشة برمز PIN (اختياري):</strong> يُفعَّل من الإعدادات برمز من 4 إلى 8 أرقام مع قفل تلقائي بعد مدة الخمول. القفل وسيلة راحة على الشاشة المشتركة فقط؛ وهو <strong>لا يحمي البيانات المخزنة ولا يغني عن أمان الجهاز</strong>، ولا يعطّل التوقيع أو سجل الأحداث.</li>
+            <li><strong>🧹 الحذف والاحتفاظ بالملفات:</strong> زر «تصفير» يمسح بيانات الجلسة من المتصفح (`IndexedDB` و`localStorage`) فقط؛ أما ملفات JSON/CSV/HTML التي صدّرتها اللجنة فتبقى على وحدة التخزين أو أجهزة أخرى ويجب حذفها يدوياً عند انتهاء الغرض منها. لا يمكن للمتصفح ضمان المسح الآمن من القرص.</li>
           </ul>
         </div>
       </div>
@@ -1850,6 +1920,39 @@
   <aside aria-label="إشعارات النظام">
     <div id="toastContainer" role="status" aria-live="polite" class="fixed bottom-4 left-4 z-50 space-y-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
   </aside>
+
+  <!-- نافذة فك تشفير ملف تصدير محمي بكلمة مرور -->
+  <div id="decryptExportModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="cancelDecryptExportModal">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-black text-slate-900">🔐 ملف تصدير مشفّر</h3>
+        <button type="button" data-ev="click" data-fn="cancelDecryptExportModal" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
+      </div>
+      <p id="decryptExportFileLabel" class="text-xs sm:text-sm text-slate-700 font-semibold"></p>
+      <div>
+        <label for="decryptExportPassphraseInput" class="block text-xs font-extrabold text-slate-700 mb-1">أدخل كلمة مرور فك التشفير:</label>
+        <input type="password" id="decryptExportPassphraseInput" aria-label="كلمة مرور فك تشفير الملف" placeholder="••••••••••••" class="w-full text-sm font-mono" dir="ltr">
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" data-ev="click" data-fn="cancelDecryptExportModal" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
+        <button type="button" data-ev="click" data-fn="submitDecryptExportModal" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">فك التشفير والمتابعة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- شاشة قفل التطبيق برمز PIN -->
+  <div id="appLockOverlay" class="hidden fixed inset-0 z-[70] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 space-y-4 text-center">
+      <div class="text-4xl">🔒</div>
+      <h2 class="text-lg font-black text-civic-900">تم قفل شاشة التطبيق</h2>
+      <p class="text-xs text-slate-600 leading-relaxed">أدخل رمز PIN (4–8 أرقام) للمتابعة. القفل وسيلة راحة على الشاشة المشتركة ولا يغني عن أمان الجهاز.</p>
+      <input type="password" inputmode="numeric" maxlength="8" id="appLockUnlockInput" aria-label="إدخال رمز PIN لفتح الشاشة" placeholder="••••" class="w-full text-center text-lg font-mono tracking-widest" dir="ltr">
+      <p id="appLockUnlockError" class="hidden text-xs font-bold text-rose-700"></p>
+      <button type="button" id="appLockUnlockBtn" data-ev="click" data-fn="unlockAppWithPin" class="w-full py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-sm font-black">
+        🔓 فتح الشاشة
+      </button>
+    </div>
+  </div>
 
   <!-- إطار طباعة مخفي لضمان عمل الطباعة داخل جميع المتصفحات -->
   <iframe id="hiddenPrintFrame" class="hidden" title="إطار الطباعة"></iframe>

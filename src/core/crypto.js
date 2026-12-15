@@ -377,3 +377,158 @@ export async function verifyPayloadSignature(payloadStr, signatureB64, publicKey
     return false;
   }
 }
+
+export const ENCRYPTED_EXPORT_FORMAT = 'farz-encrypted-export';
+export const ENCRYPTED_EXPORT_VERSION = 1;
+export const EXPORT_KDF_ITERATIONS = 250000;
+export const MIN_EXPORT_PASSPHRASE_LENGTH = 12;
+
+export function isEncryptedExportContainer(obj) {
+  return Boolean(
+    obj &&
+    typeof obj === 'object' &&
+    !Array.isArray(obj) &&
+    obj.format === ENCRYPTED_EXPORT_FORMAT &&
+    obj.version === ENCRYPTED_EXPORT_VERSION
+  );
+}
+
+/**
+ * Encrypts a v3 export package using PBKDF2-SHA256 (250,000 iterations) + AES-256-GCM.
+ * Never stores or logs the passphrase.
+ * @param {{ pkg: object, passphrase: string }} opts
+ * @returns {Promise<object>}
+ */
+export async function encryptExportPackage({ pkg, passphrase }) {
+  if (!pkg || typeof pkg !== 'object') {
+    throw new Error('حزمة التصدير غير صالحة.');
+  }
+  if (typeof passphrase !== 'string' || passphrase.length < MIN_EXPORT_PASSPHRASE_LENGTH) {
+    throw new Error(`كلمة مرور التشفير يجب أن تكون ${MIN_EXPORT_PASSPHRASE_LENGTH} حرفاً على الأقل.`);
+  }
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const aesKey = await deriveWrappingKey(passphrase, salt, EXPORT_KDF_ITERATIONS, ['encrypt']);
+  const plaintextBytes = new TextEncoder().encode(JSON.stringify(pkg));
+  const cipherBuf = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    aesKey,
+    plaintextBytes
+  );
+  return {
+    format: ENCRYPTED_EXPORT_FORMAT,
+    version: ENCRYPTED_EXPORT_VERSION,
+    kdf: {
+      name: 'PBKDF2',
+      hash: 'SHA-256',
+      iterations: EXPORT_KDF_ITERATIONS,
+      saltB64: bytesToBase64(salt)
+    },
+    cipher: {
+      name: 'AES-GCM',
+      ivB64: bytesToBase64(iv)
+    },
+    ciphertextB64: bytesToBase64(new Uint8Array(cipherBuf)),
+    encryptedAt: new Date().toISOString()
+  };
+}
+
+/**
+ * Decrypts a `farz-encrypted-export` v1 container using the supplied passphrase.
+ * @param {{ container: object, passphrase: string }} opts
+ * @returns {Promise<object>}
+ */
+export async function decryptExportPackage({ container, passphrase }) {
+  if (!isEncryptedExportContainer(container)) {
+    throw new Error('تنسيق الملف المشفّر غير معروف أو غير مدعوم.');
+  }
+  if (typeof passphrase !== 'string' || !passphrase) {
+    throw new Error('يرجى إدخال كلمة مرور فك التشفير.');
+  }
+  const kdf = container.kdf || {};
+  const cipher = container.cipher || {};
+  if (!kdf.saltB64 || !cipher.ivB64 || !container.ciphertextB64) {
+    throw new Error('بيانات التشفير داخل الملف غير مكتملة.');
+  }
+  const salt = base64ToBytes(kdf.saltB64);
+  const iv = base64ToBytes(cipher.ivB64);
+  const ciphertext = base64ToBytes(container.ciphertextB64);
+  const iterations = Number(kdf.iterations) || EXPORT_KDF_ITERATIONS;
+  const aesKey = await deriveWrappingKey(passphrase, salt, iterations, ['decrypt']);
+
+  let plainBuf;
+  try {
+    plainBuf = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv },
+      aesKey,
+      ciphertext
+    );
+  } catch (_e) {
+    throw new Error('كلمة المرور غير صحيحة أو تم العبث بمحتوى الملف المشفّر.');
+  }
+  try {
+    const jsonStr = new TextDecoder().decode(plainBuf);
+    return JSON.parse(jsonStr);
+  } catch (_e) {
+    throw new Error('تعذر قراءة حزمة JSON بعد فك التشفير.');
+  }
+}
+
+export const PIN_MIN_LENGTH = 4;
+export const PIN_MAX_LENGTH = 8;
+export const PIN_KDF_ITERATIONS = 250000;
+
+export function isValidPinFormat(pin) {
+  return typeof pin === 'string' && /^\d{4,8}$/.test(pin);
+}
+
+/**
+ * Hashes a 4-8 digit PIN using PBKDF2-SHA256 with a random 16-byte salt.
+ * Never stores or returns the plaintext PIN.
+ * @param {string} pin
+ * @param {string} [existingSaltB64]
+ * @returns {Promise<{ saltB64: string, hashB64: string, iterations: number, algorithm: string }>}
+ */
+export async function hashPin(pin, existingSaltB64 = null) {
+  if (!isValidPinFormat(pin)) {
+    throw new Error('رمز القفل (PIN) يجب أن يتكون من 4 إلى 8 أرقام فقط.');
+  }
+  const salt = existingSaltB64 ? base64ToBytes(existingSaltB64) : crypto.getRandomValues(new Uint8Array(16));
+  const baseKey = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(pin),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations: PIN_KDF_ITERATIONS, hash: 'SHA-256' },
+    baseKey,
+    256
+  );
+  return {
+    algorithm: 'PBKDF2-SHA256',
+    iterations: PIN_KDF_ITERATIONS,
+    saltB64: bytesToBase64(salt),
+    hashB64: bytesToBase64(new Uint8Array(bits))
+  };
+}
+
+/**
+ * Verifies a plaintext PIN against a stored `{ saltB64, hashB64, iterations }` record.
+ * @param {string} pin
+ * @param {object} lockRecord
+ * @returns {Promise<boolean>}
+ */
+export async function verifyPin(pin, lockRecord) {
+  if (!isValidPinFormat(pin) || !lockRecord || !lockRecord.saltB64 || !lockRecord.hashB64) {
+    return false;
+  }
+  const candidate = await hashPin(pin, lockRecord.saltB64);
+  if (candidate.hashB64.length !== lockRecord.hashB64.length) return false;
+  let diff = 0;
+  for (let i = 0; i < candidate.hashB64.length; i++) {
+    diff |= candidate.hashB64.charCodeAt(i) ^ lockRecord.hashB64.charCodeAt(i);
+  }
+  return diff === 0;
+}

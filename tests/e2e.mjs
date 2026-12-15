@@ -454,6 +454,126 @@ async function main() {
     assert.ok(redirectedUrl.startsWith('https://fakhr.me'), `Expected redirect to https://fakhr.me, got ${redirectedUrl}`);
     await declineCtx.close();
 
+    // 5. Confidentiality & Retention (C2 Encrypted Export, C3 PIN App Lock + Auto-Lock, C4 Reset clears IDB)
+    const confCtx = await browser.newContext({ acceptDownloads: true });
+    const confPage = await confCtx.newPage();
+    await confPage.clock.install();
+    await confPage.goto(url, { waitUntil: 'networkidle' });
+    await confPage.waitForSelector('#legalConsentModal:not(.hidden)');
+    await confPage.check('#consentTermsLicenseCheck');
+    await confPage.check('#consentPrivacyCookiesCheck');
+    await confPage.click('#acceptLegalConsentBtn');
+    await confPage.waitForSelector('#legalConsentModal.hidden', { state: 'hidden' });
+    await confPage.click('[data-setup-step="candidates"]');
+    await confPage.fill('#candidateNameInput', 'المرشح السري للاختبار');
+    await confPage.click('#stage-setup button[type="submit"]:has-text("+ إضافة")');
+    await confPage.click('#nav-tally');
+    await confPage.keyboard.press('1');
+    await confPage.keyboard.press('Enter');
+
+    // C2: Export encrypted JSON with 12+ char passphrase
+    await confPage.click('footer button[data-fn="openDataActionModal"][data-arg="export"]');
+    await confPage.waitForSelector('#dataActionModal:not(.hidden)');
+    await confPage.check('#exportEncryptedCheckbox');
+    await confPage.fill('#exportPassphraseInput', 'ConfidentialityTestPass2026!');
+    await confPage.fill('#exportPassphraseConfirmInput', 'ConfidentialityTestPass2026!');
+    const [encDl] = await Promise.all([
+      confPage.waitForEvent('download'),
+      confPage.click('#dataActionPrimaryBtn')
+    ]);
+    const encPath = path.join(tmpDir, encDl.suggestedFilename());
+    await encDl.saveAs(encPath);
+    const encRaw = fs.readFileSync(encPath, 'utf8');
+    const encJson = JSON.parse(encRaw);
+    assert.equal(encJson.format, 'farz-encrypted-export');
+    assert.equal(encJson.version, 1);
+    assert.equal(encRaw.includes('المرشح السري للاختبار'), false, 'Encrypted export must not expose candidate name in plaintext');
+
+    // C3: Enable PIN lock (6 digits, 1 min idle), verify PIN not stored in plaintext in IDB/localStorage, test auto-lock & unlock
+    await confPage.click('#nav-setup');
+    await confPage.click('[data-setup-step="rules"]');
+    await confPage.waitForSelector('#votingRulesCard:not(.hidden)');
+    await confPage.check('#appLockToggleCheckbox');
+    await confPage.fill('#appLockPinInput', '135790');
+    await confPage.fill('#appLockPinConfirmInput', '135790');
+    await confPage.fill('#appLockIdleMinutesInput', '1');
+    await confPage.click('button[data-fn="saveAppLockSettings"]');
+    await confPage.waitForFunction(() => document.getElementById('appLockStatusBadge')?.textContent?.trim().startsWith('مفعّل'));
+
+    const lockStorageCheck = await confPage.evaluate(async () => {
+      const lsStr = JSON.stringify(localStorage);
+      const db = await new Promise((resolve, reject) => {
+        const r = indexedDB.open('farz_app_db_v1', 1);
+        r.onsuccess = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+      });
+      const allSettings = await new Promise((resolve) => {
+        const tx = db.transaction('settings', 'readonly');
+        const g = tx.objectStore('settings').getAll();
+        g.onsuccess = () => resolve(g.result || []);
+      });
+      db.close();
+      const rec = allSettings.find((r) => r && r.id === 'app_lock') || null;
+      return { lsHasPin: lsStr.includes('135790'), idbHasPin: JSON.stringify(allSettings).includes('135790'), hasHash: !!rec?.hashB64 };
+    });
+    assert.equal(lockStorageCheck.lsHasPin, false, 'PIN must never be stored in localStorage');
+    assert.equal(lockStorageCheck.idbHasPin, false, 'PIN must never be stored in plaintext in IndexedDB');
+    assert.equal(lockStorageCheck.hasHash, true, 'PBKDF2 PIN hash must be stored in IndexedDB');
+
+    // Trigger auto-lock after 1 minute idle
+    await confPage.clock.fastForward(61000);
+    await confPage.waitForSelector('#appLockOverlay:not(.hidden)');
+    // Wrong PIN stays locked
+    await confPage.fill('#appLockUnlockInput', '000000');
+    await confPage.click('#appLockUnlockBtn');
+    await confPage.waitForSelector('#appLockUnlockError:not(.hidden)');
+    assert.equal(await confPage.isVisible('#appLockOverlay'), true);
+    // Correct PIN unlocks
+    await confPage.fill('#appLockUnlockInput', '135790');
+    await confPage.click('#appLockUnlockBtn');
+    await confPage.waitForSelector('#appLockOverlay.hidden', { state: 'hidden' });
+
+    // C4: Double-confirm Reset clears IndexedDB event store
+    await confPage.click('footer button[data-fn="confirmResetAll"]');
+    await confPage.waitForSelector('#confirmModal:not(.hidden)');
+    await confPage.click('#confirmModalActionBtn');
+    await confPage.waitForSelector('#resetWordConfirmModal:not(.hidden)');
+    await confPage.fill('#resetConfirmWordInput', 'تأكيد');
+    await confPage.click('#resetWordConfirmModal button[data-fn="executeResetAll"]');
+    await confPage.waitForSelector('#resetWordConfirmModal.hidden', { state: 'hidden' });
+    await confPage.waitForFunction(async () => {
+      const db = await new Promise((resolve, reject) => {
+        const r = indexedDB.open('farz_app_db_v1', 1);
+        r.onsuccess = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+      });
+      const cnt = await new Promise((resolve) => {
+        const tx = db.transaction('events', 'readonly');
+        const c = tx.objectStore('events').count();
+        c.onsuccess = () => resolve(c.result);
+      });
+      db.close();
+      return cnt === 0;
+    });
+    const idbEventCountAfterReset = 0;
+    assert.equal(idbEventCountAfterReset, 0, 'Reset must clear IndexedDB events store');
+
+    // Restore encrypted export with wrong passphrase (fails) then right passphrase (succeeds)
+    await confPage.click('footer button[data-fn="openDataActionModal"][data-arg="restore"]');
+    await confPage.waitForSelector('#dataActionModal:not(.hidden)');
+    await confPage.setInputFiles('#dataDropzoneInput', encPath);
+    await confPage.click('#dataActionPrimaryBtn');
+    await confPage.waitForSelector('#decryptExportModal:not(.hidden)');
+    await confPage.fill('#decryptExportPassphraseInput', 'WrongPassphrase2026!');
+    await confPage.click('#decryptExportModal button[data-fn="submitDecryptExportModal"]');
+    await confPage.waitForFunction(() => document.getElementById('toastContainer')?.textContent?.includes('كلمة المرور غير صحيحة'));
+    await confPage.fill('#decryptExportPassphraseInput', 'ConfidentialityTestPass2026!');
+    await confPage.click('#decryptExportModal button[data-fn="submitDecryptExportModal"]');
+    await confPage.waitForSelector('#confirmModal:not(.hidden)');
+    await confPage.click('#confirmModalActionBtn');
+    await confPage.waitForFunction(() => document.getElementById('navTallyCount')?.textContent?.trim() === '1');
+    await confCtx.close();
+
     assert.equal(externalRequests.length, 0, `Expected 0 external network requests, got: ${externalRequests.join(', ')}`);
     console.log('ALL E2E & AXE-CORE CHECKS PASSED!');
   } finally {

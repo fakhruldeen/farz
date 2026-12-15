@@ -194,3 +194,41 @@ export async function idbMigrateFromState(parsedState) {
   }
   return { migrated: true, eventCount: count };
 }
+
+export const APP_LOCK_KEY = 'app_lock';
+
+/**
+ * Stores the optional PIN lock configuration (salt + PBKDF2 hash, never plaintext PIN) in IndexedDB.
+ * @param {{ enabled: boolean, saltB64: string, hashB64: string, iterations: number, idleMinutes: number }} lockRecord
+ */
+export async function idbSaveAppLock(lockRecord) {
+  const db = await openFarzDb();
+  const tx = db.transaction(STORE_SETTINGS, 'readwrite');
+  tx.objectStore(STORE_SETTINGS).put({ id: APP_LOCK_KEY, ...lockRecord });
+  await txDone(tx);
+  db.close();
+}
+
+/**
+ * Loads the optional PIN lock record from IndexedDB. Returns null if not set.
+ */
+export async function idbLoadAppLock() {
+  const db = await openFarzDb();
+  const tx = db.transaction(STORE_SETTINGS, 'readonly');
+  const rec = await reqPromise(tx.objectStore(STORE_SETTINGS).get(APP_LOCK_KEY));
+  db.close();
+  if (!rec) return null;
+  const { id: _id, ...clean } = rec;
+  return clean;
+}
+
+/**
+ * Removes the PIN lock record from IndexedDB.
+ */
+export async function idbClearAppLock() {
+  const db = await openFarzDb();
+  const tx = db.transaction(STORE_SETTINGS, 'readwrite');
+  tx.objectStore(STORE_SETTINGS).delete(APP_LOCK_KEY);
+  await txDone(tx);
+  db.close();
+}

@@ -17,7 +17,19 @@ export {
   computeJwkThumbprint,
   clearKeyRotationMarker,
   exportWrappedSigningKey,
-  importWrappedSigningKey
+  importWrappedSigningKey,
+  ENCRYPTED_EXPORT_FORMAT,
+  ENCRYPTED_EXPORT_VERSION,
+  EXPORT_KDF_ITERATIONS,
+  MIN_EXPORT_PASSPHRASE_LENGTH,
+  isEncryptedExportContainer,
+  encryptExportPackage,
+  decryptExportPackage,
+  PIN_MIN_LENGTH,
+  PIN_MAX_LENGTH,
+  isValidPinFormat,
+  hashPin,
+  verifyPin
 } from './crypto.js';
 export {
   GENESIS_HASH,
@@ -55,5 +67,8 @@ export {
   idbClearAllState,
   idbReplaceFullState,
   idbMigrateFromState,
+  idbSaveAppLock,
+  idbLoadAppLock,
+  idbClearAppLock,
   setSimulatedIdbFailure
 } from './storageDb.js';
