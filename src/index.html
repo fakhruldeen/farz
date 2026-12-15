@@ -507,12 +507,9 @@
 
               <!-- إضافة قائمة -->
               <div id="listsConfigPanel" class="pt-3 border-t border-slate-200 space-y-2">
-                <h5 class="text-xs font-black text-civic-900">📜 القوائم الانتخابية (مستقلة عن الكوتا — يمكن ربطها بمنصب أو تركها عامة)</h5>
+                <h5 class="text-xs font-black text-civic-900">📜 القوائم الانتخابية (مستقلة — يُختار انتماء المرشح للقائمة والكوتا عند إضافته)</h5>
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                  <input type="text" id="listNameInput" aria-label="اسم القائمة" placeholder="اسم القائمة..." class="sm:col-span-5 text-xs font-semibold">
-                  <select id="listOfficeSelect" aria-label="منصب القائمة" class="sm:col-span-4 text-xs font-semibold">
-                    <option value="">قائمة عامة (تشمل كل المناصب)</option>
-                  </select>
+                  <input type="text" id="listNameInput" aria-label="اسم القائمة" placeholder="اسم القائمة الانتخابية..." class="sm:col-span-9 text-xs font-semibold">
                   <button type="button" data-ev="click" data-fn="addListFromForm" class="sm:col-span-3 px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">
                     + إضافة قائمة
                   </button>

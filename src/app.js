@@ -1009,7 +1009,6 @@
     function addListFromForm() {
       if (!guardBeforeTallyLock()) return;
       const nameAr = (document.getElementById('listNameInput')?.value || '').trim();
-      const officeId = document.getElementById('listOfficeSelect')?.value || '';
       if (!nameAr) {
         showToast('يرجى إدخال اسم القائمة أولاً.', 'warning');
         return;
@@ -1017,7 +1016,7 @@
       if (!Array.isArray(state.lists)) state.lists = [];
       state.lists.push({
         id: generateId('lst'),
-        officeId,
+        officeId: '',
         nameAr,
         candidateIds: []
       });
@@ -1110,23 +1109,16 @@
         ].join('');
       }
 
-      const listOffSel = document.getElementById('listOfficeSelect');
       const listsCont = document.getElementById('listsListContainer');
-      if (listOffSel) {
-        listOffSel.innerHTML = [
-          '<option value="">قائمة عامة (تشمل كل المناصب)</option>',
-          ...offices.map((o) => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.nameAr)}</option>`)
-        ].join('');
-      }
       if (listsCont) {
         listsCont.innerHTML = lists.map((l) => {
           const off = l.officeId ? offices.find((o) => o.id === l.officeId) : null;
-          const offLabel = off ? off.nameAr : 'قائمة عامة';
+          const offPart = off ? `${escapeHtml(off.nameAr)} — ` : '';
           return `
             <div class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-lg bg-white border border-slate-200 text-xs">
               <div>
                 <strong class="text-civic-900">${escapeHtml(l.nameAr)}</strong>
-                <span class="text-slate-600">(${escapeHtml(offLabel)} — ${(l.candidateIds || []).length} مرشح)</span>
+                <span class="text-slate-600">(${offPart}${(l.candidateIds || []).length} مرشح)</span>
               </div>
               <button type="button" data-ev="click" data-fn="removeList" data-arg="${escapeHtml(l.id)}" class="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold" aria-label="حذف القائمة">✕</button>
             </div>`;
