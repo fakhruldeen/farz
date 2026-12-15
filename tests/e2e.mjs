@@ -583,7 +583,8 @@ async function main() {
     chkPage.on('pageerror', (err) => { throw new Error(`/checking pageerror: ${err.message}`); });
     await chkPage.goto(`${url.replace(/\/$/, '')}/checking/`, { waitUntil: 'networkidle' });
     await chkPage.waitForSelector('#legalConsentModal:not(.hidden)');
-    await chkPage.check('#legalConsentCheckbox');
+    await chkPage.check('#consentTermsLicenseCheck');
+    await chkPage.check('#consentPrivacyCookiesCheck');
     await chkPage.click('#acceptLegalConsentBtn');
     await chkPage.waitForSelector('#legalConsentModal', { state: 'hidden' });
     await runAxe(chkPage, 'checking-home');

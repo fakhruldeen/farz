@@ -569,38 +569,55 @@
     </div>
   </footer>
 
-  <!-- نافذة الموافقة القانونية -->
-  <div id="legalConsentModal" role="dialog" aria-modal="true" aria-labelledby="legalConsentTitle" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center gap-3 border-b border-slate-100 pb-3">
-        <span class="text-2xl">⚖️</span>
-        <div>
-          <h2 id="legalConsentTitle" class="text-lg font-black text-civic-900">الاتفاقية القانونية وإخلاء المسؤولية — استعلام وفرز</h2>
-          <p class="text-xs text-slate-500 font-semibold">يُرجى قراءة البنود التالية والموافقة عليها قبل استخدام التطبيق.</p>
+  <!-- نافذة الموافقة القانونية (مطابقة لتطبيق فرز) -->
+  <div id="legalConsentModal" role="dialog" aria-modal="true" aria-labelledby="legalConsentTitle" class="hidden fixed inset-0 z-[60] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-civic-900 text-white shrink-0">
+        <h2 id="legalConsentTitle" class="text-base sm:text-lg font-black">مرحباً بك في «استعلام / فرز» — الإقرار القانوني وحماية البيانات</h2>
+        <p class="text-[11px] text-civic-100 mt-0.5">Welcome to Farz Checking — Terms of Service, Non-Commercial License, GDPR / ePrivacy / CCPA &amp; Privacy Notice</p>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <div class="p-3.5 rounded-xl bg-civic-50 border border-civic-200 text-civic-900 space-y-1.5">
+          <p class="font-extrabold">يعمل «استعلام / فرز» محلياً بالكامل بدون إنترنت أو خوادم، وهو مجاني للاستخدام غير الربحي فقط «كما هو» على مسؤولية المستخدم وحده دون أدنى مسؤولية قانونية على المؤلف أو الكود البرمجي في أي وقت، ويلتزم المستخدم بالتحقق من جميع القوائم والنتائج بنفسه.</p>
+          <p class="text-[11px] text-slate-700" dir="ltr">Farz Checking runs 100% offline with zero servers, free strictly for non-profit use "AS IS" at your sole risk. Neither the Author nor the Software code bears any legal liability at any time, and you are solely responsible for independently verifying all lists and results yourself.</p>
+        </div>
+
+        <div class="space-y-3">
+          <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+            <input type="checkbox" id="consentTermsLicenseCheck" data-ev="change" data-fn="updateConsentBtnState" class="mt-0.5 shrink-0">
+            <span class="space-y-1">
+              <span class="block font-extrabold text-slate-900">أوافق على شروط الخدمة ورخصة الاستخدام غير التجاري، وأقرّ بأن استخدامي على مسؤوليتي الكاملة وأني وحدي المسؤول عن مراجعة والتأكد من جميع البيانات والنتائج بنفسي دون أي مسؤولية قانونية على المؤلف أو الكود البرمجي في أي وقت.</span>
+              <span class="block text-[11px] text-slate-600" dir="ltr">I accept the Terms of Service &amp; Non-Commercial License, and acknowledge that use is at my sole risk, I am solely responsible for verifying all data and results myself, and zero legal liability attaches to the Author or code at any time.</span>
+              <span class="flex flex-wrap gap-2 pt-1">
+                <button type="button" data-ev="click" data-fn="openLegalModal" data-arg="license" class="text-[11px] font-black text-civic-900 underline hover:text-civic-700">عرض الرخصة (العربية والإنجليزية)</button>
+                <span class="text-slate-400">•</span>
+                <button type="button" data-ev="click" data-fn="openLegalModal" data-arg="terms" class="text-[11px] font-black text-civic-900 underline hover:text-civic-700">عرض شروط الخدمة</button>
+              </span>
+            </span>
+          </label>
+
+          <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+            <input type="checkbox" id="consentPrivacyCookiesCheck" data-ev="change" data-fn="updateConsentBtnState" class="mt-0.5 shrink-0">
+            <span class="space-y-1">
+              <span class="block font-extrabold text-slate-900">أقرّ بالاطلاع والموافقة على سياسة الخصوصية (GDPR وePrivacy وCCPA وغيرها) وسياسة التخزين المحلي.</span>
+              <span class="block text-[11px] text-slate-600" dir="ltr">I acknowledge and accept the Privacy Policy (GDPR, ePrivacy, CCPA &amp; More) and Cookie / Local Storage Policy.</span>
+              <span class="flex flex-wrap gap-2 pt-1">
+                <button type="button" data-ev="click" data-fn="openLegalModal" data-arg="privacy" class="text-[11px] font-black text-civic-900 underline hover:text-civic-700">سياسة الخصوصية (GDPR / CCPA)</button>
+                <span class="text-slate-400">•</span>
+                <button type="button" data-ev="click" data-fn="openLegalModal" data-arg="cookies" class="text-[11px] font-black text-civic-900 underline hover:text-civic-700">سياسة ملفات الارتباط والتخزين</button>
+              </span>
+            </span>
+          </label>
         </div>
       </div>
-      <div class="space-y-2.5 text-xs text-slate-700 leading-relaxed bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-        <p><strong>1. الاستخدام على مسؤوليتك الكاملة:</strong> يعمل التطبيق محلياً بالكامل داخل المتصفح دون خوادم، ويقع على المستخدم واللجنة المشرفة كامل المسؤولية عن مراجعة القوائم واللجان والنتائج.</p>
-        <p><strong>2. إخلاء المسؤولية والترخيص غير الربحي:</strong> مُقدَّم مجاناً للمؤسسات غير الهادفة للربح «كما هو» دون أدنى مسؤولية قانونية على المطوّر أو الكود البرمجي.</p>
-        <p><strong>3. الخصوصية (GDPR / ePrivacy / CCPA):</strong> لا يتم إرسال أو جمع أي بيانات شخصية عبر الإنترنت؛ كافة البيانات تُخزَّن محلياً على جهازك فقط.</p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2 text-xs">
-        <button type="button" data-ev="click" data-fn="openLegalModal" data-arg="license" class="underline font-bold text-civic-900">الرخصة</button>
-        <span>•</span>
-        <button type="button" data-ev="click" data-fn="openLegalModal" data-arg="terms" class="underline font-bold text-civic-900">شروط الخدمة</button>
-        <span>•</span>
-        <button type="button" data-ev="click" data-fn="openLegalModal" data-arg="privacy" class="underline font-bold text-civic-900">سياسة الخصوصية</button>
-      </div>
-      <label class="flex items-start gap-2.5 p-3 rounded-xl bg-civic-50 border border-civic-200 text-xs font-bold text-civic-900 cursor-pointer">
-        <input type="checkbox" id="legalConsentCheckbox" data-ev="change" data-fn="updateConsentBtnState" class="mt-0.5">
-        <span>أوافق على شروط الخدمة، الرخصة غير الربحية، إخلاء المسؤولية الكامل، وسياسات الخصوصية والتخزين المحلي.</span>
-      </label>
-      <div class="flex items-center justify-end gap-2">
-        <button type="button" data-ev="click" data-fn="declineLegalConsent" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
-          عدم الموافقة (خروج)
+
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <button type="button" id="declineLegalConsentBtn" data-ev="click" data-fn="declineLegalConsent" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-800 hover:text-rose-800 border border-slate-300 text-xs sm:text-sm font-extrabold transition">
+          لا أوافق (خروج) / Decline &amp; Exit
         </button>
-        <button type="button" id="acceptLegalConsentBtn" disabled data-ev="click" data-fn="acceptLegalConsent" class="px-5 py-2.5 rounded-xl bg-civic-900 text-white text-xs font-black disabled:opacity-40">
-          موافق، متابعة للتطبيق
+        <button type="button" id="acceptLegalConsentBtn" data-ev="click" data-fn="acceptLegalConsent" disabled class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-black shadow-sm transition disabled:opacity-45 disabled:cursor-not-allowed">
+          موافق ومتابعة / Accept &amp; Continue
         </button>
       </div>
     </div>

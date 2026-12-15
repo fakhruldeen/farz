@@ -40,7 +40,7 @@ import {
   buildCheckingAuditCsvRows
 } from './core/index.js';
 
-const LEGAL_CONSENT_KEY = 'farz_legal_consent_v1';
+const LEGAL_CONSENT_KEY = 'farz_checking_legal_consent_v1';
 const DEVICE_ID = getOrCreateDeviceId();
 let signingKeyPair = null;
 let deviceFingerprint = '';
@@ -1790,9 +1790,10 @@ function closeLegalModal() {
 }
 
 function updateConsentBtnState() {
-  const cb = document.getElementById('legalConsentCheckbox');
+  const c1 = document.getElementById('consentTermsLicenseCheck');
+  const c2 = document.getElementById('consentPrivacyCookiesCheck');
   const btn = document.getElementById('acceptLegalConsentBtn');
-  if (btn) btn.disabled = !(cb && cb.checked);
+  if (btn) btn.disabled = !(c1 && c1.checked && c2 && c2.checked);
 }
 
 async function acceptLegalConsent() {
