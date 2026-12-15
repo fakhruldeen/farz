@@ -3,6 +3,8 @@ import {
   evaluateBallotValidity,
   computeResultsData,
   computePerBoxCandidateVotes,
+  computeTaxonomyBreakdown,
+  computeSettingsFingerprint,
   escapeHtml
 } from '../src/core/index.js';
 
@@ -194,5 +196,110 @@ describe('escapeHtml', () => {
     expect(escapeHtml('<script>"alert(\'x\')&</script>')).toBe(
       '&lt;script&gt;&quot;alert(&#39;x&#39;)&amp;&lt;/script&gt;'
     );
+  });
+});
+
+describe('computeTaxonomyBreakdown', () => {
+  const sampleRanked = [
+    { id: 'c1', name: 'أحمد', votes: 120, invalidVotes: 2, finalStatus: 'winner', seatName: 'الرئيس', listName: 'قائمة أ', quotaName: 'عام' },
+    { id: 'c2', name: 'سارة', votes: 95, invalidVotes: 1, finalStatus: 'winner', seatName: 'أمين الصندوق', listName: 'قائمة أ', quotaName: 'المرأة' },
+    { id: 'c3', name: 'خالد', votes: 60, invalidVotes: 0, finalStatus: 'lost', seatName: 'عضوية', listName: 'قائمة ب', quotaName: 'الشباب' },
+    { id: 'c4', name: 'منى', votes: 25, invalidVotes: 0, finalStatus: 'lost', seatName: 'عضوية', listName: 'قائمة ب', quotaName: 'المرأة' }
+  ];
+
+  it('returns empty breakdown when no taxonomy rules or candidate tags exist', () => {
+    const empty = computeTaxonomyBreakdown({
+      ranked: [
+        { id: 'c1', name: 'أ', votes: 10, finalStatus: 'winner' },
+        { id: 'c2', name: 'ب', votes: 5, finalStatus: 'lost' }
+      ],
+      validBallots: 15
+    });
+    expect(empty.hasAny).toBe(false);
+    expect(empty.seats).toEqual([]);
+    expect(empty.lists).toEqual([]);
+    expect(empty.quotas).toEqual([]);
+  });
+
+  it('computes count and percent targets and min/max bounds across seats, lists, and quotas', () => {
+    const breakdown = computeTaxonomyBreakdown({
+      ranked: sampleRanked,
+      validBallots: 300,
+      seatRules: [
+        { id: 's1', name: 'الرئيس', targetMode: 'count', targetValue: 1, min: 1, max: 1 },
+        { id: 's2', name: 'عضوية', targetMode: 'count', targetValue: 2, min: 1, max: 2 }
+      ],
+      listRules: [
+        { id: 'l1', name: 'قائمة أ', targetMode: 'percent', targetValue: 50, min: 40, max: null },
+        { id: 'l2', name: 'قائمة ب', targetMode: 'percent', targetValue: 50, min: 10, max: 60 }
+      ],
+      quotaRules: [
+        { id: 'q1', name: 'المرأة', targetMode: 'count', targetValue: 1, min: 1, max: 2 },
+        { id: 'q2', name: 'الشباب', targetMode: 'count', targetValue: 1, min: 1, max: 1 }
+      ]
+    });
+
+    expect(breakdown.hasAny).toBe(true);
+    // Seats: الرئيس has 1 winner (meets target 1 & min/max), عضوية has 0 winners (below min 1)
+    const president = breakdown.seats.find((s) => s.name === 'الرئيس');
+    expect(president.winnersCount).toBe(1);
+    expect(president.votes).toBe(120);
+    expect(president.status).toBe('ok');
+
+    const board = breakdown.seats.find((s) => s.name === 'عضوية');
+    expect(board.winnersCount).toBe(0);
+    expect(board.candidatesCount).toBe(2);
+    expect(board.status).toBe('below_min');
+
+    // Lists: قائمة أ has 2 winners out of 2 total winners (100% > min 40%)
+    const listA = breakdown.lists.find((l) => l.name === 'قائمة أ');
+    expect(listA.winnersCount).toBe(2);
+    expect(listA.pctWinners).toBe('100.0');
+    expect(listA.status).toBe('ok');
+
+    // Quotas: المرأة has 1 winner (meets 1), الشباب has 0 winners (below min 1)
+    const womenQuota = breakdown.quotas.find((q) => q.name === 'المرأة');
+    expect(womenQuota.winnersCount).toBe(1);
+    expect(womenQuota.status).toBe('ok');
+
+    const youthQuota = breakdown.quotas.find((q) => q.name === 'الشباب');
+    expect(youthQuota.winnersCount).toBe(0);
+    expect(youthQuota.status).toBe('below_min');
+  });
+
+  it('marks above_max when winners exceed max bound', () => {
+    const breakdown = computeTaxonomyBreakdown({
+      ranked: sampleRanked,
+      validBallots: 300,
+      listRules: [
+        { id: 'l1', name: 'قائمة أ', targetMode: 'count', targetValue: 1, min: null, max: 1 }
+      ]
+    });
+    expect(breakdown.lists[0].winnersCount).toBe(2);
+    expect(breakdown.lists[0].status).toBe('above_max');
+  });
+
+  it('keeps settingsFingerprint identical when taxonomy rules are empty', async () => {
+    const baseSettings = {
+      title: 'انتخابات الجمعية',
+      winnersCount: 2,
+      ballotChoicesMode: 'exact',
+      exactChoices: 2
+    };
+    const candidates = [{ id: 'c1', name: 'أحمد', number: '1' }];
+    const fp1 = await computeSettingsFingerprint(baseSettings, candidates, {});
+    const fp2 = await computeSettingsFingerprint(
+      { ...baseSettings, seatRules: [], listRules: [], quotaRules: [] },
+      candidates,
+      {}
+    );
+    expect(fp1).toBe(fp2);
+
+    const fp3 = await computeSettingsFingerprint(
+      { ...baseSettings, seatRules: [{ id: 's1', name: 'الرئيس', targetMode: 'count', targetValue: 1, min: 1, max: 1 }] },
+      candidates,
+      {}
+    );
+    expect(fp3).not.toBe(fp1);
   });
 });

@@ -37,7 +37,10 @@ export async function computeSettingsFingerprint(settings, candidates, opts = {}
     tallyEndDate: String(s.tallyEndDate || ''),
     tallyEndTime: String(s.tallyEndTime || ''),
     boxMode: s.boxMode || 'single',
-    committeeDecisionType: String(s.committeeDecisionType || '')
+    committeeDecisionType: String(s.committeeDecisionType || ''),
+    ...(Array.isArray(s.seatRules) && s.seatRules.length > 0 ? { seatRules: s.seatRules } : {}),
+    ...(Array.isArray(s.listRules) && s.listRules.length > 0 ? { listRules: s.listRules } : {}),
+    ...(Array.isArray(s.quotaRules) && s.quotaRules.length > 0 ? { quotaRules: s.quotaRules } : {})
   };
   const normalizedCandidates = (candidates || []).map((c) => ({
     id: c.id,

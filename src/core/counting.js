@@ -235,3 +235,83 @@ export function computeResultsData(state) {
     ranked
   };
 }
+
+/**
+ * Computes aggregated results & compliance for optional Seats/Offices, Lists, and Quotas.
+ * Does not alter base candidate counting semantics.
+ * @param {{ ranked: Array, validBallots: number, seatRules?: Array, listRules?: Array, quotaRules?: Array }} opts
+ * @returns {{ seats: Array, lists: Array, quotas: Array, hasAny: boolean }}
+ */
+export function computeTaxonomyBreakdown({
+  ranked = [],
+  validBallots = 0,
+  seatRules = [],
+  listRules = [],
+  quotaRules = []
+}) {
+  const totalWinners = ranked.filter((c) => c.finalStatus === 'winner').length;
+
+  const evaluateCategory = (rules, field) => {
+    if (!Array.isArray(rules) || rules.length === 0) return [];
+    return rules
+      .filter((r) => r && typeof r.name === 'string' && r.name.trim())
+      .map((r) => {
+        const ruleName = r.name.trim();
+        const targetMode = r.targetMode === 'percent' ? 'percent' : 'count';
+        const targetValue = r.targetValue !== '' && r.targetValue !== null && r.targetValue !== undefined
+          ? Math.max(0, Number(r.targetValue) || 0)
+          : null;
+        const min = r.min !== '' && r.min !== null && r.min !== undefined ? Math.max(0, Number(r.min) || 0) : null;
+        const max = r.max !== '' && r.max !== null && r.max !== undefined ? Math.max(0, Number(r.max) || 0) : null;
+
+        const matched = ranked.filter((c) => String(c[field] || '').trim() === ruleName);
+        const votes = matched.reduce((sum, c) => sum + (c.votes || 0), 0);
+        const invalidVotes = matched.reduce((sum, c) => sum + (c.invalidVotes || 0), 0);
+        const winnersCount = matched.filter((c) => c.finalStatus === 'winner').length;
+        const pctVotes = validBallots > 0 ? ((votes / validBallots) * 100).toFixed(1) : '0.0';
+        const pctWinners = totalWinners > 0 ? ((winnersCount / totalWinners) * 100).toFixed(1) : '0.0';
+        const actualMetric = targetMode === 'percent' ? Number(pctWinners) : winnersCount;
+
+        let status = 'ok';
+        let statusLabel = 'مستوفي ✓';
+        if (min !== null && actualMetric + 1e-9 < min) {
+          status = 'below_min';
+          statusLabel = 'أقل من الحد الأدنى';
+        } else if (max !== null && actualMetric - 1e-9 > max) {
+          status = 'above_max';
+          statusLabel = 'تجاوز الحد الأعلى';
+        } else if (targetValue !== null && targetValue > 0 && actualMetric + 1e-9 < targetValue) {
+          status = 'below_target';
+          statusLabel = 'أقل من المطلوب';
+        }
+
+        return {
+          id: r.id || ruleName,
+          name: ruleName,
+          targetMode,
+          targetValue,
+          min,
+          max,
+          candidatesCount: matched.length,
+          winnersCount,
+          votes,
+          invalidVotes,
+          pctVotes,
+          pctWinners,
+          status,
+          statusLabel,
+          winnerNames: matched.filter((c) => c.finalStatus === 'winner').map((c) => c.name)
+        };
+      });
+  };
+
+  const seats = evaluateCategory(seatRules, 'seatName');
+  const lists = evaluateCategory(listRules, 'listName');
+  const quotas = evaluateCategory(quotaRules, 'quotaName');
+  return {
+    seats,
+    lists,
+    quotas,
+    hasAny: seats.length > 0 || lists.length > 0 || quotas.length > 0
+  };
+}

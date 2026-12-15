@@ -4,7 +4,8 @@ export {
   getInvalidVoteCountsMap,
   evaluateBallotValidity,
   computePerBoxCandidateVotes,
-  computeResultsData
+  computeResultsData,
+  computeTaxonomyBreakdown
 } from './counting.js';
 export {
   canonicalJson,

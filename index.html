@@ -54,10 +54,10 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="./icon-192.png">
   <link id="faviconLink" rel="icon" type="image/png" href="./icon-192.png">
 
-  <meta name="farz-app-version" content="6fcdee39359c">
+  <meta name="farz-app-version" content="1042c7401cf9">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
-  <script type="module" crossorigin src="./assets/index-C0TKeZ-m.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BQwlD5fq.css">
+  <script type="module" crossorigin src="./assets/index-yRgdxqCw.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BSu2qnPL.css">
 </head>
 <body class="bg-slate-50 text-slate-900">
 
@@ -460,6 +460,120 @@
             </div>
           </div>
 
+          <!-- بطاقة 4: المناصب أو المقاعد والقوائم والكوتا (اختياري) -->
+          <div id="taxonomyCard" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
+            <h3 class="text-base font-black text-civic-900 border-b border-slate-100 pb-3 flex flex-wrap items-center gap-2">
+              <span>🏛️</span>
+              <span>المناصب أو المقاعد والقوائم والكوتا (اختياري)</span>
+              <span id="taxonomyLockedBadge" class="hidden mr-auto px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-extrabold">🔒 مقفل بعد بدء الفرز</span>
+            </h3>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              أضف ما ينطبق على انتخاباتك فقط (يمكنك ترك أي قسم فارغاً فتُخفى قائمته تلقائياً في صفحة المرشحين). يمكنك تحديد عدد أو نسبة النجاح والحد الأدنى والأعلى لكل بند.
+            </p>
+
+            <!-- 1. المنصب أو المقعد -->
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <h4 class="text-xs sm:text-sm font-black text-civic-900">🏛️ المنصب أو المقعد</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                <div class="sm:col-span-4">
+                  <label for="seatRuleNameInput" class="block text-[11px] font-bold text-slate-700 mb-1">اسم المنصب أو المقعد</label>
+                  <input type="text" id="seatRuleNameInput" placeholder="مثال: النقيب / فوق السن" class="w-full text-xs font-semibold">
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="seatRuleModeSelect" class="block text-[11px] font-bold text-slate-700 mb-1">تحديد النجاح</label>
+                  <select id="seatRuleModeSelect" class="w-full text-xs font-bold">
+                    <option value="count">عدد</option>
+                    <option value="percent">نسبة %</option>
+                  </select>
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="seatRuleTargetInput" class="block text-[11px] font-bold text-slate-700 mb-1">المطلوب (اختياري)</label>
+                  <input type="number" min="0" step="any" id="seatRuleTargetInput" placeholder="مثال: 1" class="w-full text-xs font-bold text-center">
+                </div>
+                <div class="sm:col-span-1">
+                  <label for="seatRuleMinInput" class="block text-[11px] font-bold text-slate-700 mb-1">أدنى</label>
+                  <input type="number" min="0" step="any" id="seatRuleMinInput" placeholder="-" class="w-full text-xs font-bold text-center">
+                </div>
+                <div class="sm:col-span-1">
+                  <label for="seatRuleMaxInput" class="block text-[11px] font-bold text-slate-700 mb-1">أعلى</label>
+                  <input type="number" min="0" step="any" id="seatRuleMaxInput" placeholder="-" class="w-full text-xs font-bold text-center">
+                </div>
+                <div class="sm:col-span-2">
+                  <button type="button" data-ev="click" data-fn="addTaxonomyRule" data-arg="seat" class="w-full px-3 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold">+ إضافة</button>
+                </div>
+              </div>
+              <div id="seatRulesListContainer" class="space-y-1.5"></div>
+            </div>
+
+            <!-- 2. القوائم -->
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <h4 class="text-xs sm:text-sm font-black text-civic-900">📜 القوائم الانتخابية</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                <div class="sm:col-span-4">
+                  <label for="listRuleNameInput" class="block text-[11px] font-bold text-slate-700 mb-1">اسم القائمة</label>
+                  <input type="text" id="listRuleNameInput" placeholder="مثال: قائمة الأمل" class="w-full text-xs font-semibold">
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="listRuleModeSelect" class="block text-[11px] font-bold text-slate-700 mb-1">تحديد النجاح</label>
+                  <select id="listRuleModeSelect" class="w-full text-xs font-bold">
+                    <option value="count">عدد</option>
+                    <option value="percent">نسبة %</option>
+                  </select>
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="listRuleTargetInput" class="block text-[11px] font-bold text-slate-700 mb-1">المطلوب (اختياري)</label>
+                  <input type="number" min="0" step="any" id="listRuleTargetInput" placeholder="مثال: 2" class="w-full text-xs font-bold text-center">
+                </div>
+                <div class="sm:col-span-1">
+                  <label for="listRuleMinInput" class="block text-[11px] font-bold text-slate-700 mb-1">أدنى</label>
+                  <input type="number" min="0" step="any" id="listRuleMinInput" placeholder="-" class="w-full text-xs font-bold text-center">
+                </div>
+                <div class="sm:col-span-1">
+                  <label for="listRuleMaxInput" class="block text-[11px] font-bold text-slate-700 mb-1">أعلى</label>
+                  <input type="number" min="0" step="any" id="listRuleMaxInput" placeholder="-" class="w-full text-xs font-bold text-center">
+                </div>
+                <div class="sm:col-span-2">
+                  <button type="button" data-ev="click" data-fn="addTaxonomyRule" data-arg="list" class="w-full px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">+ إضافة</button>
+                </div>
+              </div>
+              <div id="listRulesListContainer" class="space-y-1.5"></div>
+            </div>
+
+            <!-- 3. الكوتا -->
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <h4 class="text-xs sm:text-sm font-black text-civic-900">⚖️ الكوتا</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                <div class="sm:col-span-4">
+                  <label for="quotaRuleNameInput" class="block text-[11px] font-bold text-slate-700 mb-1">اسم الكوتا</label>
+                  <input type="text" id="quotaRuleNameInput" placeholder="مثال: سيدات / شباب / عامة" class="w-full text-xs font-semibold">
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="quotaRuleModeSelect" class="block text-[11px] font-bold text-slate-700 mb-1">تحديد النجاح</label>
+                  <select id="quotaRuleModeSelect" class="w-full text-xs font-bold">
+                    <option value="count">عدد</option>
+                    <option value="percent">نسبة %</option>
+                  </select>
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="quotaRuleTargetInput" class="block text-[11px] font-bold text-slate-700 mb-1">المطلوب (اختياري)</label>
+                  <input type="number" min="0" step="any" id="quotaRuleTargetInput" placeholder="مثال: 1" class="w-full text-xs font-bold text-center">
+                </div>
+                <div class="sm:col-span-1">
+                  <label for="quotaRuleMinInput" class="block text-[11px] font-bold text-slate-700 mb-1">أدنى</label>
+                  <input type="number" min="0" step="any" id="quotaRuleMinInput" placeholder="-" class="w-full text-xs font-bold text-center">
+                </div>
+                <div class="sm:col-span-1">
+                  <label for="quotaRuleMaxInput" class="block text-[11px] font-bold text-slate-700 mb-1">أعلى</label>
+                  <input type="number" min="0" step="any" id="quotaRuleMaxInput" placeholder="-" class="w-full text-xs font-bold text-center">
+                </div>
+                <div class="sm:col-span-2">
+                  <button type="button" data-ev="click" data-fn="addTaxonomyRule" data-arg="quota" class="w-full px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold">+ إضافة</button>
+                </div>
+              </div>
+              <div id="quotaRulesListContainer" class="space-y-1.5"></div>
+            </div>
+          </div>
+
           <!-- بطاقة 4: قائمة المرشحين -->
           <div id="candidatesCard" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
@@ -475,15 +589,38 @@
               </div>
             </div>
 
-            <form data-ev="submit" data-fn="handleAddCandidate" data-val="event" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-              <input type="text" id="candidateNameInput" aria-label="اسم المرشح" placeholder="اسم المرشح كاملاً..." class="sm:col-span-5 text-sm font-semibold">
-              <input type="text" id="candidateSymbolInput" aria-label="رمز أو رقم المرشح" placeholder="الرمز / الرقم (اختياري)" class="sm:col-span-3 text-sm font-semibold">
-              <input type="text" id="candidateListInput" aria-label="القائمة (اختياري)" placeholder="القائمة (اختياري)" class="sm:col-span-4 text-xs sm:text-sm font-semibold">
-              <input type="text" id="candidateSeatInput" aria-label="المقعد (اختياري)" placeholder="المقعد (اختياري)" class="sm:col-span-5 text-xs sm:text-sm font-semibold">
-              <input type="text" id="candidateQuotaInput" aria-label="الكوتا (اختياري)" placeholder="الكوتا (اختياري)" class="sm:col-span-5 text-xs sm:text-sm font-semibold">
-              <button type="submit" class="sm:col-span-2 px-3 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">
-                + إضافة
-              </button>
+            <form data-ev="submit" data-fn="handleAddCandidate" data-val="event" class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+              <div class="sm:col-span-6">
+                <label for="candidateNameInput" class="block text-[11px] font-extrabold text-slate-700 mb-1">اسم المرشح</label>
+                <input type="text" id="candidateNameInput" aria-label="اسم المرشح" placeholder="اسم المرشح كاملاً..." class="w-full text-sm font-semibold">
+              </div>
+              <div class="sm:col-span-4">
+                <label for="candidateSymbolInput" class="block text-[11px] font-extrabold text-slate-700 mb-1">الرمز / الرقم</label>
+                <input type="text" id="candidateSymbolInput" aria-label="رمز أو رقم المرشح" placeholder="الرمز / الرقم (اختياري)" class="w-full text-sm font-semibold">
+              </div>
+              <div class="sm:col-span-2">
+                <button type="submit" class="w-full px-3 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">
+                  + إضافة
+                </button>
+              </div>
+              <div id="candidateSeatWrap" class="hidden sm:col-span-4">
+                <label for="candidateSeatSelect" class="block text-[11px] font-extrabold text-slate-700 mb-1">المنصب أو المقعد</label>
+                <select id="candidateSeatSelect" aria-label="المنصب أو المقعد" class="w-full text-xs font-semibold">
+                  <option value="">بدون تحديد</option>
+                </select>
+              </div>
+              <div id="candidateListWrap" class="hidden sm:col-span-4">
+                <label for="candidateListSelect" class="block text-[11px] font-extrabold text-slate-700 mb-1">القائمة</label>
+                <select id="candidateListSelect" aria-label="القائمة" class="w-full text-xs font-semibold">
+                  <option value="">فردي (بدون قائمة)</option>
+                </select>
+              </div>
+              <div id="candidateQuotaWrap" class="hidden sm:col-span-4">
+                <label for="candidateQuotaSelect" class="block text-[11px] font-extrabold text-slate-700 mb-1">الكوتا</label>
+                <select id="candidateQuotaSelect" aria-label="الكوتا" class="w-full text-xs font-semibold">
+                  <option value="">عامة (بدون كوتا محددة)</option>
+                </select>
+              </div>
             </form>
 
             <div id="candidatesListContainer" class="space-y-2">
@@ -603,8 +740,16 @@
                 </span>
               </button>
 
-              <button type="button" data-setup-step="candidates" data-ev="click" data-fn="setSetupStep" data-arg="candidates" class="setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5">
+              <button type="button" data-setup-step="taxonomy" data-ev="click" data-fn="setSetupStep" data-arg="taxonomy" class="setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5">
                 <span class="setup-step-num w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0">4</span>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-xs font-black truncate">المناصب والقوائم والكوتا</span>
+                  <span id="setupSummaryTaxonomy" class="setup-step-sub block text-[11px] truncate mt-0.5">اختياري</span>
+                </span>
+              </button>
+
+              <button type="button" data-setup-step="candidates" data-ev="click" data-fn="setSetupStep" data-arg="candidates" class="setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5">
+                <span class="setup-step-num w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0">5</span>
                 <span class="min-w-0 flex-1">
                   <span class="block text-xs font-black truncate">قائمة المرشحين</span>
                   <span id="setupSummaryCandidates" class="setup-step-sub block text-[11px] truncate mt-0.5">0 مرشح</span>
@@ -612,7 +757,7 @@
               </button>
 
               <button type="button" data-setup-step="committee" data-ev="click" data-fn="setSetupStep" data-arg="committee" class="setup-step-btn w-full text-right p-3 rounded-xl border transition flex items-start gap-2.5">
-                <span class="setup-step-num w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0">5</span>
+                <span class="setup-step-num w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0">6</span>
                 <span class="min-w-0 flex-1">
                   <span class="block text-xs font-black truncate">لجنة الفرز والحضور</span>
                   <span id="setupSummaryCommittee" class="setup-step-sub block text-[11px] truncate mt-0.5">الأعضاء والمراقبون</span>
@@ -863,6 +1008,9 @@
         </div>
       </div>
 
+      <!-- نتائج المناصب أو المقاعد والقوائم والكوتا (تظهر عند تعريف أي منها) -->
+      <div id="taxonomyResultsContainer" class="hidden space-y-4"></div>
+
       <!-- تفصيل الصناديق (يظهر في حالة تعدد الصناديق) -->
       <div id="resultsBoxesSection" class="hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
         <h3 class="text-base font-black text-slate-900 border-b border-slate-100 pb-2.5">تفصيل الفرز حسب الصناديق</h3>
@@ -1100,17 +1248,23 @@
           <input type="text" id="editCandidateSymbolInput" aria-label="تعديل رمز أو رقم المرشح" class="w-full text-sm font-semibold">
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <div>
-            <label for="editCandidateListInput" class="block text-[11px] font-extrabold text-slate-700 mb-1">القائمة (اختياري)</label>
-            <input type="text" id="editCandidateListInput" aria-label="تعديل القائمة" placeholder="اختياري" class="w-full text-xs font-semibold">
+          <div id="editCandidateSeatWrap" class="hidden">
+            <label for="editCandidateSeatSelect" class="block text-[11px] font-extrabold text-slate-700 mb-1">المنصب أو المقعد</label>
+            <select id="editCandidateSeatSelect" aria-label="تعديل المنصب أو المقعد" class="w-full text-xs font-semibold">
+              <option value="">بدون تحديد</option>
+            </select>
           </div>
-          <div>
-            <label for="editCandidateSeatInput" class="block text-[11px] font-extrabold text-slate-700 mb-1">المقعد (اختياري)</label>
-            <input type="text" id="editCandidateSeatInput" aria-label="تعديل المقعد" placeholder="اختياري" class="w-full text-xs font-semibold">
+          <div id="editCandidateListWrap" class="hidden">
+            <label for="editCandidateListSelect" class="block text-[11px] font-extrabold text-slate-700 mb-1">القائمة</label>
+            <select id="editCandidateListSelect" aria-label="تعديل القائمة" class="w-full text-xs font-semibold">
+              <option value="">فردي (بدون قائمة)</option>
+            </select>
           </div>
-          <div>
-            <label for="editCandidateQuotaInput" class="block text-[11px] font-extrabold text-slate-700 mb-1">الكوتا (اختياري)</label>
-            <input type="text" id="editCandidateQuotaInput" aria-label="تعديل الكوتا" placeholder="اختياري" class="w-full text-xs font-semibold">
+          <div id="editCandidateQuotaWrap" class="hidden">
+            <label for="editCandidateQuotaSelect" class="block text-[11px] font-extrabold text-slate-700 mb-1">الكوتا</label>
+            <select id="editCandidateQuotaSelect" aria-label="تعديل الكوتا" class="w-full text-xs font-semibold">
+              <option value="">عامة (بدون كوتا محددة)</option>
+            </select>
           </div>
         </div>
       </div>

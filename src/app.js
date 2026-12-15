@@ -3,6 +3,7 @@
       evaluateBallotValidity as coreEvaluateBallotValidity,
       computePerBoxCandidateVotes as coreComputePerBoxCandidateVotes,
       computeResultsData as coreComputeResultsData,
+      computeTaxonomyBreakdown as coreComputeTaxonomyBreakdown,
       getVoteCountsMap as coreGetVoteCountsMap,
       getInvalidVoteCountsMap as coreGetInvalidVoteCountsMap,
       canonicalJson,
@@ -170,6 +171,9 @@
           tallyEndDate: today,
           tallyEndTime: '',
           boxMode: 'single',
+          seatRules: [],
+          listRules: [],
+          quotaRules: [],
           deviceKeyRegistry: [],
           committeeDecisionType: 'اعتماد النتيجة وإعلانها',
           committeeDecision: '',
@@ -881,14 +885,14 @@
       if (!guardBeforeTallyLock()) return;
       const nameInput = document.getElementById('candidateNameInput');
       const symbolInput = document.getElementById('candidateSymbolInput');
-      const listInput = document.getElementById('candidateListInput');
-      const seatInput = document.getElementById('candidateSeatInput');
-      const quotaInput = document.getElementById('candidateQuotaInput');
+      const listSelect = document.getElementById('candidateListSelect');
+      const seatSelect = document.getElementById('candidateSeatSelect');
+      const quotaSelect = document.getElementById('candidateQuotaSelect');
       const name = nameInput.value.trim();
       const symbol = symbolInput.value.trim();
-      const listName = listInput ? listInput.value.trim() : '';
-      const seatName = seatInput ? seatInput.value.trim() : '';
-      const quotaName = quotaInput ? quotaInput.value.trim() : '';
+      const listName = listSelect ? listSelect.value.trim() : '';
+      const seatName = seatSelect ? seatSelect.value.trim() : '';
+      const quotaName = quotaSelect ? quotaSelect.value.trim() : '';
       if (!name) {
         showToast('يرجى إدخال اسم المرشح أولاً.', 'warning');
         return;
@@ -903,9 +907,9 @@
       });
       nameInput.value = '';
       symbolInput.value = '';
-      if (listInput) listInput.value = '';
-      if (seatInput) seatInput.value = '';
-      if (quotaInput) quotaInput.value = '';
+      if (listSelect) listSelect.value = '';
+      if (seatSelect) seatSelect.value = '';
+      if (quotaSelect) quotaSelect.value = '';
       saveState();
       enqueueAuditEvent('SETUP_CHANGE', null, { action: 'candidate_add', name, symbol, listName, seatName, quotaName });
       renderCandidatesList();
@@ -1283,6 +1287,21 @@
           resultsTallyEndMode: 'now',
           approvalMode: 'now',
           boxMode: 'multiple',
+          seatRules: [
+            { id: generateId('seat'), name: 'أمين الصندوق', targetMode: 'count', targetValue: 1, min: 1, max: 1 },
+            { id: generateId('seat'), name: 'عضو فوق السن', targetMode: 'count', targetValue: 2, min: 1, max: 3 },
+            { id: generateId('seat'), name: 'عضو تحت السن', targetMode: 'count', targetValue: 1, min: 1, max: 2 }
+          ],
+          listRules: [
+            { id: generateId('lst'), name: 'قائمة الأمل', targetMode: 'percent', targetValue: 50, min: null, max: null },
+            { id: generateId('lst'), name: 'قائمة المستقبل', targetMode: 'percent', targetValue: 25, min: null, max: null },
+            { id: generateId('lst'), name: 'فردي', targetMode: 'count', targetValue: 1, min: null, max: null }
+          ],
+          quotaRules: [
+            { id: generateId('qta'), name: 'سيدات', targetMode: 'count', targetValue: 1, min: 1, max: null },
+            { id: generateId('qta'), name: 'شباب', targetMode: 'count', targetValue: 1, min: 1, max: null },
+            { id: generateId('qta'), name: 'عامة', targetMode: 'count', targetValue: 2, min: null, max: null }
+          ],
           committeeDecisionType: 'اعتماد النتيجة وإعلانها',
           committeeDecision: 'تمت مراجعة جميع الصناديق الأربعة والتحقق من اكتمال النصاب القانوني.'
         },
@@ -1339,12 +1358,13 @@
       if (!guardBeforeTallyLock()) return;
       const cand = state.candidates.find((c) => c.id === candId);
       if (!cand) return;
+      renderCandidateTaxonomyDropdowns();
       document.getElementById('editCandidateIdInput').value = cand.id;
       document.getElementById('editCandidateNameInput').value = cand.name;
       document.getElementById('editCandidateSymbolInput').value = cand.symbol || '';
-      const lEl = document.getElementById('editCandidateListInput');
-      const sEl = document.getElementById('editCandidateSeatInput');
-      const qEl = document.getElementById('editCandidateQuotaInput');
+      const lEl = document.getElementById('editCandidateListSelect');
+      const sEl = document.getElementById('editCandidateSeatSelect');
+      const qEl = document.getElementById('editCandidateQuotaSelect');
       if (lEl) lEl.value = cand.listName || '';
       if (sEl) sEl.value = cand.seatName || '';
       if (qEl) qEl.value = cand.quotaName || '';
@@ -1360,9 +1380,9 @@
       const id = document.getElementById('editCandidateIdInput').value;
       const name = document.getElementById('editCandidateNameInput').value.trim();
       const symbol = document.getElementById('editCandidateSymbolInput').value.trim();
-      const listName = (document.getElementById('editCandidateListInput')?.value || '').trim();
-      const seatName = (document.getElementById('editCandidateSeatInput')?.value || '').trim();
-      const quotaName = (document.getElementById('editCandidateQuotaInput')?.value || '').trim();
+      const listName = (document.getElementById('editCandidateListSelect')?.value || '').trim();
+      const seatName = (document.getElementById('editCandidateSeatSelect')?.value || '').trim();
+      const quotaName = (document.getElementById('editCandidateQuotaSelect')?.value || '').trim();
       if (!name) {
         showToast('اسم المرشح لا يمكن أن يكون فارغاً.', 'warning');
         return;
@@ -1720,6 +1740,7 @@
 
       renderBoxesList();
       renderDeviceRegistryList();
+      renderTaxonomySetup();
       renderCandidatesList();
       renderCommitteeList();
       renderObserversList();
@@ -1727,10 +1748,148 @@
       renderSetupStep();
     }
 
+    function getTaxonomyRulesKey(kind) {
+      if (kind === 'seat') return 'seatRules';
+      if (kind === 'list') return 'listRules';
+      return 'quotaRules';
+    }
+
+    function addTaxonomyRule(kind) {
+      if (!guardBeforeTallyLock()) return;
+      const prefix = kind === 'seat' ? 'seatRule' : (kind === 'list' ? 'listRule' : 'quotaRule');
+      const nameEl = document.getElementById(`${prefix}NameInput`);
+      const modeEl = document.getElementById(`${prefix}ModeSelect`);
+      const targetEl = document.getElementById(`${prefix}TargetInput`);
+      const minEl = document.getElementById(`${prefix}MinInput`);
+      const maxEl = document.getElementById(`${prefix}MaxInput`);
+      const name = (nameEl?.value || '').trim();
+      if (!name) {
+        showToast('يرجى إدخال الاسم أولاً.', 'warning');
+        if (nameEl) nameEl.focus();
+        return;
+      }
+      const key = getTaxonomyRulesKey(kind);
+      if (!Array.isArray(state.settings[key])) state.settings[key] = [];
+      if (state.settings[key].some((r) => r.name === name)) {
+        showToast(`البند "${name}" مضاف بالفعل.`, 'warning');
+        return;
+      }
+      const targetMode = modeEl?.value === 'percent' ? 'percent' : 'count';
+      const targetRaw = (targetEl?.value || '').trim();
+      const minRaw = (minEl?.value || '').trim();
+      const maxRaw = (maxEl?.value || '').trim();
+      const rule = {
+        id: generateId(kind),
+        name,
+        targetMode,
+        targetValue: targetRaw !== '' ? Math.max(0, Number(targetRaw) || 0) : null,
+        min: minRaw !== '' ? Math.max(0, Number(minRaw) || 0) : null,
+        max: maxRaw !== '' ? Math.max(0, Number(maxRaw) || 0) : null
+      };
+      if (rule.min !== null && rule.max !== null && rule.min > rule.max) {
+        showToast('الحد الأدنى لا يمكن أن يتجاوز الحد الأعلى.', 'error');
+        return;
+      }
+      state.settings[key].push(rule);
+      if (nameEl) nameEl.value = '';
+      if (targetEl) targetEl.value = '';
+      if (minEl) minEl.value = '';
+      if (maxEl) maxEl.value = '';
+      saveState();
+      enqueueAuditEvent('SETUP_CHANGE', null, { action: `${kind}_rule_add`, name, targetMode, targetValue: rule.targetValue, min: rule.min, max: rule.max });
+      renderTaxonomySetup();
+      showToast(`تمت إضافة "${name}" بنجاح.`, 'success');
+    }
+
+    function removeSeatRule(id) {
+      if (!guardBeforeTallyLock()) return;
+      state.settings.seatRules = (state.settings.seatRules || []).filter((r) => r.id !== id);
+      saveState();
+      enqueueAuditEvent('SETUP_CHANGE', null, { action: 'seat_rule_remove', id });
+      renderTaxonomySetup();
+    }
+
+    function removeListRule(id) {
+      if (!guardBeforeTallyLock()) return;
+      state.settings.listRules = (state.settings.listRules || []).filter((r) => r.id !== id);
+      saveState();
+      enqueueAuditEvent('SETUP_CHANGE', null, { action: 'list_rule_remove', id });
+      renderTaxonomySetup();
+    }
+
+    function removeQuotaRule(id) {
+      if (!guardBeforeTallyLock()) return;
+      state.settings.quotaRules = (state.settings.quotaRules || []).filter((r) => r.id !== id);
+      saveState();
+      enqueueAuditEvent('SETUP_CHANGE', null, { action: 'quota_rule_remove', id });
+      renderTaxonomySetup();
+    }
+
+    function formatRuleSummaryText(r) {
+      const unit = r.targetMode === 'percent' ? '%' : ' مقعد/ناجح';
+      const parts = [];
+      if (r.targetValue !== null && r.targetValue !== undefined) parts.push(`المطلوب: ${r.targetValue}${unit}`);
+      if (r.min !== null && r.min !== undefined) parts.push(`أدنى: ${r.min}${r.targetMode === 'percent' ? '%' : ''}`);
+      if (r.max !== null && r.max !== undefined) parts.push(`أعلى: ${r.max}${r.targetMode === 'percent' ? '%' : ''}`);
+      return parts.length > 0 ? parts.join(' • ') : 'تصنيف بدون حد عددي';
+    }
+
+    function renderCandidateTaxonomyDropdowns() {
+      const s = state.settings || {};
+      const seatRules = Array.isArray(s.seatRules) ? s.seatRules : [];
+      const listRules = Array.isArray(s.listRules) ? s.listRules : [];
+      const quotaRules = Array.isArray(s.quotaRules) ? s.quotaRules : [];
+
+      const bindSel = (wrapId, selId, rules, emptyLabel) => {
+        const wrap = document.getElementById(wrapId);
+        const sel = document.getElementById(selId);
+        if (wrap) wrap.classList.toggle('hidden', rules.length === 0);
+        if (sel) {
+          const prev = sel.value;
+          sel.innerHTML = [
+            `<option value="">${emptyLabel}</option>`,
+            ...rules.map((r) => `<option value="${escapeHtml(r.name)}">${escapeHtml(r.name)}</option>`)
+          ].join('');
+          sel.value = rules.some((r) => r.name === prev) ? prev : '';
+        }
+      };
+
+      bindSel('candidateSeatWrap', 'candidateSeatSelect', seatRules, 'بدون تحديد');
+      bindSel('candidateListWrap', 'candidateListSelect', listRules, 'فردي (بدون قائمة)');
+      bindSel('candidateQuotaWrap', 'candidateQuotaSelect', quotaRules, 'عامة (بدون كوتا محددة)');
+
+      bindSel('editCandidateSeatWrap', 'editCandidateSeatSelect', seatRules, 'بدون تحديد');
+      bindSel('editCandidateListWrap', 'editCandidateListSelect', listRules, 'فردي (بدون قائمة)');
+      bindSel('editCandidateQuotaWrap', 'editCandidateQuotaSelect', quotaRules, 'عامة (بدون كوتا محددة)');
+    }
+
+    function renderTaxonomySetup() {
+      const s = state.settings || {};
+      const renderList = (contId, rules, removeFn) => {
+        const el = document.getElementById(contId);
+        if (!el) return;
+        el.innerHTML = (Array.isArray(rules) ? rules : []).map((r) => `
+          <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs">
+            <div>
+              <strong class="text-civic-900">${escapeHtml(r.name)}</strong>
+              <span class="text-slate-600 mr-1.5">(${escapeHtml(formatRuleSummaryText(r))})</span>
+            </div>
+            <button type="button" data-ev="click" data-fn="${removeFn}" data-arg="${escapeHtml(r.id)}" class="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold" aria-label="حذف">✕</button>
+          </div>
+        `).join('');
+      };
+      renderList('seatRulesListContainer', s.seatRules, 'removeSeatRule');
+      renderList('listRulesListContainer', s.listRules, 'removeListRule');
+      renderList('quotaRulesListContainer', s.quotaRules, 'removeQuotaRule');
+      renderCandidateTaxonomyDropdowns();
+      updateSetupSidebarSummaries();
+    }
+
     const SETUP_STEPS = [
       { id: 'rules', cardId: 'votingRulesCard' },
       { id: 'schedule', cardId: 'scheduleCard' },
       { id: 'boxes', cardId: 'boxesCard' },
+      { id: 'taxonomy', cardId: 'taxonomyCard' },
       { id: 'candidates', cardId: 'candidatesCard' },
       { id: 'committee', cardId: 'committeeCard' }
     ];
@@ -1775,6 +1934,16 @@
         boxesSum.textContent = s.boxMode === 'multiple'
           ? `${state.boxes.length} صناديق`
           : 'صندوق واحد';
+      }
+      const taxSum = document.getElementById('setupSummaryTaxonomy');
+      if (taxSum) {
+        const sc = (s.seatRules || []).length;
+        const lc = (s.listRules || []).length;
+        const qc = (s.quotaRules || []).length;
+        const totalTax = sc + lc + qc;
+        taxSum.textContent = totalTax > 0
+          ? `${sc} مقعد • ${lc} قائمة • ${qc} كوتا`
+          : 'اختياري (فارغ)';
       }
       const candSum = document.getElementById('setupSummaryCandidates');
       if (candSum) {
@@ -2841,6 +3010,7 @@
         observers: state.observers,
         reconciliation: state.reconciliation || {},
         statusOverrides: getStatusOverrideLogRows(),
+        taxonomy: computeTaxonomyBreakdownForState(data),
         pauseLogs: state.pauseLogs || [],
         workflowLogs: state.workflowLogs || []
       };
@@ -2954,6 +3124,18 @@
       const candBadge = document.getElementById('candidatesLockedBadge');
       if (candBadge) candBadge.classList.toggle('hidden', !tallyLocked);
 
+      const taxCard = document.getElementById('taxonomyCard');
+      if (taxCard) {
+        const isLocked = locked || tallyLocked;
+        taxCard.querySelectorAll('input, select, button').forEach((el) => {
+          el.disabled = isLocked;
+          el.style.opacity = isLocked ? '0.6' : '';
+          el.style.cursor = isLocked ? 'not-allowed' : '';
+        });
+      }
+      const taxBadge = document.getElementById('taxonomyLockedBadge');
+      if (taxBadge) taxBadge.classList.toggle('hidden', !tallyLocked);
+
       // قفل تواريخ ومواعيد الانتخابات والفرز بمجرد البدء في عملية الفرز
       const scheduleCard = document.getElementById('scheduleCard');
       if (scheduleCard) {
@@ -2989,6 +3171,74 @@
 
     function computePerBoxCandidateVotes() {
       return coreComputePerBoxCandidateVotes(state.boxes, state.ballots, state.candidates);
+    }
+
+    function computeTaxonomyBreakdownForState(data) {
+      const s = state.settings || {};
+      return coreComputeTaxonomyBreakdown({
+        ranked: data?.ranked || [],
+        validBallots: data?.validBallots || 0,
+        seatRules: s.seatRules || [],
+        listRules: s.listRules || [],
+        quotaRules: s.quotaRules || []
+      });
+    }
+
+    function renderTaxonomyResultsCards(data) {
+      const cont = document.getElementById('taxonomyResultsContainer');
+      if (!cont) return;
+      const tax = computeTaxonomyBreakdownForState(data);
+      if (!tax.hasAny) {
+        cont.classList.add('hidden');
+        cont.innerHTML = '';
+        return;
+      }
+      const renderTableCard = (title, items) => {
+        if (!items || items.length === 0) return '';
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+            <h3 class="text-base font-black text-civic-900 border-b border-slate-100 pb-2.5">${escapeHtml(title)}</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-right text-xs sm:text-sm">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-700 border-b border-slate-200">
+                    <th class="p-2.5 font-extrabold">البند</th>
+                    <th class="p-2.5 font-extrabold">الضابط (المطلوب / الأدنى / الأعلى)</th>
+                    <th class="p-2.5 font-extrabold">المرشحون</th>
+                    <th class="p-2.5 font-extrabold">الأصوات</th>
+                    <th class="p-2.5 font-extrabold">الفائزون</th>
+                    <th class="p-2.5 font-extrabold">الحالة</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${items.map((item) => {
+                    const badgeCls = item.status === 'ok'
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      : 'bg-amber-50 text-amber-900 border-amber-200';
+                    const winnersTxt = item.winnersCount > 0
+                      ? `${item.winnersCount} (${item.pctWinners}%) — ${item.winnerNames.map((n) => escapeHtml(n)).join('، ')}`
+                      : `0 (0.0%)`;
+                    return `
+                      <tr>
+                        <td class="p-2.5 font-black text-slate-900">${escapeHtml(item.name)}</td>
+                        <td class="p-2.5 text-xs text-slate-600 font-semibold">${escapeHtml(formatRuleSummaryText(item))}</td>
+                        <td class="p-2.5 font-bold text-slate-700">${item.candidatesCount}</td>
+                        <td class="p-2.5 font-black text-civic-900">${item.votes} <span class="text-[11px] font-semibold text-slate-500">(${item.pctVotes}%)</span></td>
+                        <td class="p-2.5 text-xs font-bold text-slate-800">${winnersTxt}</td>
+                        <td class="p-2.5"><span class="px-2 py-0.5 rounded-full border text-[11px] font-extrabold ${badgeCls}">${escapeHtml(item.statusLabel)}</span></td>
+                      </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>`;
+      };
+      cont.innerHTML = [
+        renderTableCard('🏛️ نتائج المناصب أو المقاعد', tax.seats),
+        renderTableCard('📜 نتائج القوائم الانتخابية', tax.lists),
+        renderTableCard('⚖️ نتائج الكوتا', tax.quotas)
+      ].join('');
+      cont.classList.remove('hidden');
     }
 
     function renderResultsStage() {
@@ -3125,6 +3375,8 @@
             </td>
           </tr>`;
       }).join('');
+
+      renderTaxonomyResultsCards(data);
 
       // تفصيل الصناديق
       const boxesSec = document.getElementById('resultsBoxesSection');
@@ -3771,6 +4023,44 @@
         ? `<script>window.onload = function () { setTimeout(function () { window.print(); }, 350); };<\/script>`
         : '';
 
+      const taxonomyReportHtml = (() => {
+        const tax = computeTaxonomyBreakdownForState(data);
+        if (!tax.hasAny) return '';
+        const buildTbl = (title, items) => {
+          if (!items || items.length === 0) return '';
+          return `
+            <h3>${escapeHtml(title)}</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>البند</th>
+                  <th>الضابط</th>
+                  <th>المرشحون</th>
+                  <th>الأصوات</th>
+                  <th>الفائزون</th>
+                  <th>الحالة</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${items.map((item) => `
+                  <tr>
+                    <td style="text-align:right;font-weight:800;">${escapeHtml(item.name)}</td>
+                    <td>${escapeHtml(formatRuleSummaryText(item))}</td>
+                    <td>${item.candidatesCount}</td>
+                    <td style="font-weight:800;">${item.votes} (${item.pctVotes}%)</td>
+                    <td style="text-align:right;">${item.winnersCount} (${item.pctWinners}%)${item.winnerNames.length ? ' — ' + item.winnerNames.map(escapeHtml).join('، ') : ''}</td>
+                    <td style="font-weight:800;">${escapeHtml(item.statusLabel)}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>`;
+        };
+        return [
+          buildTbl('نتائج المناصب أو المقاعد', tax.seats),
+          buildTbl('نتائج القوائم الانتخابية', tax.lists),
+          buildTbl('نتائج الكوتا', tax.quotas)
+        ].join('');
+      })();
+
       return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -4247,6 +4537,7 @@
         </tfoot>
       </table>
 
+      ${taxonomyReportHtml}
       ${boxesHtml}
       ${reconciliationHtml}
       ${statusOverridesHtml}
@@ -4511,6 +4802,32 @@
         rows.push([idx + 1, nameWithMeta, c.symbol || '-', c.votes, c.invalidVotes || 0, `${c.pctValid}%`, getStatusPlainLabel(c.finalStatus)]);
       });
       rows.push(['', 'إجمالي الأصوات الممنوحة للمرشحين', '', totalCandidateVotes, totalCandidateInvalidVotes, '100%', '']);
+
+      const taxCsv = computeTaxonomyBreakdownForState(data);
+      if (taxCsv.hasAny) {
+        const pushTaxCsv = (title, items) => {
+          if (!items || items.length === 0) return;
+          rows.push([]);
+          rows.push([title]);
+          rows.push(['البند', 'الضابط', 'المرشحون', 'الأصوات', 'نسبة الأصوات', 'الفائزون', 'نسبة الفائزين', 'أسماء الفائزين', 'الحالة']);
+          items.forEach((item) => {
+            rows.push([
+              item.name,
+              formatRuleSummaryText(item),
+              item.candidatesCount,
+              item.votes,
+              `${item.pctVotes}%`,
+              item.winnersCount,
+              `${item.pctWinners}%`,
+              item.winnerNames.join('، ') || '-',
+              item.statusLabel
+            ]);
+          });
+        };
+        pushTaxCsv('نتائج المناصب أو المقاعد', taxCsv.seats);
+        pushTaxCsv('نتائج القوائم الانتخابية', taxCsv.lists);
+        pushTaxCsv('نتائج الكوتا', taxCsv.quotas);
+      }
 
       if (s.boxMode === 'multiple' && state.boxes.length > 1) {
         const perBox = computePerBoxCandidateVotes();
@@ -6583,6 +6900,7 @@ self.addEventListener('fetch', (event) => {
       acceptLegalConsent,
       addBox,
       addSampleCandidates,
+      addTaxonomyRule,
       cancelDecryptExportModal,
       disableAppLock,
       lockAppNow,
@@ -6667,7 +6985,10 @@ self.addEventListener('fetch', (event) => {
       removeCandidate,
       removeCommitteeMember,
       removeEnrolledDevice,
+      removeListRule,
       removeObserver,
+      removeQuotaRule,
+      removeSeatRule,
       resumeTally,
       saveBulkCandidates,
       saveEditCandidate,
