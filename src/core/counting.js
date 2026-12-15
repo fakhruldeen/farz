@@ -300,13 +300,25 @@ export function computeTaxonomyBreakdown({
           pctWinners,
           status,
           statusLabel,
-          winnerNames: matched.filter((c) => c.finalStatus === 'winner').map((c) => c.name)
+          winnerNames: matched.filter((c) => c.finalStatus === 'winner').map((c) => c.name),
+          candidates: matched.map((c) => ({
+            id: c.id,
+            name: c.name,
+            symbol: c.symbol || '',
+            votes: c.votes || 0,
+            invalidVotes: c.invalidVotes || 0,
+            pctValid: c.pctValid || '0.0',
+            finalStatus: c.finalStatus || 'lost',
+            seatName: c.seatName || '',
+            listName: c.listName || '',
+            quotaName: c.quotaName || ''
+          }))
         };
       });
   };
 
   const seats = evaluateCategory(seatRules, 'seatName');
-  const lists = evaluateCategory(listRules, 'listName');
+  const lists = evaluateCategory(listRules, 'listName').sort((a, b) => b.votes - a.votes);
   const quotas = evaluateCategory(quotaRules, 'quotaName');
   return {
     seats,

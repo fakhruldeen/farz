@@ -265,6 +265,11 @@ describe('computeTaxonomyBreakdown', () => {
     const youthQuota = breakdown.quotas.find((q) => q.name === 'الشباب');
     expect(youthQuota.winnersCount).toBe(0);
     expect(youthQuota.status).toBe('below_min');
+
+    // Lists sorted by total votes descending and grouped candidates sorted by votes descending
+    expect(breakdown.lists.map((l) => l.name)).toEqual(['قائمة أ', 'قائمة ب']);
+    expect(womenQuota.candidates.map((c) => c.name)).toEqual(['سارة', 'منى']);
+    expect(board.candidates.map((c) => c.name)).toEqual(['خالد', 'منى']);
   });
 
   it('marks above_max when winners exceed max bound', () => {

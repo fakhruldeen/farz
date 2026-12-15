@@ -1150,7 +1150,7 @@
         return;
       }
       openConfirmModal(
-        'تعبئة بيانات استرشادية شاملة',
+        'اختبار التطبيق ببيانات تجريبية',
         'سيتم استبدال البيانات الحالية ببيانات استرشادية لاختبار كافة متغيرات التطبيق (8 مرشحين بقوائم ومقاعد وكوتا، 4 صناديق، وحوالي 800 صوت) والانتقال مباشرة إلى صفحة النتيجة. هل تريد المتابعة؟',
         () => {
           loadGuidedDemoData();
@@ -1168,17 +1168,17 @@
         { id: 'box_4', name: 'صندوق 4 (اللجنة الفرعية 4)', capacity: 200 }
       ];
       const candidates = [
-        { id: generateId('cand'), name: 'أحمد محمود الشناوي', symbol: '101', listName: 'قائمة الأمل', seatName: 'عضو فوق السن', quotaName: 'عامة' },
+        { id: generateId('cand'), name: 'أحمد محمود الشناوي', symbol: '101', listName: 'قائمة الأمل', seatName: 'أمين الصندوق', quotaName: 'عامة' },
         { id: generateId('cand'), name: 'سارة حسن المنصوري', symbol: '102', listName: 'قائمة الأمل', seatName: 'عضو فوق السن', quotaName: 'سيدات' },
         { id: generateId('cand'), name: 'خالد إبراهيم نصار', symbol: '103', listName: 'قائمة الأمل', seatName: 'عضو تحت السن', quotaName: 'شباب' },
         { id: generateId('cand'), name: 'منى عبد الرحمن فؤاد', symbol: '201', listName: 'قائمة المستقبل', seatName: 'عضو فوق السن', quotaName: 'سيدات' },
         { id: generateId('cand'), name: 'طارق عادل السعيد', symbol: '202', listName: 'قائمة المستقبل', seatName: 'عضو فوق السن', quotaName: 'عامة' },
-        { id: generateId('cand'), name: 'ندى كريم الجوهري', symbol: '203', listName: 'قائمة المستقبل', seatName: 'عضو تحت السن', quotaName: 'شباب' },
-        { id: generateId('cand'), name: 'عمر فاروق البنا', symbol: '301', listName: 'فردي', seatName: 'أمين الصندوق', quotaName: 'عامة' },
-        { id: generateId('cand'), name: 'ريم مصطفى الزيني', symbol: '302', listName: 'فردي', seatName: 'عضو فوق السن', quotaName: 'سيدات' }
+        { id: generateId('cand'), name: 'عمر فاروق البنا', symbol: '203', listName: 'قائمة المستقبل', seatName: 'أمين الصندوق', quotaName: 'عامة' },
+        { id: generateId('cand'), name: 'ندى كريم الجوهري', symbol: '301', listName: 'مستقلون', seatName: 'عضو تحت السن', quotaName: 'شباب' },
+        { id: generateId('cand'), name: 'ريم مصطفى الزيني', symbol: '302', listName: 'مستقلون', seatName: 'عضو فوق السن', quotaName: 'سيدات' }
       ];
 
-      const weights = [0.23, 0.20, 0.16, 0.14, 0.11, 0.08, 0.05, 0.03];
+      const weights = [0.22, 0.19, 0.12, 0.15, 0.11, 0.10, 0.06, 0.05];
       let seed = 424242;
       const nextRand = () => {
         seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -1266,7 +1266,7 @@
         legalConsent: consentRec || null,
         settings: {
           ...def.settings,
-          title: 'انتخابات مجلس الإدارة الاسترشادية 2026',
+          title: 'انتخابات مجلس إدارة الجمعية العمومية 2026',
           eligibleVoters: 1200,
           winnersCount: 4,
           ballotChoicesMode: 'range',
@@ -1295,7 +1295,7 @@
           listRules: [
             { id: generateId('lst'), name: 'قائمة الأمل', targetMode: 'percent', targetValue: 50, min: null, max: null },
             { id: generateId('lst'), name: 'قائمة المستقبل', targetMode: 'percent', targetValue: 25, min: null, max: null },
-            { id: generateId('lst'), name: 'فردي', targetMode: 'count', targetValue: 1, min: null, max: null }
+            { id: generateId('lst'), name: 'مستقلون', targetMode: 'count', targetValue: 1, min: null, max: null }
           ],
           quotaRules: [
             { id: generateId('qta'), name: 'سيدات', targetMode: 'count', targetValue: 1, min: 1, max: null },
@@ -3193,7 +3193,7 @@
         cont.innerHTML = '';
         return;
       }
-      const renderTableCard = (title, items) => {
+      const renderTableCard = (title, items, showRank = false) => {
         if (!items || items.length === 0) return '';
         return `
           <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
@@ -3202,6 +3202,7 @@
               <table class="w-full text-right text-xs sm:text-sm">
                 <thead>
                   <tr class="bg-slate-50 text-slate-700 border-b border-slate-200">
+                    ${showRank ? '<th class="p-2.5 font-extrabold">الترتيب</th>' : ''}
                     <th class="p-2.5 font-extrabold">البند</th>
                     <th class="p-2.5 font-extrabold">الضابط (المطلوب / الأدنى / الأعلى)</th>
                     <th class="p-2.5 font-extrabold">المرشحون</th>
@@ -3211,7 +3212,7 @@
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
-                  ${items.map((item) => {
+                  ${items.map((item, idx) => {
                     const badgeCls = item.status === 'ok'
                       ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                       : 'bg-amber-50 text-amber-900 border-amber-200';
@@ -3220,6 +3221,7 @@
                       : `0 (0.0%)`;
                     return `
                       <tr>
+                        ${showRank ? `<td class="p-2.5 font-black text-civic-900">#${idx + 1}</td>` : ''}
                         <td class="p-2.5 font-black text-slate-900">${escapeHtml(item.name)}</td>
                         <td class="p-2.5 text-xs text-slate-600 font-semibold">${escapeHtml(formatRuleSummaryText(item))}</td>
                         <td class="p-2.5 font-bold text-slate-700">${item.candidatesCount}</td>
@@ -3233,10 +3235,69 @@
             </div>
           </div>`;
       };
+
+      const renderGroupedLeaderCards = (sectionTitle, prefixLabel, items) => {
+        if (!items || items.length === 0) return '';
+        const cardsHtml = items.map((item, idx) => {
+          const cands = Array.isArray(item.candidates) ? item.candidates : [];
+          const rowsHtml = cands.length > 0
+            ? cands.map((c, cIdx) => {
+                const topHighlight = cIdx === 0 && c.votes > 0 ? 'bg-emerald-50/50' : '';
+                return `
+                  <tr class="${topHighlight}">
+                    <td class="p-2 font-black text-slate-700">${cIdx + 1}</td>
+                    <td class="p-2 font-extrabold text-slate-900">
+                      ${escapeHtml(c.name)}
+                      ${cIdx === 0 && c.votes > 0 ? '<span class="mr-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-black">الأعلى أصواتاً</span>' : ''}
+                    </td>
+                    <td class="p-2 text-xs text-slate-600">${formatCandidateMetaBadgesHtml(c) || '—'}</td>
+                    <td class="p-2 font-black text-civic-900">${c.votes}</td>
+                    <td class="p-2 font-bold text-slate-600">${c.pctValid}%</td>
+                    <td class="p-2">${getStatusBadgeHtml(c.finalStatus)}</td>
+                  </tr>`;
+              }).join('')
+            : `<tr><td colspan="6" class="p-3 text-center text-xs text-slate-400">لا يوجد مرشحون مسجلون في هذا البند</td></tr>`;
+          return `
+            <div class="rounded-xl border border-slate-200 bg-slate-50/50 overflow-hidden">
+              <div class="px-3.5 py-2.5 bg-slate-100/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div class="font-black text-xs sm:text-sm text-civic-900">
+                  ${prefixLabel === 'قائمة' ? `#${idx + 1} ` : ''}${escapeHtml(prefixLabel)}: ${escapeHtml(item.name)}
+                </div>
+                <div class="text-xs font-bold text-slate-700">
+                  إجمالي الأصوات: <strong class="text-civic-900">${item.votes}</strong> (${item.pctVotes}%) | المرشحون: <strong>${item.candidatesCount}</strong>
+                </div>
+              </div>
+              <div class="overflow-x-auto bg-white">
+                <table class="w-full text-right text-xs">
+                  <thead class="bg-slate-50 text-slate-600 border-b border-slate-100">
+                    <tr>
+                      <th class="p-2 font-extrabold">الترتيب</th>
+                      <th class="p-2 font-extrabold">المرشح</th>
+                      <th class="p-2 font-extrabold">الصفة</th>
+                      <th class="p-2 font-extrabold">الأصوات</th>
+                      <th class="p-2 font-extrabold">النسبة</th>
+                      <th class="p-2 font-extrabold">الحالة</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">${rowsHtml}</tbody>
+                </table>
+              </div>
+            </div>`;
+        }).join('');
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+            <h3 class="text-base font-black text-civic-900 border-b border-slate-100 pb-2.5">${escapeHtml(sectionTitle)}</h3>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${cardsHtml}</div>
+          </div>`;
+      };
+
       cont.innerHTML = [
-        renderTableCard('🏛️ نتائج المناصب أو المقاعد', tax.seats),
-        renderTableCard('📜 نتائج القوائم الانتخابية', tax.lists),
-        renderTableCard('⚖️ نتائج الكوتا', tax.quotas)
+        renderTableCard('🏛️ ملخص نتائج المناصب أو المقاعد', tax.seats, false),
+        renderTableCard('📜 ترتيب القوائم الانتخابية (مجمّعة ومرتبة حسب الأصوات)', tax.lists, true),
+        renderTableCard('⚖️ ملخص نتائج الكوتا', tax.quotas, false),
+        renderGroupedLeaderCards('🏛️ أعلى الأصوات وتجميع المرشحين حسب المنصب / المقعد', 'المرشحون على منصب/مقعد', tax.seats),
+        renderGroupedLeaderCards('⚖️ أعلى الأصوات وتجميع المرشحين حسب الكوتا', 'المرشحون على كوتا', tax.quotas),
+        renderGroupedLeaderCards('📜 تجميع وترتيب المرشحين حسب القوائم الانتخابية', 'قائمة', tax.lists)
       ].join('');
       cont.classList.remove('hidden');
     }
@@ -3356,10 +3417,8 @@
         return `
           <tr class="${rowHighlight}">
             <td class="p-3 font-black text-slate-900">${idx + 1}</td>
-            <td class="p-3 font-extrabold text-slate-900">
-              <div>${escapeHtml(c.name)}</div>
-              ${formatCandidateMetaBadgesHtml(c)}
-            </td>
+            <td class="p-3 font-extrabold text-slate-900">${escapeHtml(c.name)}</td>
+            <td class="p-3 text-xs">${formatCandidateMetaBadgesHtml(c) || '<span class="text-slate-400">—</span>'}</td>
             <td class="p-3 text-slate-600 font-semibold">${escapeHtml(c.symbol || '-')}</td>
             <td class="p-3 font-black text-civic-900 text-base">${c.votes}</td>
             <td class="p-3 font-extrabold ${c.invalidVotes > 0 ? 'text-rose-700' : 'text-slate-400'}">${c.invalidVotes || 0}</td>
@@ -3402,12 +3461,48 @@
               const rowsHtml = st.ranked.map((c, idx) => `
                 <tr class="hover:bg-slate-50">
                   <td class="p-2.5 font-black text-slate-700">${idx + 1}</td>
-                  <td class="p-2.5 font-black text-slate-900">${escapeHtml(c.name)}</td>
+                  <td class="p-2.5 font-black text-slate-900">
+                    <div>${escapeHtml(c.name)}</div>
+                    ${formatCandidateMetaBadgesHtml(c)}
+                  </td>
                   <td class="p-2.5 text-slate-600 font-semibold">${escapeHtml(c.symbol || '-')}</td>
                   <td class="p-2.5 font-black text-civic-900 text-sm">${c.votes}</td>
                   <td class="p-2.5 font-extrabold ${c.invalidVotes > 0 ? 'text-rose-700' : 'text-slate-400'}">${c.invalidVotes}</td>
                   <td class="p-2.5 font-bold text-slate-700">${c.pctValid}%</td>
                 </tr>`).join('');
+
+              const boxTax = coreComputeTaxonomyBreakdown({
+                ranked: st.ranked,
+                validBallots: st.validBallots,
+                seatRules: s.seatRules || [],
+                listRules: s.listRules || [],
+                quotaRules: s.quotaRules || []
+              });
+              const renderBoxTaxBlock = (title, items, showRank = false) => {
+                if (!items || items.length === 0) return '';
+                return `
+                  <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
+                    <div class="text-[11px] font-black text-civic-900">${escapeHtml(title)}</div>
+                    <div class="space-y-1">
+                      ${items.map((it, idx) => {
+                        const topCand = it.candidates && it.candidates[0] && it.candidates[0].votes > 0
+                          ? ` — الأعلى: ${escapeHtml(it.candidates[0].name)} (${it.candidates[0].votes})`
+                          : '';
+                        return `<div class="text-[11px] text-slate-700 flex flex-wrap items-center justify-between gap-1">
+                          <span class="font-bold">${showRank ? `#${idx + 1} ` : ''}${escapeHtml(it.name)}</span>
+                          <span class="font-black text-civic-900">${it.votes} صوت (${it.pctVotes}%)${topCand}</span>
+                        </div>`;
+                      }).join('')}
+                    </div>
+                  </div>`;
+              };
+              const boxTaxHtml = boxTax.hasAny
+                ? `<div class="p-3 bg-slate-50/40 border-t border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                    ${renderBoxTaxBlock('🏛️ أعلى الأصوات للمناصب في الصندوق', boxTax.seats, false)}
+                    ${renderBoxTaxBlock('📜 ترتيب القوائم في الصندوق', boxTax.lists, true)}
+                    ${renderBoxTaxBlock('⚖️ أعلى الأصوات للكوتا في الصندوق', boxTax.quotas, false)}
+                  </div>`
+                : '';
 
               return `
                 <div class="rounded-xl border border-slate-200 overflow-hidden bg-white">
@@ -3443,6 +3538,7 @@
                       </tfoot>
                     </table>
                   </div>
+                  ${boxTaxHtml}
                 </div>`;
             }).join('');
 
@@ -3754,6 +3850,31 @@
               </tr>`;
           }).join('');
 
+          const boxTax = coreComputeTaxonomyBreakdown({
+            ranked: st.ranked,
+            validBallots: st.validBallots,
+            seatRules: s.seatRules || [],
+            listRules: s.listRules || [],
+            quotaRules: s.quotaRules || []
+          });
+          const boxTaxLine = (label, items, showRank = false) => {
+            if (!items || items.length === 0) return '';
+            const txt = items.map((it, idx) => {
+              const top = it.candidates && it.candidates[0] && it.candidates[0].votes > 0
+                ? ` — الأعلى: ${escapeHtml(it.candidates[0].name)} (${it.candidates[0].votes})`
+                : '';
+              return `${showRank ? `#${idx + 1} ` : ''}${escapeHtml(it.name)}: ${it.votes} (${it.pctVotes}%)${top}`;
+            }).join(' | ');
+            return `<div style="font-size:10.5px;color:#334155;margin-top:3px;"><strong>${escapeHtml(label)}:</strong> ${txt}</div>`;
+          };
+          const boxTaxSummaryHtml = boxTax.hasAny
+            ? `<div style="padding:6px 10px;background:#f8fafc;border:1px solid #cbd5e1;border-top:none;border-radius:0 0 6px 6px;">
+                ${boxTaxLine('المناصب في الصندوق', boxTax.seats, false)}
+                ${boxTaxLine('ترتيب القوائم في الصندوق', boxTax.lists, true)}
+                ${boxTaxLine('الكوتا في الصندوق', boxTax.quotas, false)}
+              </div>`
+            : '';
+
           return `
             <div style="margin-top:12px;page-break-inside:avoid;break-inside:avoid;">
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;background:#f8fafc;border:1px solid #cbd5e1;border-bottom:none;padding:6px 10px;border-radius:6px 6px 0 0;">
@@ -3781,6 +3902,7 @@
                   </tr>
                 </tbody>
               </table>
+              ${boxTaxSummaryHtml}
             </div>`;
         }).join('');
 
