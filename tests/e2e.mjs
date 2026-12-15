@@ -22,7 +22,10 @@ function startStaticServer() {
   const server = http.createServer((req, res) => {
     const reqPath = (req.url || '/').split('?')[0];
     let filePath = path.join(DIST_DIR, reqPath === '/' ? 'index.html' : reqPath);
-    if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
+      const dirIndex = path.join(filePath, 'index.html');
+      filePath = fs.existsSync(dirIndex) ? dirIndex : path.join(DIST_DIR, 'index.html');
+    } else if (!fs.existsSync(filePath)) {
       filePath = path.join(DIST_DIR, 'index.html');
     }
     const ext = path.extname(filePath);
@@ -573,6 +576,40 @@ async function main() {
     await confPage.click('#confirmModalActionBtn');
     await confPage.waitForFunction(() => document.getElementById('navTallyCount')?.textContent?.trim() === '1');
     await confCtx.close();
+
+    // Test /checking/ (استعلام) flow + Admin PIN + parent assignment + Inquiry + axe-core
+    const chkCtx = await browser.newContext();
+    const chkPage = await chkCtx.newPage();
+    chkPage.on('pageerror', (err) => { throw new Error(`/checking pageerror: ${err.message}`); });
+    await chkPage.goto(`${url.replace(/\/$/, '')}/checking/`, { waitUntil: 'networkidle' });
+    await chkPage.waitForSelector('#legalConsentModal:not(.hidden)');
+    await chkPage.check('#legalConsentCheckbox');
+    await chkPage.click('#acceptLegalConsentBtn');
+    await chkPage.waitForSelector('#legalConsentModal', { state: 'hidden' });
+    await runAxe(chkPage, 'checking-home');
+
+    // Open Admin and create PIN
+    await chkPage.click('#chkNavAdmin');
+    await chkPage.waitForSelector('#adminPinConfirmWrap:not(.hidden)');
+    await chkPage.fill('#adminPinInput', '1234');
+    await chkPage.fill('#adminPinConfirmInput', '1234');
+    await chkPage.click('#adminPinGateCard button[data-fn="submitAdminPin"]');
+    await chkPage.waitForSelector('#adminWorkspace:not(.hidden)');
+
+    // Load demo data from Home and verify Inquiry + parent placement
+    await chkPage.click('#chkNavHome');
+    await chkPage.click('#chkDemoBtn');
+    await chkPage.waitForSelector('#chk-stage-inquiry:not(.hidden)');
+    const inqHtml = await chkPage.innerHTML('#inqResultsContainer');
+    assert.ok(inqHtml.includes('أحمد محمود الشناوي') && inqHtml.includes('منى أحمد الشناوي'), 'Demo voters must appear in Inquiry');
+    await runAxe(chkPage, 'checking-inquiry');
+
+    // Open Station Management and verify fingerprint
+    await chkPage.click('#chkNavStation');
+    await chkPage.waitForSelector('#chk-stage-station:not(.hidden)');
+    const fpText = await chkPage.textContent('#chkStationFingerprint');
+    assert.ok(fpText && fpText.trim().length >= 16, 'Device fingerprint must be rendered in Station Management');
+    await chkCtx.close();
 
     assert.equal(externalRequests.length, 0, `Expected 0 external network requests, got: ${externalRequests.join(', ')}`);
     console.log('ALL E2E & AXE-CORE CHECKS PASSED!');

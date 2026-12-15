@@ -6,7 +6,7 @@
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && rm -rf assets && cp -r dist/assets dist/index.html dist/sw.js .",
+    "build": "vite build && rm -rf assets checking && cp -r dist/assets dist/checking dist/index.html dist/sw.js .",
     "preview": "vite preview",
     "pretest": "vite build",
     "test": "vitest run",

@@ -46,12 +46,14 @@ function swPrecachePlugin() {
 
       fs.writeFileSync(path.join(distDir, 'sw.js'), swBuilt, 'utf8');
 
-      // Inject build hash as appVersion meta tag in dist/index.html
-      const distHtmlPath = path.join(distDir, 'index.html');
-      if (fs.existsSync(distHtmlPath)) {
-        let html = fs.readFileSync(distHtmlPath, 'utf8');
-        html = html.replace('__FARZ_APP_VERSION__', buildDigest);
-        fs.writeFileSync(distHtmlPath, html, 'utf8');
+      // Inject build hash as appVersion meta tag in all built HTML entrypoints
+      for (const htmlRel of ['index.html', 'checking/index.html']) {
+        const distHtmlPath = path.join(distDir, htmlRel);
+        if (fs.existsSync(distHtmlPath)) {
+          let html = fs.readFileSync(distHtmlPath, 'utf8');
+          html = html.replaceAll('__FARZ_APP_VERSION__', buildDigest);
+          fs.writeFileSync(distHtmlPath, html, 'utf8');
+        }
       }
     }
   };
@@ -63,7 +65,13 @@ export default defineConfig({
   plugins: [swPrecachePlugin()],
   build: {
     outDir: '../dist',
-    emptyOutDir: true
+    emptyOutDir: true,
+    rollupOptions: {
+      input: {
+        main: path.resolve('src/index.html'),
+        checking: path.resolve('src/checking/index.html')
+      }
+    }
   },
   test: {
     root: path.resolve('.')

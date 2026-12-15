@@ -1,4 +1,4 @@
-const CACHE_NAME = 'farz-pwa-v6-f517d1820555';
+const CACHE_NAME = 'farz-pwa-v6-517fa3d4948d';
 const CORE_ASSETS = [
   "./",
   "./assets/cairo-arabic-400-normal-CAYwymWN.woff",
@@ -31,8 +31,11 @@ const CORE_ASSETS = [
   "./assets/cairo-latin-ext-800-normal-RObK5hVW.woff",
   "./assets/cairo-latin-ext-900-normal-BVFDAocv.woff",
   "./assets/cairo-latin-ext-900-normal-B_6SsW4a.woff2",
-  "./assets/index-C5kqkdC0.css",
-  "./assets/index-Cifbzmsr.js",
+  "./assets/checking-CUkWeoQ0.js",
+  "./assets/core-ZGtePEsU.css",
+  "./assets/core-evDQ0t7S.js",
+  "./assets/main-CBoL25Hu.js",
+  "./checking/index.html",
   "./fakhr-sm.jpg",
   "./icon-192.png",
   "./icon-512.png",
@@ -80,7 +83,12 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
+        .catch(() => caches.match(event.request).then((cached) => {
+          if (cached) return cached;
+          return url.pathname.includes('/checking')
+            ? caches.match('./checking/index.html')
+            : caches.match('./index.html');
+        }))
     );
     return;
   }

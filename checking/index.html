@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>استعلام | نظام الاستعلام عن اللجان ومن لهم حق التصويت — فرز</title>
+  <meta name="description" content="نظام استعلام الإلكتروني — إدارة قوائم من لهم حق التصويت واللجان الانتخابية، التبعية، الاستعلام السريع، وطباعة بطاقات اللجان دون إنترنت.">
+  <meta name="theme-color" content="#102a43">
+  <meta name="farz-app-version" content="517fa3d4948d">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="apple-touch-icon" href="../icon-192.png">
+  <link rel="icon" type="image/png" href="../icon-192.png">
+  <style>@media print{header,footer,.no-print,#toastContainer{display:none!important}body{background:#fff!important}main{margin:0!important;padding:0!important}}</style>
+  <script type="module" crossorigin src="../assets/checking-CUkWeoQ0.js"></script>
+  <link rel="modulepreload" crossorigin href="../assets/core-evDQ0t7S.js">
+  <link rel="stylesheet" crossorigin href="../assets/core-ZGtePEsU.css">
+</head>
+<body class="bg-slate-50 text-slate-900">
+
+  <!-- الشريط العلوي المبسط -->
+  <header class="sticky top-0 z-30 bg-civic-900 text-white border-b border-civic-700 shadow-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 lg:py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 lg:gap-3">
+      <div class="flex items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <a href="../" title="الانتقال إلى تطبيق فرز الرئيسي" class="w-10 h-10 lg:w-11 lg:h-11 rounded-2xl bg-civic-800 text-white flex items-center justify-center shadow-sm shrink-0 overflow-hidden border border-civic-700">
+            <img src="../icon-192.png" alt="شعار استعلام وفرز" class="w-full h-full object-cover">
+          </a>
+          <div class="min-w-0">
+            <h1 id="chkHeaderTitle" class="text-sm sm:text-base lg:text-lg font-black text-white truncate">استعلام — اللجان ومن لهم حق التصويت</h1>
+            <div class="hidden lg:flex items-center gap-2 mt-0.5 text-[11px] text-slate-300 font-semibold">
+              <span>جزء من منظومة فرز (Offline PWA)</span>
+              <span id="chkPersistBadge" class="px-2 py-0.5 rounded-full bg-civic-800 border border-civic-700 text-slate-200"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- أزرار الموبايل والتابلت (المساعدة والتثبيت فقط) -->
+        <div class="mobile-header-actions flex items-center gap-1.5 shrink-0">
+          <button type="button" data-ev="click" data-fn="openHelpModal" class="min-h-[44px] px-3 py-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-extrabold transition inline-flex items-center justify-center gap-1">
+            ❓ المساعدة
+          </button>
+          <button type="button" data-ev="click" data-fn="openInstallModal" class="min-h-[44px] px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold transition inline-flex items-center justify-center gap-1 shadow-sm">
+            📲 تثبيت
+          </button>
+        </div>
+      </div>
+
+      <!-- شريط التنقل بين الشاشات -->
+      <nav aria-label="أقسام استعلام" class="flex items-center gap-1 bg-civic-800 p-1 rounded-2xl border border-civic-700 order-3 lg:order-2 overflow-x-auto">
+        <button type="button" id="chkNavHome" data-ev="click" data-fn="switchMode" data-arg="home" class="flex-1 lg:flex-none min-h-[44px] lg:min-h-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition whitespace-nowrap bg-white text-civic-900 shadow-sm">
+          🏠 الرئيسية
+        </button>
+        <button type="button" id="chkNavAdmin" data-ev="click" data-fn="switchMode" data-arg="admin" class="flex-1 lg:flex-none min-h-[44px] lg:min-h-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition whitespace-nowrap text-slate-300 hover:bg-civic-700 hover:text-white">
+          🛠️ إدارة
+        </button>
+        <button type="button" id="chkNavInquiry" data-ev="click" data-fn="switchMode" data-arg="inquiry" class="flex-1 lg:flex-none min-h-[44px] lg:min-h-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition whitespace-nowrap text-slate-300 hover:bg-civic-700 hover:text-white">
+          🔍 استعلام
+        </button>
+        <button type="button" id="chkNavStation" data-ev="click" data-fn="switchMode" data-arg="station" class="flex-1 lg:flex-none min-h-[44px] lg:min-h-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition whitespace-nowrap text-slate-300 hover:bg-civic-700 hover:text-white">
+          🏛️ إدارة اللجنة
+        </button>
+      </nav>
+
+      <!-- أزرار الشاشات الكبيرة -->
+      <div class="desktop-header-actions items-center gap-2 order-2 lg:order-3">
+        <button type="button" data-ev="click" data-fn="openHelpModal" class="px-3 py-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white border border-civic-700 text-xs font-extrabold transition">
+          ❓ المساعدة
+        </button>
+        <button type="button" data-ev="click" data-fn="openInstallModal" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold transition shadow-sm">
+          📲 تثبيت التطبيق
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-5 sm:py-6 space-y-6">
+    <!-- 0. شاشة الاختيار الرئيسية -->
+    <section id="chk-stage-home" class="space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-black text-civic-900">مرحباً بك في نظام «استعلام»</h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">اختر وضع التشغيل المناسب: إدارة قوائم الناخبين واللجان، أو الاستعلام الفوري، أو إدارة لجنة فرعية.</p>
+          </div>
+          <button type="button" id="chkDemoBtn" data-ev="click" data-fn="confirmLoadDemoData" class="px-4 py-2.5 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 border border-civic-200 text-xs font-extrabold transition">
+            🧪 اختبار التطبيق ببيانات تجريبية
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+          <button type="button" data-ev="click" data-fn="switchMode" data-arg="admin" class="text-right p-5 rounded-2xl border-2 border-civic-200 bg-civic-50/60 hover:bg-civic-50 hover:border-civic-900 transition space-y-2">
+            <div class="text-3xl">🛠️</div>
+            <div class="text-lg font-black text-civic-900">إدارة (محمي برقم PIN)</div>
+            <p class="text-xs text-slate-600 leading-relaxed">إعداد الانتخابات، توزيع اللجان، رفع قوالب Excel/CSV، إدارة من لهم حق التصويت والتبعية، الإحصائيات، وتصدير ملفات اللجان.</p>
+          </button>
+
+          <button type="button" data-ev="click" data-fn="switchMode" data-arg="inquiry" class="text-right p-5 rounded-2xl border-2 border-emerald-200 bg-emerald-50/60 hover:bg-emerald-50 hover:border-emerald-700 transition space-y-2">
+            <div class="text-3xl">🔍</div>
+            <div class="text-lg font-black text-emerald-900">استعلام</div>
+            <p class="text-xs text-slate-600 leading-relaxed">شاشتان للاستعلام (عامة لكل الأعضاء وداخل كل لجنة)، طباعة ورقة استعلام صغيرة أو كشف PDF كامل، وتصدير ملف JSON للجنة.</p>
+          </button>
+
+          <button type="button" data-ev="click" data-fn="switchMode" data-arg="station" class="text-right p-5 rounded-2xl border-2 border-amber-200 bg-amber-50/60 hover:bg-amber-50 hover:border-amber-600 transition space-y-2">
+            <div class="text-3xl">🏛️</div>
+            <div class="text-lg font-black text-amber-900">إدارة اللجنة</div>
+            <p class="text-xs text-slate-600 leading-relaxed">استيراد ملف JSON الخاص باللجنة (مع التحقق من بصمة الجهاز والتوقيع)، تسجيل الحضور والاستعلام، وتصدير سجل العمليات.</p>
+          </button>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <span class="font-bold text-slate-600">🔑 بصمة هذا الجهاز (SHA-256):</span>
+            <code id="chkHomeFingerprint" class="font-mono font-extrabold text-civic-900 mr-1">جاري الحساب...</code>
+          </div>
+          <a href="../" class="font-extrabold text-civic-900 underline hover:text-civic-700">← الانتقال إلى تطبيق فرز الأصوات</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. قسم الإدارة (Admin) -->
+    <section id="chk-stage-admin" class="hidden space-y-6">
+      <!-- بوابة PIN -->
+      <div id="adminPinGateCard" class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div class="text-center space-y-1">
+          <div class="text-3xl">🔐</div>
+          <h2 id="adminPinGateTitle" class="text-lg font-black text-civic-900">تأمين قسم الإدارة برقم PIN</h2>
+          <p id="adminPinGateDesc" class="text-xs text-slate-600"></p>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label for="adminPinInput" class="block text-xs font-extrabold text-slate-700 mb-1">رقم PIN (من 4 إلى 8 أرقام):</label>
+            <input type="password" id="adminPinInput" inputmode="numeric" maxlength="8" placeholder="••••" class="w-full text-center tracking-widest font-black text-base">
+          </div>
+          <div id="adminPinConfirmWrap" class="hidden">
+            <label for="adminPinConfirmInput" class="block text-xs font-extrabold text-slate-700 mb-1">تأكيد رقم PIN:</label>
+            <input type="password" id="adminPinConfirmInput" inputmode="numeric" maxlength="8" placeholder="••••" class="w-full text-center tracking-widest font-black text-base">
+          </div>
+          <button type="button" data-ev="click" data-fn="submitAdminPin" class="w-full py-3 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-sm font-black shadow-sm transition">
+            دخول إلى الإدارة
+          </button>
+        </div>
+      </div>
+
+      <!-- مساحة عمل الإدارة بعد فتح القفل -->
+      <div id="adminWorkspace" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="adminTabBtn1" data-ev="click" data-fn="setAdminStep" data-arg="1" class="px-4 py-2 rounded-xl text-xs font-black bg-civic-900 text-white">1. بيانات الانتخابات واللجان</button>
+            <button type="button" id="adminTabBtn2" data-ev="click" data-fn="setAdminStep" data-arg="2" class="px-4 py-2 rounded-xl text-xs font-black bg-slate-100 text-slate-700">2. من لهم حق التصويت</button>
+            <button type="button" id="adminTabBtn3" data-ev="click" data-fn="setAdminStep" data-arg="3" class="px-4 py-2 rounded-xl text-xs font-black bg-slate-100 text-slate-700">3. الإحصائيات والتصدير</button>
+          </div>
+          <button type="button" data-ev="click" data-fn="lockAdminWorkspace" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-extrabold">
+            🔒 قفل الإدارة
+          </button>
+        </div>
+
+        <!-- خطوة 1: بيانات الانتخابات واللجان -->
+        <div id="adminStep1" class="space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <h3 class="text-base font-black text-civic-900 border-b border-slate-100 pb-2.5">📋 بيانات الانتخابات وقائمة الناخبين</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div class="sm:col-span-2">
+                <label for="chkElectionTitle" class="block text-xs font-extrabold text-slate-700 mb-1">اسم الانتخابات:</label>
+                <input type="text" id="chkElectionTitle" data-ev="input" data-fn="updateChkSetting" data-arg="electionTitle" data-val="value" placeholder="مثال: انتخابات مجلس الإدارة 2026" class="w-full text-sm font-bold">
+              </div>
+              <div>
+                <label for="chkTotalEligible" class="block text-xs font-extrabold text-slate-700 mb-1">عدد من لهم حق التصويت:</label>
+                <input type="number" id="chkTotalEligible" min="0" data-ev="input" data-fn="updateChkSetting" data-arg="totalEligibleVoters" data-val="value" placeholder="مثال: 1000" class="w-full text-sm font-bold">
+              </div>
+              <div>
+                <label for="chkDurationMode" class="block text-xs font-extrabold text-slate-700 mb-1">مدة الانتخابات:</label>
+                <select id="chkDurationMode" data-ev="change" data-fn="updateChkSetting" data-arg="durationMode" data-val="value" class="w-full text-sm font-bold">
+                  <option value="single">يوم واحد</option>
+                  <option value="multi">عدة أيام</option>
+                </select>
+              </div>
+              <div>
+                <label for="chkStartDate" class="block text-xs font-extrabold text-slate-700 mb-1">تاريخ بداية الانتخابات:</label>
+                <input type="date" id="chkStartDate" data-ev="change" data-fn="updateChkSetting" data-arg="startDate" data-val="value" class="w-full text-sm font-bold">
+              </div>
+              <div>
+                <label for="chkStartTime" class="block text-xs font-extrabold text-slate-700 mb-1">وقت البداية:</label>
+                <input type="time" id="chkStartTime" data-ev="change" data-fn="updateChkSetting" data-arg="startTime" data-val="value" class="w-full text-sm font-bold">
+              </div>
+              <div id="chkEndDateWrap" class="hidden">
+                <label for="chkEndDate" class="block text-xs font-extrabold text-slate-700 mb-1">تاريخ نهاية الانتخابات:</label>
+                <input type="date" id="chkEndDate" data-ev="change" data-fn="updateChkSetting" data-arg="endDate" data-val="value" class="w-full text-sm font-bold">
+              </div>
+              <div>
+                <label for="chkEndTime" class="block text-xs font-extrabold text-slate-700 mb-1">وقت النهاية:</label>
+                <input type="time" id="chkEndTime" data-ev="change" data-fn="updateChkSetting" data-arg="endTime" data-val="value" class="w-full text-sm font-bold">
+              </div>
+              <div>
+                <label for="chkLastReviewDate" class="block text-xs font-extrabold text-slate-700 mb-1">تاريخ آخر مراجعة لقائمة الناخبين:</label>
+                <input type="date" id="chkLastReviewDate" data-ev="change" data-fn="updateChkSetting" data-arg="lastReviewDate" data-val="value" class="w-full text-sm font-bold">
+                <label class="inline-flex items-center gap-2 mt-1.5 text-xs font-bold text-slate-700 cursor-pointer">
+                  <input type="checkbox" id="chkLastReviewNotVerified" data-ev="change" data-fn="toggleReviewNotVerified" data-val="checked">
+                  <span>لم يتم التحقق</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="text-base font-black text-civic-900">🏛️ اللجان الانتخابية وتوزيع الأصوات</h3>
+                <p class="text-xs text-slate-500">اختر عدد الأصوات داخل كل لجنة (نسبة من الإجمالي أو عدد ثابت أو حر) بما لا يتجاوز عدد من لهم حق التصويت.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" data-ev="click" data-fn="downloadStationsTemplate" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold">
+                  📥 تحميل نموذج إكسل/CSV للجان
+                </button>
+                <label class="px-3 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold cursor-pointer inline-flex items-center">
+                  📤 رفع ملف اللجان
+                  <input type="file" id="stationsFileInput" accept=".csv,.txt" data-ev="change" data-fn="handleStationsFileUpload" class="hidden">
+                </label>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
+              <div class="font-black text-civic-900">📖 طريقة كتابة ملف اللجان يدوياً في إكسل (CSV UTF-8):</div>
+              <div>الأعمدة بالترتيب: <code>رقم اللجنة</code> | <code>اسم اللجنة</code> | <code>نوع التوزيع</code> (اكتب: <strong>نسبة</strong> أو <strong>عدد</strong> أو <strong>حر</strong>) | <code>القيمة</code> (رقم النسبة أو العدد، أو 0 في حالة حر).</div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">
+              <div>
+                <label for="newStationNum" class="block text-xs font-extrabold text-slate-700 mb-1">رقم اللجنة:</label>
+                <input type="text" id="newStationNum" placeholder="1" class="w-full text-xs font-bold">
+              </div>
+              <div class="sm:col-span-2">
+                <label for="newStationName" class="block text-xs font-extrabold text-slate-700 mb-1">اسم اللجنة:</label>
+                <input type="text" id="newStationName" placeholder="اللجنة الفرعية الأولى" class="w-full text-xs font-bold">
+              </div>
+              <div>
+                <label for="newStationMode" class="block text-xs font-extrabold text-slate-700 mb-1">نوع التوزيع:</label>
+                <select id="newStationMode" class="w-full text-xs font-bold">
+                  <option value="free">حر (مفتوح)</option>
+                  <option value="percent">نسبة من الإجمالي (%)</option>
+                  <option value="count">عدد من الإجمالي</option>
+                </select>
+              </div>
+              <div class="flex gap-2">
+                <div class="flex-1">
+                  <label for="newStationVal" class="block text-xs font-extrabold text-slate-700 mb-1">القيمة:</label>
+                  <input type="number" id="newStationVal" min="0" value="0" class="w-full text-xs font-bold">
+                </div>
+                <button type="button" data-ev="click" data-fn="addStationManual" class="px-4 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold self-end">
+                  + إضافة
+                </button>
+              </div>
+            </div>
+
+            <div id="stationsAllocationBanner" class="hidden p-3 rounded-xl text-xs font-bold"></div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-right text-xs sm:text-sm">
+                <thead class="bg-slate-50 text-slate-700 border-b border-slate-200">
+                  <tr>
+                    <th class="p-2.5 font-extrabold">رقم اللجنة</th>
+                    <th class="p-2.5 font-extrabold">اسم اللجنة</th>
+                    <th class="p-2.5 font-extrabold">نوع التوزيع</th>
+                    <th class="p-2.5 font-extrabold">القيمة / السعة المتوقعة</th>
+                    <th class="p-2.5 font-extrabold">إجراء</th>
+                  </tr>
+                </thead>
+                <tbody id="adminStationsTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+
+            <div class="flex justify-end">
+              <button type="button" data-ev="click" data-fn="setAdminStep" data-arg="2" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-black">
+                التالي: إضافة من لهم حق التصويت ←
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- خطوة 2: من لهم حق التصويت -->
+        <div id="adminStep2" class="hidden space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="text-base font-black text-civic-900">👥 إضافة وإدارة من لهم حق التصويت</h3>
+                <p class="text-xs text-slate-500">يتم توليد المعرّف التلقائي والرقم المسلسل داخل اللجنة تلقائياً مع مراعاة تبعية العضو الأساسي.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" data-ev="click" data-fn="downloadVotersTemplate" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold">
+                  📥 تحميل نموذج إكسل/CSV للناخبين
+                </button>
+                <label class="px-3 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold cursor-pointer inline-flex items-center">
+                  📤 رفع ملف الناخبين
+                  <input type="file" id="votersFileInput" accept=".csv,.txt" data-ev="change" data-fn="handleVotersFileUpload" class="hidden">
+                </label>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
+              <div class="font-black text-civic-900">📖 شرح أعمدة نموذج من لهم حق التصويت (بالترتيب):</div>
+              <div>1. <strong>المعرف التلقائي</strong> (يُملأ تلقائياً) | 2. <strong>الاسم بالكامل</strong> (إلزامي) | 3. <strong>رقم العضوية / القومي</strong> (فريد وإلزامي) | 4. <strong>أهلية التصويت</strong> (<code>1</code> = نعم، <code>0</code> = لا، الافتراضي 1) | 5. <strong>رقم اللجنة</strong> (اختياري) | 6. <strong>الرقم داخل اللجنة</strong> (يُحسب تلقائياً) | 7. <strong>معرف العضو الأساسي (التابع له)</strong> (<code>رقم العضوية / القومي</code> للعضو الأساسي لإلحاقه بنفس اللجنة إن سمحت السعة).</div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-end">
+              <div class="lg:col-span-2">
+                <label for="newVoterName" class="block text-xs font-extrabold text-slate-700 mb-1">الاسم بالكامل (إلزامي):</label>
+                <input type="text" id="newVoterName" placeholder="الاسم رباعي" class="w-full text-xs font-bold">
+              </div>
+              <div>
+                <label for="newVoterIdNum" class="block text-xs font-extrabold text-slate-700 mb-1">رقم العضوية / القومي:</label>
+                <input type="text" id="newVoterIdNum" placeholder="مثال: 10001" class="w-full text-xs font-bold">
+              </div>
+              <div>
+                <label for="newVoterQualified" class="block text-xs font-extrabold text-slate-700 mb-1">أهلية التصويت:</label>
+                <select id="newVoterQualified" class="w-full text-xs font-bold">
+                  <option value="1">1 — نعم (له حق التصويت)</option>
+                  <option value="0">0 — لا (غير مؤهل)</option>
+                </select>
+              </div>
+              <div>
+                <label for="newVoterStation" class="block text-xs font-extrabold text-slate-700 mb-1">رقم اللجنة:</label>
+                <select id="newVoterStation" class="w-full text-xs font-bold"></select>
+              </div>
+              <div>
+                <label for="newVoterParent" class="block text-xs font-extrabold text-slate-700 mb-1">معرف العضو الأساسي (اختياري):</label>
+                <input type="text" id="newVoterParent" placeholder="رقم عضوية الأساسي" class="w-full text-xs font-bold">
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <button type="button" data-ev="click" data-fn="addVoterManual" class="px-5 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-black">
+                + إضافة عضو للقائمة
+              </button>
+              <input type="text" id="adminVoterSearchInput" data-ev="input" data-fn="renderAdminVotersTable" placeholder="بحث بالاسم أو رقم العضوية..." class="w-full sm:w-64 text-xs font-bold">
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-right text-xs">
+                <thead class="bg-slate-50 text-slate-700 border-b border-slate-200">
+                  <tr>
+                    <th class="p-2 font-extrabold">المعرف التلقائي</th>
+                    <th class="p-2 font-extrabold">الاسم بالكامل</th>
+                    <th class="p-2 font-extrabold">رقم العضوية / القومي</th>
+                    <th class="p-2 font-extrabold">أهلية التصويت</th>
+                    <th class="p-2 font-extrabold">رقم اللجنة</th>
+                    <th class="p-2 font-extrabold">الرقم داخل اللجنة</th>
+                    <th class="p-2 font-extrabold">التابع للعضو</th>
+                    <th class="p-2 font-extrabold">حذف</th>
+                  </tr>
+                </thead>
+                <tbody id="adminVotersTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+
+            <div class="flex justify-between">
+              <button type="button" data-ev="click" data-fn="setAdminStep" data-arg="1" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">
+                → السابق: اللجان
+              </button>
+              <button type="button" data-ev="click" data-fn="setAdminStep" data-arg="3" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black">
+                التالي: شاشة الإحصائيات والتصدير ←
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- خطوة 3: الإحصائيات وتصدير اللجان والسجلات -->
+        <div id="adminStep3" class="hidden space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+              <h3 class="text-base font-black text-civic-900">📊 إحصائيات اللجان ومن لهم حق التصويت</h3>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" data-ev="click" data-fn="exportAuditLogJson" class="px-3 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold">
+                  📤 تصدير سجل العمليات (JSON)
+                </button>
+                <button type="button" data-ev="click" data-fn="exportAuditLogCsv" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">
+                  📊 تصدير سجل العمليات (CSV)
+                </button>
+              </div>
+            </div>
+
+            <div id="adminStatsSummaryGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-right text-xs sm:text-sm">
+                <thead class="bg-slate-50 text-slate-700 border-b border-slate-200">
+                  <tr>
+                    <th class="p-2.5 font-extrabold">رقم اللجنة</th>
+                    <th class="p-2.5 font-extrabold">اسم اللجنة</th>
+                    <th class="p-2.5 font-extrabold">الأصوات المتوقعة / السعة</th>
+                    <th class="p-2.5 font-extrabold">المسجلون فعلياً</th>
+                    <th class="p-2.5 font-extrabold">مؤهل (1) / غير مؤهل (0)</th>
+                    <th class="p-2.5 font-extrabold">التابعون</th>
+                    <th class="p-2.5 font-extrabold">الحضور المسجل</th>
+                    <th class="p-2.5 font-extrabold">تصدير ملف اللجنة</th>
+                  </tr>
+                </thead>
+                <tbody id="adminStatsStationsBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. قسم الاستعلام (Inquiry) -->
+    <section id="chk-stage-inquiry" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="inqTabAllBtn" data-ev="click" data-fn="setInquiryTab" data-arg="all" class="px-4 py-2 rounded-xl text-xs font-black bg-emerald-700 text-white">
+              🌐 الاستعلام العام (كل الأعضاء)
+            </button>
+            <button type="button" id="inqTabStationBtn" data-ev="click" data-fn="setInquiryTab" data-arg="station" class="px-4 py-2 rounded-xl text-xs font-black bg-slate-100 text-slate-700">
+              🏛️ الاستعلام داخل كل لجنة
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" data-ev="click" data-fn="openFullPdfPrintPreview" class="px-3.5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold">
+              🖨️ طباعة الكشف الكامل (PDF واحد)
+            </button>
+          </div>
+        </div>
+
+        <div id="inqStationFilterWrap" class="hidden flex flex-wrap items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <label for="inqStationSelect" class="text-xs font-extrabold text-slate-700">اختر اللجنة:</label>
+          <select id="inqStationSelect" data-ev="change" data-fn="renderInquiryResults" class="text-xs sm:text-sm font-bold min-w-[200px]"></select>
+          <button type="button" data-ev="click" data-fn="exportSelectedInquiryStationJson" class="px-3.5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold">
+            📤 تصدير ملف JSON لهذه اللجنة
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <input type="text" id="inqSearchInput" data-ev="input" data-fn="renderInquiryResults" placeholder="ابحث بالاسم بالكامل، رقم العضوية / القومي، المعرّف، أو الرقم داخل اللجنة..." class="flex-1 min-w-[240px] text-sm font-bold">
+        </div>
+
+        <div id="inqResultsContainer" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- 3. قسم إدارة اللجنة (Station Management) -->
+    <section id="chk-stage-station" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="text-lg font-black text-civic-900">🏛️ إدارة اللجنة والتحقق من الأعضاء</h2>
+            <p class="text-xs text-slate-500">استورد ملف اللجنة (JSON) لتشغيل اللجنة دون إنترنت، تسجيل حضور الناخبين، وتصدير السجلات ببصمة الجهاز.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="px-3.5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold cursor-pointer inline-flex items-center">
+              📥 استيراد ملف لجنة (JSON)
+              <input type="file" id="stationPkgFileInput" accept=".json,application/json" data-ev="change" data-fn="handleStationPackageImport" class="hidden">
+            </label>
+            <button type="button" data-ev="click" data-fn="exportAuditLogJson" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">
+              📤 تصدير السجل (JSON)
+            </button>
+            <button type="button" data-ev="click" data-fn="exportAuditLogCsv" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">
+              📊 تصدير السجل (CSV)
+            </button>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-civic-50 border border-civic-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <span class="font-black text-civic-900">🔑 بصمة الجهاز:</span>
+            <code id="chkStationFingerprint" class="font-mono font-bold text-civic-800"></code>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" data-ev="click" data-fn="exportDeviceEnrollment" class="px-2.5 py-1.5 rounded-lg bg-white border border-civic-200 text-civic-900 font-extrabold text-[11px]">
+              📤 تصدير تعريف الجهاز
+            </button>
+            <button type="button" data-ev="click" data-fn="openKeyBackupModal" data-arg="export" class="px-2.5 py-1.5 rounded-lg bg-white border border-civic-200 text-civic-900 font-extrabold text-[11px]">
+              🔐 نسخة مشفّرة للمفتاح
+            </button>
+            <button type="button" data-ev="click" data-fn="openKeyBackupModal" data-arg="restore" class="px-2.5 py-1.5 rounded-lg bg-white border border-civic-200 text-civic-900 font-extrabold text-[11px]">
+              🗝️ استعادة مفتاح
+            </button>
+          </div>
+        </div>
+
+        <div id="stationMgmtContent" class="space-y-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- الفوتر الموحد -->
+  <footer class="mt-8 border-t border-slate-200 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" data-ev="click" data-fn="openDataActionModal" data-arg="export" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-extrabold">
+          📤 تصدير JSON
+        </button>
+        <button type="button" data-ev="click" data-fn="openDataActionModal" data-arg="merge" class="px-3 py-2 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 border border-civic-200 text-xs font-extrabold">
+          🔀 دمج ملفات اللجان
+        </button>
+        <button type="button" data-ev="click" data-fn="openDataActionModal" data-arg="restore" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-extrabold">
+          📥 استعادة نسخة
+        </button>
+        <button type="button" data-ev="click" data-fn="confirmResetAll" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold">
+          🗑️ تصفير
+        </button>
+        <a href="../" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold">
+          🗳️ تطبيق فرز
+        </a>
+      </div>
+
+      <div class="text-center sm:text-left text-xs text-slate-500 font-semibold space-y-1">
+        <div>
+          تم تطوير منظومة <a href="https://fakhr.me/farz" target="_blank" rel="noopener noreferrer" class="font-extrabold text-civic-900 hover:underline">(فرز / استعلام)</a> بواسطة
+          <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="font-extrabold text-civic-900 hover:underline">محمد فؤاد فخرالدين</a>
+          — وإتاحته مجاناً للمؤسسات غير الهادفة للربح
+          <button type="button" data-ev="click" data-fn="openLegalModal" data-arg="license" class="font-extrabold text-civic-900 underline hover:text-civic-700">دون أدنى مسؤولية عليه</button>.
+        </div>
+        <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2 text-[11px]">
+          <button type="button" data-ev="click" data-fn="openLegalModal" data-arg="terms" class="hover:underline text-slate-600 font-bold">شروط الخدمة</button>
+          <span>•</span>
+          <button type="button" data-ev="click" data-fn="openLegalModal" data-arg="privacy" class="hover:underline text-slate-600 font-bold">الخصوصية (GDPR / CCPA)</button>
+          <span>•</span>
+          <button type="button" data-ev="click" data-fn="openLegalModal" data-arg="cookies" class="hover:underline text-slate-600 font-bold">التخزين المحلي</button>
+          <span>•</span>
+          <button type="button" data-ev="click" data-fn="openAboutModal" class="hover:underline text-slate-600 font-bold">عن استعلام وفرز</button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- نافذة الموافقة القانونية -->
+  <div id="legalConsentModal" role="dialog" aria-modal="true" aria-labelledby="legalConsentTitle" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center gap-3 border-b border-slate-100 pb-3">
+        <span class="text-2xl">⚖️</span>
+        <div>
+          <h2 id="legalConsentTitle" class="text-lg font-black text-civic-900">الاتفاقية القانونية وإخلاء المسؤولية — استعلام وفرز</h2>
+          <p class="text-xs text-slate-500 font-semibold">يُرجى قراءة البنود التالية والموافقة عليها قبل استخدام التطبيق.</p>
+        </div>
+      </div>
+      <div class="space-y-2.5 text-xs text-slate-700 leading-relaxed bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+        <p><strong>1. الاستخدام على مسؤوليتك الكاملة:</strong> يعمل التطبيق محلياً بالكامل داخل المتصفح دون خوادم، ويقع على المستخدم واللجنة المشرفة كامل المسؤولية عن مراجعة القوائم واللجان والنتائج.</p>
+        <p><strong>2. إخلاء المسؤولية والترخيص غير الربحي:</strong> مُقدَّم مجاناً للمؤسسات غير الهادفة للربح «كما هو» دون أدنى مسؤولية قانونية على المطوّر أو الكود البرمجي.</p>
+        <p><strong>3. الخصوصية (GDPR / ePrivacy / CCPA):</strong> لا يتم إرسال أو جمع أي بيانات شخصية عبر الإنترنت؛ كافة البيانات تُخزَّن محلياً على جهازك فقط.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <button type="button" data-ev="click" data-fn="openLegalModal" data-arg="license" class="underline font-bold text-civic-900">الرخصة</button>
+        <span>•</span>
+        <button type="button" data-ev="click" data-fn="openLegalModal" data-arg="terms" class="underline font-bold text-civic-900">شروط الخدمة</button>
+        <span>•</span>
+        <button type="button" data-ev="click" data-fn="openLegalModal" data-arg="privacy" class="underline font-bold text-civic-900">سياسة الخصوصية</button>
+      </div>
+      <label class="flex items-start gap-2.5 p-3 rounded-xl bg-civic-50 border border-civic-200 text-xs font-bold text-civic-900 cursor-pointer">
+        <input type="checkbox" id="legalConsentCheckbox" data-ev="change" data-fn="updateConsentBtnState" class="mt-0.5">
+        <span>أوافق على شروط الخدمة، الرخصة غير الربحية، إخلاء المسؤولية الكامل، وسياسات الخصوصية والتخزين المحلي.</span>
+      </label>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" data-ev="click" data-fn="declineLegalConsent" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+          عدم الموافقة (خروج)
+        </button>
+        <button type="button" id="acceptLegalConsentBtn" disabled data-ev="click" data-fn="acceptLegalConsent" class="px-5 py-2.5 rounded-xl bg-civic-900 text-white text-xs font-black disabled:opacity-40">
+          موافق، متابعة للتطبيق
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة الوثائق القانونية -->
+  <div id="legalDocModal" role="dialog" aria-modal="true" aria-labelledby="legalDocModalTitle" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeLegalModal">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="legalDocModalTitle" class="text-lg font-black text-civic-900">الوثائق القانونية</h3>
+        <button type="button" data-ev="click" data-fn="closeLegalModal" aria-label="إغلاق" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900">✕</button>
+      </div>
+      <div id="legalDocModalBody" class="text-xs sm:text-sm text-slate-700 leading-relaxed space-y-3"></div>
+      <div class="flex justify-end">
+        <button type="button" data-ev="click" data-fn="closeLegalModal" class="px-5 py-2 rounded-xl bg-civic-900 text-white text-xs font-extrabold">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة المساعدة -->
+  <div id="helpGuideModal" role="dialog" aria-modal="true" aria-labelledby="helpGuideTitle" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeHelpModal">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="helpGuideTitle" class="text-lg font-black text-civic-900">❓ دليل استخدام نظام «استعلام»</h3>
+        <button type="button" data-ev="click" data-fn="closeHelpModal" aria-label="إغلاق" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900">✕</button>
+      </div>
+      <div class="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <h4 class="font-black text-civic-900">1️⃣ الإدارة (PIN) وإعداد الانتخابات واللجان</h4>
+          <p>عند الدخول لقسم <strong>إدارة</strong> لأول مرة يُطلب إنشاء رقم سري (PIN) من 4 إلى 8 أرقام. أدخل اسم الانتخابات ومواعيد البداية والنهاية وتاريخ آخر مراجعة (أو اختر «لم يتم التحقق») وعدد من لهم حق التصويت، ثم أنشئ اللجان وحدد سعتها (نسبة أو عدد أو حر) بما لا يتجاوز الإجمالي، أو حمّل نموذج إكسل/CSV وارفعه مباشرة.</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5">
+          <h4 class="font-black text-emerald-900">2️⃣ من لهم حق التصويت والتبعية (parent)</h4>
+          <p>لكل عضو: <strong>المعرف التلقائي</strong>، <strong>الاسم بالكامل</strong>، <strong>رقم العضوية / القومي</strong> (فريد)، <strong>أهلية التصويت</strong> (1 نعم / 0 لا)، <strong>رقم اللجنة</strong>، <strong>الرقم داخل اللجنة</strong>، و<strong>معرف العضو الأساسي (التابع له)</strong>. عند إدخال معرف العضو الأساسي، يُلحق التابع بنفس لجنته تلقائياً إن سمحت السعة، أو يُوزّع على لجنة متاحة مع تنبيه واضح.</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-civic-50 border border-civic-200 space-y-1.5">
+          <h4 class="font-black text-civic-900">3️⃣ الاستعلام والطباعة وإدارة اللجنة</h4>
+          <p>يوفر قسم <strong>استعلام</strong> شاشتين: شاشة عامة لكل الأعضاء وشاشة داخل كل لجنة، مع إمكانية طباعة <strong>ورقة استعلام صغيرة</strong> واضحة، أو طباعة <strong>الكشف الكامل في ملف PDF واحد</strong>، وتصدير ملف <strong>JSON</strong> موقّع لكل لجنة لاستخدامه في قسم <strong>إدارة اللجنة</strong> لتسجيل الحضور والاستعلام.</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
+          <h4 class="font-black text-amber-900">4️⃣ الأمان وبصمة الجهاز والتصدير</h4>
+          <p>كل جهاز يمتلك <strong>بصمة رقمية فريدة (SHA-256)</strong> ومفتاح توقيع <code>ECDSA P-256</code> داخل <code>IndexedDB</code>. يتم التحقق من البصمة والتوقيع عند الاسترجاع أو الدمج، وتُسجّل كافة الاستعلامات والعمليات في سجل تدقيق متسلسل بالتجزئة قابل للتصدير بصيغتي <strong>JSON</strong> و<strong>CSV</strong>.</p>
+        </div>
+      </div>
+      <div class="flex justify-end">
+        <button type="button" data-ev="click" data-fn="closeHelpModal" class="px-5 py-2 rounded-xl bg-civic-900 text-white text-xs font-extrabold">فهمت، إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة إدارة البيانات (تصدير / دمج / استعادة) -->
+  <div id="dataActionModal" role="dialog" aria-modal="true" aria-labelledby="dataActionModalTitle" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeDataActionModal">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="dataActionModalTitle" class="text-lg font-black text-civic-900">إدارة البيانات</h3>
+        <button type="button" data-ev="click" data-fn="closeDataActionModal" aria-label="إغلاق" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900">✕</button>
+      </div>
+      <div id="dataActionModalBody" class="space-y-3 text-xs sm:text-sm text-slate-700"></div>
+    </div>
+  </div>
+
+  <!-- نافذة النسخ الاحتياطي للمفتاح -->
+  <div id="keyBackupModal" role="dialog" aria-modal="true" aria-labelledby="keyBackupModalTitle" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeKeyBackupModal">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="keyBackupModalTitle" class="text-lg font-black text-civic-900">🔐 النسخ الاحتياطي المشفّر للمفتاح</h3>
+        <button type="button" data-ev="click" data-fn="closeKeyBackupModal" aria-label="إغلاق" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900">✕</button>
+      </div>
+      <div id="keyBackupFileWrap" class="hidden">
+        <label for="keyBackupFileInput" class="block text-xs font-extrabold text-slate-700 mb-1">اختر ملف النسخة المشفّرة للمفتاح:</label>
+        <input type="file" id="keyBackupFileInput" accept=".json,application/json" class="w-full text-xs">
+      </div>
+      <div>
+        <label for="keyBackupPassphrase" class="block text-xs font-extrabold text-slate-700 mb-1">كلمة المرور (8 أحرف على الأقل):</label>
+        <input type="password" id="keyBackupPassphrase" class="w-full text-xs font-bold">
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" data-ev="click" data-fn="closeKeyBackupModal" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">إلغاء</button>
+        <button type="button" data-ev="click" data-fn="submitKeyBackupAction" class="px-5 py-2 rounded-xl bg-civic-900 text-white text-xs font-extrabold">تنفيذ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة التأكيد المزدوج للتصفير -->
+  <div id="resetConfirmModal" role="dialog" aria-modal="true" aria-labelledby="resetConfirmTitle" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeResetModal">
+    <div class="bg-white rounded-2xl shadow-xl border border-rose-200 max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="resetConfirmTitle" class="text-lg font-black text-rose-800">⚠️ تصفير جميع بيانات استعلام</h3>
+        <button type="button" data-ev="click" data-fn="closeResetModal" aria-label="إغلاق" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900">✕</button>
+      </div>
+      <p class="text-xs text-slate-700">سيتم مسح بيانات اللجان والناخبين وسجل الاستعلامات من المتصفح. اكتب كلمة <strong>تأكيد</strong> للمتابعة:</p>
+      <input type="text" id="resetConfirmInput" placeholder="اكتب: تأكيد" class="w-full text-sm font-bold text-center">
+      <div class="flex justify-end gap-2">
+        <button type="button" data-ev="click" data-fn="closeResetModal" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">إلغاء</button>
+        <button type="button" data-ev="click" data-fn="executeResetAll" class="px-5 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold">تصفير نهائي</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة معاينة الطباعة (ورقة صغيرة أو كشف كامل PDF) -->
+  <div id="printPreviewModal" role="dialog" aria-modal="true" aria-labelledby="printPreviewTitle" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" data-backdrop-close="closePrintPreviewModal">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full p-4 sm:p-6 space-y-4 max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="printPreviewTitle" class="text-base sm:text-lg font-black text-civic-900">🖨️ معاينة الطباعة</h3>
+        <div class="flex items-center gap-2">
+          <button type="button" data-ev="click" data-fn="triggerPrintWindow" class="px-4 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold">
+            🖨️ طباعة / حفظ PDF
+          </button>
+          <button type="button" data-ev="click" data-fn="closePrintPreviewModal" aria-label="إغلاق" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900">✕</button>
+        </div>
+      </div>
+      <iframe id="printPreviewFrame" title="معاينة الطباعة" class="w-full flex-1 min-h-[60vh] rounded-xl border border-slate-200 bg-white"></iframe>
+    </div>
+  </div>
+
+  <div id="toastContainer" role="status" aria-live="polite" class="fixed bottom-4 left-4 z-50 space-y-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+</body>
+</html>
