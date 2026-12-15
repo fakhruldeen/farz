@@ -696,8 +696,7 @@ async function saveVoterEdit() {
   const name = (document.getElementById('editVoterName')?.value || '').trim();
   const newIdNum = (document.getElementById('editVoterIdNum')?.value || '').trim();
   const qualified = document.getElementById('editVoterQualified')?.value === '0' ? 0 : 1;
-  let station = (document.getElementById('editVoterStation')?.value || '').trim();
-  const parent = (document.getElementById('editVoterParent')?.value || '').trim();
+  const station = (document.getElementById('editVoterStation')?.value || '').trim();
 
   if (!name) { showToast('الاسم بالكامل إلزامي.', 'warning'); return; }
   if (!newIdNum) { showToast('رقم التعريف إلزامي.', 'warning'); return; }
@@ -705,27 +704,10 @@ async function saveVoterEdit() {
     showToast(`رقم التعريف (${newIdNum}) مكرر لعضو آخر.`, 'error');
     return;
   }
-  if (parent) {
-    if (parent === newIdNum || parent === editingVoterIdNumber) {
-      showToast('لا يمكن أن يكون العضو تابعاً لنفسه.', 'error');
-      return;
-    }
-    const primary = state.voters.find((x) => x.id_number === parent);
-    if (!primary) {
-      showToast(`معرف العضو الأساسي (${parent}) غير مسجل؛ يجب تسجيل العضو الأساسي أولاً.`, 'error');
-      return;
-    }
-    const stObj = state.stations.find((s) => String(s.stationNumber) === String(primary.station));
-    const cap = stObj ? computeStationCapacity(stObj, state.settings.totalEligibleVoters) : null;
-    const countInPrimary = state.voters.filter((x) => x.id_number !== editingVoterIdNumber && String(x.station) === String(primary.station)).length;
-    if (cap === null || countInPrimary < cap) {
-      station = String(primary.station);
-    }
-  }
 
   let updated = state.voters.map((x) => {
     if (x.id_number === editingVoterIdNumber) {
-      return { ...x, name, id_number: newIdNum, qualified, station, parent };
+      return { ...x, name, id_number: newIdNum, qualified, station };
     }
     if (editingVoterIdNumber !== newIdNum && x.parent === editingVoterIdNumber) {
       return { ...x, parent: newIdNum };

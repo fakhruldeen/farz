@@ -209,6 +209,24 @@ describe('/checking core: PIN, CSV templates, stations & parent placement', () =
     ]);
     expect(dup.valid).toBe(false);
   });
+
+  it('ignores manual id and id_station values in imported CSV and assigns sequential serials', () => {
+    const csv = [
+      'المعرف التلقائي,الاسم بالكامل,رقم التعريف,أهلية التصويت,رقم اللجنة,الرقم داخل اللجنة,معرف العضو الأساسي (التابع له)',
+      '999,أحمد علي,501,1,1,77,',
+      '888,منى أحمد,502,1,1,77,501'
+    ].join('\n');
+    const parsed = parseVotersCsv(csv);
+    const res = addOrImportVoters({
+      existingVoters: [],
+      incomingVoters: parsed,
+      stations: [{ stationNumber: '1', name: 'لجنة 1', allocationMode: 'free', allocationValue: 0 }],
+      totalEligible: 10
+    });
+    expect(res.ok).toBe(true);
+    expect(res.voters[0]).toMatchObject({ id: 1, id_station: 1, id_number: '501' });
+    expect(res.voters[1]).toMatchObject({ id: 2, id_station: 2, id_number: '502', parent: '501' });
+  });
 });
 
 describe('/checking security: deviceFingerprint, signed station packages, merge & audit CSV', () => {

@@ -6,15 +6,15 @@
   <title>استعلام | نظام الاستعلام عن اللجان ومن لهم حق التصويت — فرز</title>
   <meta name="description" content="نظام استعلام الإلكتروني — إدارة قوائم من لهم حق التصويت واللجان الانتخابية، التبعية، الاستعلام السريع، وطباعة بطاقات اللجان دون إنترنت.">
   <meta name="theme-color" content="#102a43">
-  <meta name="farz-app-version" content="42e761a13f29">
+  <meta name="farz-app-version" content="238cd2561558">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
   <link rel="manifest" href="../manifest.json">
   <link rel="apple-touch-icon" href="../icon-192.png">
   <link rel="icon" type="image/png" href="../icon-192.png">
   <style>@media print{header,footer,.no-print,#toastContainer{display:none!important}body{background:#fff!important}main{margin:0!important;padding:0!important}}</style>
-  <script type="module" crossorigin src="../assets/checking-Dc3KFkfz.js"></script>
-  <link rel="modulepreload" crossorigin href="../assets/core-CjHDpATk.js">
-  <link rel="stylesheet" crossorigin href="../assets/core-C1tnFnBG.css">
+  <script type="module" crossorigin src="../assets/checking-usow83Cr.js"></script>
+  <link rel="modulepreload" crossorigin href="../assets/core-LsSjnUZ2.js">
+  <link rel="stylesheet" crossorigin href="../assets/core-hwEt5C_z.css">
 </head>
 <body class="bg-slate-50 text-slate-900">
 
@@ -147,7 +147,7 @@
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" id="adminTabBtn1" data-ev="click" data-fn="setAdminStep" data-arg="1" class="px-4 py-2 rounded-xl text-xs font-black bg-civic-900 text-white">1. بيانات الانتخابات واللجان</button>
-            <button type="button" id="adminTabBtn2" data-ev="click" data-fn="setAdminStep" data-arg="2" class="px-4 py-2 rounded-xl text-xs font-black bg-slate-100 text-slate-700">2. من لهم حق التصويت</button>
+            <button type="button" id="adminTabBtn2" data-ev="click" data-fn="setAdminStep" data-arg="2" class="px-4 py-2 rounded-xl text-xs font-black bg-slate-100 text-slate-700">2. المجمع الانتخابي</button>
             <button type="button" id="adminTabBtn3" data-ev="click" data-fn="setAdminStep" data-arg="3" class="px-4 py-2 rounded-xl text-xs font-black bg-slate-100 text-slate-700">3. الإحصائيات والتصدير</button>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -287,26 +287,29 @@
 
             <div class="flex justify-end">
               <button type="button" id="adminStep1NextBtn" data-ev="click" data-fn="setAdminStep" data-arg="2" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-black disabled:opacity-40 disabled:cursor-not-allowed">
-                التالي: إضافة من لهم حق التصويت ←
+                التالي: المجمع الانتخابي ←
               </button>
             </div>
           </div>
         </div>
 
-        <!-- خطوة 2: من لهم حق التصويت -->
+        <!-- خطوة 2: المجمع الانتخابي -->
         <div id="adminStep2" class="hidden space-y-6">
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
-                <h3 class="text-base font-black text-civic-900">👥 إضافة وإدارة من لهم حق التصويت</h3>
-                <p class="text-xs text-slate-500">يتم توليد المعرّف التلقائي والرقم المسلسل داخل اللجنة تلقائياً مع مراعاة تبعية العضو الأساسي.</p>
+                <h3 class="text-base font-black text-civic-900">👥 إدارة المجمع الانتخابي (المؤهلون وغير المؤهلين)</h3>
+                <p class="text-xs text-slate-500">يتم توليد المعرّف التلقائي والرقم المسلسل داخل اللجنة تلقائياً (وتُتجاهل أي أرقام تسلسلية يدوية في ملف CSV) مع مراعاة تبعية العضو الأساسي.</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <button type="button" data-ev="click" data-fn="downloadVotersTemplate" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold">
-                  📥 تحميل نموذج إكسل/CSV للناخبين
+                  📥 تحميل نموذج إكسل/CSV
+                </button>
+                <button type="button" data-ev="click" data-fn="exportAllVotersCsv" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-extrabold">
+                  📊 تصدير بيانات الأعضاء (CSV)
                 </button>
                 <label class="px-3 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold cursor-pointer inline-flex items-center">
-                  📤 رفع ملف الناخبين
+                  📤 رفع ملف المجمع الانتخابي
                   <input type="file" id="votersFileInput" accept=".csv,.txt" data-ev="change" data-fn="handleVotersFileUpload" class="hidden">
                 </label>
               </div>
@@ -922,8 +925,8 @@
           <select id="editVoterStation" class="w-full text-sm font-bold"></select>
         </div>
         <div>
-          <label for="editVoterParent" class="block text-xs font-extrabold text-slate-700 mb-1">معرف العضو الأساسي (اختياري):</label>
-          <input type="text" id="editVoterParent" placeholder="رقم تعريف العضو الأساسي" class="w-full text-sm font-bold">
+          <label for="editVoterParent" class="block text-xs font-extrabold text-slate-700 mb-1">معرف العضو الأساسي (غير قابل للتعديل):</label>
+          <input type="text" id="editVoterParent" disabled readonly class="w-full text-sm font-bold bg-slate-100 text-slate-500 cursor-not-allowed">
         </div>
       </div>
       <div class="flex justify-end gap-2">
