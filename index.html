@@ -54,9 +54,9 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="./icon-192.png">
   <link id="faviconLink" rel="icon" type="image/png" href="./icon-192.png">
 
-  <meta name="farz-app-version" content="9c618cdb80a3">
+  <meta name="farz-app-version" content="ce490f9d2c17">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
-  <script type="module" crossorigin src="./assets/index-32ElQcK1.js"></script>
+  <script type="module" crossorigin src="./assets/index-BxKQIM5b.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-DKcw5cc-.css">
 </head>
 <body class="bg-slate-50 text-slate-900">
@@ -1929,29 +1929,34 @@
         <button type="button" data-ev="click" data-fn="cancelDecryptExportModal" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900" aria-label="إغلاق">✕</button>
       </div>
       <p id="decryptExportFileLabel" class="text-xs sm:text-sm text-slate-700 font-semibold"></p>
-      <div>
-        <label for="decryptExportPassphraseInput" class="block text-xs font-extrabold text-slate-700 mb-1">أدخل كلمة مرور فك التشفير:</label>
-        <input type="password" id="decryptExportPassphraseInput" aria-label="كلمة مرور فك تشفير الملف" placeholder="••••••••••••" class="w-full text-sm font-mono" dir="ltr">
-      </div>
-      <div class="flex items-center justify-end gap-2 pt-2">
-        <button type="button" data-ev="click" data-fn="cancelDecryptExportModal" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
-        <button type="button" data-ev="click" data-fn="submitDecryptExportModal" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">فك التشفير والمتابعة</button>
-      </div>
+      <form data-ev="submit" data-fn="submitDecryptExportModal" class="space-y-4">
+        <div>
+          <label for="decryptExportPassphraseInput" class="block text-xs font-extrabold text-slate-700 mb-1">أدخل كلمة مرور فك التشفير:</label>
+          <input type="password" id="decryptExportPassphraseInput" aria-label="كلمة مرور فك تشفير الملف" placeholder="••••••••••••" class="w-full text-sm font-mono" dir="ltr">
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" data-ev="click" data-fn="cancelDecryptExportModal" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold">فك التشفير والمتابعة</button>
+        </div>
+      </form>
     </div>
   </div>
 
   <!-- شاشة قفل التطبيق برمز PIN -->
-  <div id="appLockOverlay" class="hidden fixed inset-0 z-[70] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 space-y-4 text-center">
+  <div id="appLockOverlay" role="dialog" aria-modal="true" aria-label="شاشة قفل التطبيق" class="hidden fixed inset-0 z-[70] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+    <form data-ev="submit" data-fn="unlockAppWithPin" class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 space-y-4 text-center">
       <div class="text-4xl">🔒</div>
       <h2 class="text-lg font-black text-civic-900">تم قفل شاشة التطبيق</h2>
       <p class="text-xs text-slate-600 leading-relaxed">أدخل رمز PIN (4–8 أرقام) للمتابعة. القفل وسيلة راحة على الشاشة المشتركة ولا يغني عن أمان الجهاز.</p>
       <input type="password" inputmode="numeric" maxlength="8" id="appLockUnlockInput" aria-label="إدخال رمز PIN لفتح الشاشة" placeholder="••••" class="w-full text-center text-lg font-mono tracking-widest" dir="ltr">
       <p id="appLockUnlockError" class="hidden text-xs font-bold text-rose-700"></p>
-      <button type="button" id="appLockUnlockBtn" data-ev="click" data-fn="unlockAppWithPin" class="w-full py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-sm font-black">
+      <button type="submit" id="appLockUnlockBtn" class="w-full py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-sm font-black">
         🔓 فتح الشاشة
       </button>
-    </div>
+      <p class="text-[11px] text-slate-500 leading-relaxed">
+        في حال نسيان الرمز: امسح بيانات الموقع من إعدادات المتصفح (تنبيه: تأكد من وجود نسخة احتياطية للملفات والمفتاح قبل المسح).
+      </p>
+    </form>
   </div>
 
   <!-- إطار طباعة مخفي لضمان عمل الطباعة داخل جميع المتصفحات -->

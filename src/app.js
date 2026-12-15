@@ -2637,6 +2637,7 @@
         if (!sec) return;
         sec.querySelectorAll('input, select, textarea').forEach((el) => {
           if (el.type === 'file') return;
+          if (el.closest && el.closest('#appLockSection')) return;
           el.disabled = locked;
           el.style.opacity = locked ? '0.65' : '';
           el.style.cursor = locked ? 'not-allowed' : '';
@@ -4783,6 +4784,7 @@
           }
         }
         const packages = [];
+        let anyEncrypted = false;
         for (const f of files) {
           const text = await f.text();
           const parsedRes = safeJsonParseWithLimits(text);
@@ -4793,6 +4795,7 @@
           }
           let pkgObj = parsedRes.value;
           if (isEncryptedExportContainer(pkgObj)) {
+            anyEncrypted = true;
             pkgObj = await promptDecryptExportContainer(pkgObj, f.name);
             if (!pkgObj) {
               if (isEvent) filesOrEvent.target.value = '';
@@ -4800,6 +4803,39 @@
             }
           }
           packages.push(pkgObj);
+        }
+        let effectiveMissingReceipts = Array.isArray(missingReceiptBoxes) ? [...missingReceiptBoxes] : [];
+        if (anyEncrypted && (!expectedBoxReceipts || Object.keys(expectedBoxReceipts).length === 0)) {
+          const decryptedBoxLabels = [];
+          const seenBox = new Set();
+          for (const pkgObj of packages) {
+            const pBoxes = Array.isArray(pkgObj?.boxes) ? pkgObj.boxes : [];
+            const pIds = Array.isArray(pkgObj?.boxIds) ? pkgObj.boxIds : pBoxes.map((b) => b.id).filter(Boolean);
+            for (const bid of pIds) {
+              if (!bid || seenBox.has(bid)) continue;
+              seenBox.add(bid);
+              const found = pBoxes.find((b) => b && b.id === bid);
+              decryptedBoxLabels.push(`${found?.name || bid} (${bid})`);
+            }
+          }
+          if (decryptedBoxLabels.length > 0 && effectiveMissingReceipts.length === 0) {
+            effectiveMissingReceipts = decryptedBoxLabels;
+            const confirmed = await new Promise((resolve) => {
+              openConfirmModal(
+                '⚠️ تنبيه: لم يُدخل إيصال إغلاق للصناديق المشفّرة',
+                `لم يتم إدخال إيصال إغلاق الصندوق المطبوع للصناديق التالية:\n• ${decryptedBoxLabels.join('\n• ')}\n\nهل تريد المتابعة في الدمج بدون التحقق من إيصالات هذه الصناديق؟ (سيتم تسجيل هذا الاختيار في سجل المراحل).`,
+                () => resolve(true)
+              );
+              const cancelBtns = document.querySelectorAll('#confirmModal button[data-fn="closeConfirmModal"]');
+              cancelBtns.forEach((btn) => {
+                btn.addEventListener('click', () => resolve(false), { once: true });
+              });
+            });
+            if (!confirmed) {
+              if (isEvent) filesOrEvent.target.value = '';
+              return;
+            }
+          }
         }
         const registry = Array.isArray(state.settings?.deviceKeyRegistry) ? state.settings.deviceKeyRegistry : [];
         const mergeOpts = {
@@ -4820,7 +4856,7 @@
                 showToast(confirmedRes.errors[0] || 'فشل دمج الملفات.', 'error');
                 return;
               }
-              applyMergeResult(confirmedRes, files.length, missingReceiptBoxes);
+              applyMergeResult(confirmedRes, files.length, effectiveMissingReceipts);
             }
           );
           if (isEvent) filesOrEvent.target.value = '';
@@ -4836,7 +4872,7 @@
           if (isEvent) filesOrEvent.target.value = '';
           return;
         }
-        applyMergeResult(res, files.length, missingReceiptBoxes);
+        applyMergeResult(res, files.length, effectiveMissingReceipts);
       } catch (_err) {
         showToast('تعذر قراءة أحد ملفات JSON المختارة للدمج.', 'error');
       }
@@ -5137,6 +5173,7 @@
         closeLicenseModal();
         closeInstallPwaModal();
         closeZipPackageModal();
+        cancelDecryptExportModal();
         return;
       }
 
@@ -6149,6 +6186,18 @@ self.addEventListener('fetch', (event) => {
       showToast(`تم تفعيل قفل الشاشة برمز PIN (قفل تلقائي بعد ${idleMinutes} دقيقة).`, 'success');
     }
 
+    function setBackgroundInertForLock(isLocked) {
+      document.querySelectorAll('body > header, body > main, body > footer').forEach((el) => {
+        if (isLocked) {
+          el.setAttribute('aria-hidden', 'true');
+          el.inert = true;
+        } else {
+          el.removeAttribute('aria-hidden');
+          el.inert = false;
+        }
+      });
+    }
+
     function lockAppNow() {
       if (!appLockRecord || !appLockRecord.enabled) return;
       const overlay = document.getElementById('appLockOverlay');
@@ -6157,6 +6206,7 @@ self.addEventListener('fetch', (event) => {
       if (errEl) errEl.classList.add('hidden');
       if (input) input.value = '';
       if (overlay) overlay.classList.remove('hidden');
+      setBackgroundInertForLock(true);
       if (appLockIdleTimer) {
         clearTimeout(appLockIdleTimer);
         appLockIdleTimer = null;
@@ -6182,6 +6232,7 @@ self.addEventListener('fetch', (event) => {
       if (input) input.value = '';
       if (errEl) errEl.classList.add('hidden');
       if (overlay) overlay.classList.add('hidden');
+      setBackgroundInertForLock(false);
       resetAppLockIdleTimer();
     }
 

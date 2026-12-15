@@ -565,10 +565,10 @@ async function main() {
     await confPage.click('#dataActionPrimaryBtn');
     await confPage.waitForSelector('#decryptExportModal:not(.hidden)');
     await confPage.fill('#decryptExportPassphraseInput', 'WrongPassphrase2026!');
-    await confPage.click('#decryptExportModal button[data-fn="submitDecryptExportModal"]');
+    await confPage.click('#decryptExportModal button[type="submit"]');
     await confPage.waitForFunction(() => document.getElementById('toastContainer')?.textContent?.includes('كلمة المرور غير صحيحة'));
     await confPage.fill('#decryptExportPassphraseInput', 'ConfidentialityTestPass2026!');
-    await confPage.click('#decryptExportModal button[data-fn="submitDecryptExportModal"]');
+    await confPage.click('#decryptExportModal button[type="submit"]');
     await confPage.waitForSelector('#confirmModal:not(.hidden)');
     await confPage.click('#confirmModalActionBtn');
     await confPage.waitForFunction(() => document.getElementById('navTallyCount')?.textContent?.trim() === '1');
