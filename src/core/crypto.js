@@ -60,9 +60,12 @@ export async function computeJwkThumbprint(jwk) {
  * @param {Storage} [storage]
  * @returns {string}
  */
-export function getOrCreateDeviceId(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+export function getOrCreateDeviceId(
+  storage = typeof localStorage !== 'undefined' ? localStorage : null,
+  deviceIdKey = DEVICE_ID_KEY
+) {
   if (storage) {
-    const existing = storage.getItem(DEVICE_ID_KEY);
+    const existing = storage.getItem(deviceIdKey);
     if (existing && typeof existing === 'string' && existing.length >= 8) {
       return existing;
     }
@@ -70,7 +73,7 @@ export function getOrCreateDeviceId(storage = typeof localStorage !== 'undefined
   const id = crypto.randomUUID();
   if (storage) {
     try {
-      storage.setItem(DEVICE_ID_KEY, id);
+      storage.setItem(deviceIdKey, id);
     } catch (_e) {
       // Ignore storage quota errors
     }
@@ -106,13 +109,13 @@ function base64ToBytes(b64) {
   return bytes;
 }
 
-function openKeyDb() {
+function openKeyDb(dbName = IDB_NAME) {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') {
       reject(new Error('IndexedDB unavailable'));
       return;
     }
-    const req = indexedDB.open(IDB_NAME, 1);
+    const req = indexedDB.open(dbName, 1);
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains(IDB_STORE)) {
@@ -153,19 +156,24 @@ const IDB_ROTATION_KEY = 'key_rotation_state';
  * @param {Storage} [storage]
  * @returns {Promise<{ privateKey: CryptoKey, publicKeyJwk: JsonWebKey, rotated: boolean, previousThumbprint?: string, newThumbprint?: string } | null>}
  */
-export async function getOrCreateSigningKeyPair(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+export async function getOrCreateSigningKeyPair(
+  storage = typeof localStorage !== 'undefined' ? localStorage : null,
+  opts = {}
+) {
   if (typeof crypto === 'undefined' || !crypto.subtle || typeof indexedDB === 'undefined') {
     return null;
   }
+  const dbName = opts.dbName || IDB_NAME;
+  const thumbprintKey = opts.thumbprintKey || PUB_THUMBPRINT_KEY;
   try {
-    const db = await openKeyDb();
+    const db = await openKeyDb(dbName);
     const existing = await idbGet(db, SIGNING_KEY_ID);
     const idbRot = await idbGet(db, IDB_ROTATION_KEY);
     if (existing && existing.privateKey && existing.publicKeyJwk) {
       const thumb = await computeJwkThumbprint(existing.publicKeyJwk);
-      if (storage && !storage.getItem(PUB_THUMBPRINT_KEY)) {
+      if (storage && !storage.getItem(thumbprintKey)) {
         try {
-          storage.setItem(PUB_THUMBPRINT_KEY, thumb);
+          storage.setItem(thumbprintKey, thumb);
         } catch (_e) {
           // Ignore storage quota errors
         }
@@ -179,7 +187,7 @@ export async function getOrCreateSigningKeyPair(storage = typeof localStorage !=
       };
     }
 
-    const previousThumbprint = storage ? (storage.getItem(PUB_THUMBPRINT_KEY) || '') : '';
+    const previousThumbprint = storage ? (storage.getItem(thumbprintKey) || '') : '';
     const keyPair = await crypto.subtle.generateKey(
       { name: 'ECDSA', namedCurve: 'P-256' },
       true, // wrapped only via PBKDF2+AES-GCM on explicit user passphrase backup; never exported in plaintext
@@ -202,7 +210,7 @@ export async function getOrCreateSigningKeyPair(storage = typeof localStorage !=
 
     if (storage) {
       try {
-        storage.setItem(PUB_THUMBPRINT_KEY, newThumbprint);
+        storage.setItem(thumbprintKey, newThumbprint);
       } catch (_e) {
         // Ignore storage quota errors
       }
@@ -219,9 +227,9 @@ export async function getOrCreateSigningKeyPair(storage = typeof localStorage !=
   }
 }
 
-export async function clearKeyRotationMarker() {
+export async function clearKeyRotationMarker(opts = {}) {
   try {
-    const db = await openKeyDb();
+    const db = await openKeyDb(opts.dbName || IDB_NAME);
     await idbPut(db, IDB_ROTATION_KEY, { rotated: false });
   } catch (_e) {
     // ignore
@@ -288,7 +296,9 @@ export async function exportWrappedSigningKey({ privateKey, publicKeyJwk, device
 export async function importWrappedSigningKey({
   backupObj,
   passphrase,
-  storage = typeof localStorage !== 'undefined' ? localStorage : null
+  storage = typeof localStorage !== 'undefined' ? localStorage : null,
+  dbName = IDB_NAME,
+  thumbprintKey = PUB_THUMBPRINT_KEY
 }) {
   if (!backupObj || typeof backupObj !== 'object' || backupObj.backupVersion !== 1) {
     throw new Error('ملف النسخة الاحتياطية للمفتاح غير صالح.');
@@ -321,12 +331,12 @@ export async function importWrappedSigningKey({
     throw new Error('تعذر فك تشفير المفتاح: كلمة المرور غير صحيحة أو الملف تالف.');
   }
 
-  const db = await openKeyDb();
+  const db = await openKeyDb(dbName);
   await idbPut(db, SIGNING_KEY_ID, { privateKey, publicKeyJwk: backupObj.publicKeyJwk });
   await idbPut(db, IDB_ROTATION_KEY, { rotated: false });
   if (storage) {
     try {
-      storage.setItem(PUB_THUMBPRINT_KEY, expectedThumb);
+      storage.setItem(thumbprintKey, expectedThumb);
     } catch (_e) {}
   }
   return { thumbprint: expectedThumb, publicKeyJwk: backupObj.publicKeyJwk };

@@ -43,7 +43,13 @@ import {
 } from './core/index.js';
 
 const LEGAL_CONSENT_KEY = 'farz_checking_legal_consent_v1';
-const DEVICE_ID = getOrCreateDeviceId();
+const CHECKING_DEVICE_ID_KEY = 'farz_checking_device_id_v1';
+const CHECKING_CRYPTO_DB = 'farz_checking_crypto_v1';
+const CHECKING_THUMBPRINT_KEY = 'farz_checking_signing_pub_thumbprint_v1';
+const DEVICE_ID = getOrCreateDeviceId(
+  typeof localStorage !== 'undefined' ? localStorage : null,
+  CHECKING_DEVICE_ID_KEY
+);
 let signingKeyPair = null;
 let deviceFingerprint = '';
 let adminUnlocked = false;
@@ -1434,7 +1440,16 @@ async function submitKeyBackupAction() {
       const file = document.getElementById('keyBackupFileInput')?.files?.[0];
       if (!file) return;
       const wrapped = JSON.parse(await file.text());
-      signingKeyPair = await importWrappedSigningKey({ wrapped, passphrase: pass });
+      await importWrappedSigningKey({
+        backupObj: wrapped,
+        passphrase: pass,
+        dbName: CHECKING_CRYPTO_DB,
+        thumbprintKey: CHECKING_THUMBPRINT_KEY
+      });
+      signingKeyPair = await getOrCreateSigningKeyPair(
+        typeof localStorage !== 'undefined' ? localStorage : null,
+        { dbName: CHECKING_CRYPTO_DB, thumbprintKey: CHECKING_THUMBPRINT_KEY }
+      );
       deviceFingerprint = await computeJwkThumbprint(signingKeyPair.publicKeyJwk);
       await recordAuditEvent('KEY_RESTORED', null, { deviceFingerprint });
       await saveState();
@@ -2046,7 +2061,10 @@ function setupDelegatedEvents() {
 async function init() {
   setupDelegatedEvents();
   try {
-    signingKeyPair = await getOrCreateSigningKeyPair();
+    signingKeyPair = await getOrCreateSigningKeyPair(
+      typeof localStorage !== 'undefined' ? localStorage : null,
+      { dbName: CHECKING_CRYPTO_DB, thumbprintKey: CHECKING_THUMBPRINT_KEY }
+    );
     if (signingKeyPair && signingKeyPair.publicKeyJwk) {
       deviceFingerprint = await computeJwkThumbprint(signingKeyPair.publicKeyJwk);
     }

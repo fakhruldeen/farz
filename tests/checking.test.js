@@ -16,7 +16,7 @@ import {
   mergeStationAttendancePackages,
   buildCheckingAuditCsvRows
 } from '../src/checking/core/index.js';
-import { computeJwkThumbprint, hashPin, verifyPin } from '../src/core/crypto.js';
+import { computeJwkThumbprint, getOrCreateDeviceId, hashPin, verifyPin } from '../src/core/crypto.js';
 import { appendEvent } from '../src/core/eventLog.js';
 
 async function makeNodeKeyPair() {
@@ -226,6 +226,19 @@ describe('/checking core: PIN, CSV templates, stations & parent placement', () =
     expect(res.ok).toBe(true);
     expect(res.voters[0]).toMatchObject({ id: 1, id_station: 1, id_number: '501' });
     expect(res.voters[1]).toMatchObject({ id: 2, id_station: 2, id_number: '502', parent: '501' });
+  });
+
+  it('keeps Farz and /checking device IDs isolated in the same browser storage', () => {
+    const store = new Map();
+    const mockStorage = {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v))
+    };
+    const farzId = getOrCreateDeviceId(mockStorage);
+    const checkingId = getOrCreateDeviceId(mockStorage, 'farz_checking_device_id_v1');
+    expect(farzId).not.toBe(checkingId);
+    expect(store.get('farz_device_id_v1')).toBe(farzId);
+    expect(store.get('farz_checking_device_id_v1')).toBe(checkingId);
   });
 });
 
