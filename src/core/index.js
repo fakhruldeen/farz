@@ -1,4 +1,5 @@
 export { escapeHtml } from './escape.js';
+export { getAuthorPhotoDataUrl } from './authorPhoto.js';
 export {
   getVoteCountsMap,
   getInvalidVoteCountsMap,

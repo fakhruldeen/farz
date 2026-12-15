@@ -1,4 +1,4 @@
-const CACHE_NAME = 'farz-pwa-v6-6a1fc046d1c0';
+const CACHE_NAME = 'farz-pwa-v6-5f30ec5ba2ef';
 const CORE_ASSETS = [
   "./",
   "./assets/cairo-arabic-400-normal-CAYwymWN.woff",
@@ -31,10 +31,10 @@ const CORE_ASSETS = [
   "./assets/cairo-latin-ext-800-normal-RObK5hVW.woff",
   "./assets/cairo-latin-ext-900-normal-BVFDAocv.woff",
   "./assets/cairo-latin-ext-900-normal-B_6SsW4a.woff2",
-  "./assets/checking-DQH-Viam.js",
-  "./assets/core-D0tUn0Yy.js",
-  "./assets/core-hwEt5C_z.css",
-  "./assets/main-BekrvoO5.js",
+  "./assets/checking-BKLMGSax.js",
+  "./assets/core-8tM21HNL.js",
+  "./assets/core-Dnc-yKE7.css",
+  "./assets/main-C2-6wmIe.js",
   "./checking/index.html",
   "./fakhr-sm.jpg",
   "./icon-192.png",

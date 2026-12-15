@@ -1,5 +1,6 @@
     import {
       escapeHtml,
+      getAuthorPhotoDataUrl,
       evaluateBallotValidity as coreEvaluateBallotValidity,
       computePerBoxCandidateVotes as coreComputePerBoxCandidateVotes,
       computeResultsData as coreComputeResultsData,
@@ -3875,6 +3876,7 @@
       const totalCandidateVotes = data.ranked.reduce((sum, c) => sum + c.votes, 0);
       const totalCandidateInvalidVotes = data.ranked.reduce((sum, c) => sum + (c.invalidVotes || 0), 0);
       const reportHash = state.approvedReportSha256 || (await computeReportSha256());
+      const authorPhoto = await getAuthorPhotoDataUrl('./fakhr-sm.jpg');
 
       const candidatesRows = data.ranked.map((c, idx) => {
         const statusBg = c.finalStatus === 'winner'
@@ -4804,6 +4806,7 @@
           <td class="layout-cell">
             <div class="running-footer">
               <div class="rf-credit">
+                ${authorPhoto ? `<img src="${authorPhoto}" alt="محمد فؤاد فخرالدين" />` : ''}
                 <div>
                   تم تطوير تطبيق (<a href="https://fakhr.me/farz" target="_blank" rel="noopener noreferrer">فرز</a>) بواسطة
                   <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer">محمد فؤاد فخرالدين</a>,

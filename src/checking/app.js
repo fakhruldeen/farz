@@ -1,5 +1,6 @@
 import {
   escapeHtml,
+  getAuthorPhotoDataUrl,
   getOrCreateDeviceId,
   getOrCreateSigningKeyPair,
   computeJwkThumbprint,
@@ -1066,67 +1067,59 @@ function formatElectionScheduleLine() {
   return `${datePart} (${s.startTime || ''} – ${s.endTime || ''}) | ${reviewPart}`;
 }
 
-function openSmallSlipPrintPreview(idNumber) {
+async function openSmallSlipPrintPreview(idNumber) {
   const v = state.voters.find((x) => x.id_number === idNumber);
   if (!v) return;
   logVoterInquiry(idNumber);
   recordAuditEvent('PRINT_EVENT', v.station, { kind: 'small_slip', id_number: v.id_number });
   const stName = getStationName(v.station);
+  const authorPhoto = await getAuthorPhotoDataUrl('../fakhr-sm.jpg');
   const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>بطاقة استعلام</title>
   <style>
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     body { font-family: Arial, Tahoma, sans-serif; direction: rtl; margin: 12px; color: #0f172a; }
-    .slip { border: 2px solid #102a43; border-radius: 10px; padding: 14px; max-width: 340px; margin: 0 auto; }
-    h1 { font-size: 16px; margin: 0 0 6px; color: #102a43; text-align: center; }
-    .sub { font-size: 11px; color: #475569; text-align: center; margin-bottom: 10px; border-bottom: 1px dashed #cbd5e1; padding-bottom: 8px; }
+    .slip { border: 2px solid #102a43; border-radius: 10px; overflow: hidden; max-width: 360px; margin: 0 auto; background: #fff; }
+    .slip-header { background: #f8fafc; border-bottom: 1.5px solid #102a43; padding: 10px 14px; text-align: center; }
+    .slip-badge { display: inline-block; background: #102a43; color: #fff; font-size: 10px; font-weight: 800; padding: 2px 10px; border-radius: 999px; margin-bottom: 4px; }
+    h1 { font-size: 15px; margin: 0 0 4px; color: #102a43; font-weight: 900; }
+    .sub { font-size: 10.5px; color: #475569; }
+    .slip-body { padding: 12px 14px; }
     .row { margin: 7px 0; font-size: 14px; }
-    .lbl { font-weight: bold; color: #475569; font-size: 12px; display: block; }
-    .big { font-size: 20px; font-weight: 900; color: #102a43; }
+    .lbl { font-weight: bold; color: #475569; font-size: 11.5px; display: block; }
+    .big { font-size: 19px; font-weight: 900; color: #102a43; }
     .badge { display: inline-block; padding: 4px 10px; border-radius: 6px; font-weight: 900; font-size: 13px; color: #fff; background: ${v.qualified === 1 ? '#047857' : '#be123c'}; }
+    .slip-footer { border-top: 1px solid #cbd5e1; background: #f8fafc; padding: 7px 12px; display: flex; align-items: center; gap: 7px; font-size: 9.5px; color: #475569; line-height: 1.4; }
+    .slip-footer img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; border: 1px solid #cbd5e1; flex-shrink: 0; }
+    .slip-footer a { color: #102a43; font-weight: 800; text-decoration: underline; }
   </style></head><body>
   <div class="slip">
-    <h1>${escapeHtml(state.settings.electionTitle || 'بطاقة استعلام لجنة انتخابية')}</h1>
-    <div class="sub">${escapeHtml(formatElectionScheduleLine())}</div>
-    <div class="row"><span class="lbl">الاسم بالكامل:</span><span class="big">${escapeHtml(v.name)}</span></div>
-    <div class="row"><span class="lbl">رقم التعريف:</span><strong>${escapeHtml(v.id_number)}</strong></div>
-    <div class="row"><span class="badge">${v.qualified === 1 ? 'له حق التصويت ✓' : 'غير مؤهل للتصويت ✕'}</span></div>
-    <div class="row"><span class="lbl">رقم واسم اللجنة:</span><span class="big">${escapeHtml(v.station)} — ${escapeHtml(stName)}</span></div>
-    <div class="row"><span class="lbl">الرقم المسلسل داخل اللجنة:</span><span class="big">#${escapeHtml(v.id_station)}</span></div>
-    ${v.parent ? `<div class="row"><span class="lbl">تابع للعضو الأساسي:</span><strong>${escapeHtml(v.parent)}</strong></div>` : ''}
+    <div class="slip-header">
+      <div class="slip-badge">بطاقة استعلام لجنة انتخابية — استعلام</div>
+      <h1>${escapeHtml(state.settings.electionTitle || 'بطاقة استعلام لجنة انتخابية')}</h1>
+      <div class="sub">${escapeHtml(formatElectionScheduleLine())}</div>
+    </div>
+    <div class="slip-body">
+      <div class="row"><span class="lbl">الاسم بالكامل:</span><span class="big">${escapeHtml(v.name)}</span></div>
+      <div class="row"><span class="lbl">رقم التعريف:</span><strong>${escapeHtml(v.id_number)}</strong></div>
+      <div class="row"><span class="badge">${v.qualified === 1 ? 'له حق التصويت ✓' : 'غير مؤهل للتصويت ✕'}</span></div>
+      <div class="row"><span class="lbl">رقم واسم اللجنة:</span><span class="big">${escapeHtml(v.station)} — ${escapeHtml(stName)}</span></div>
+      <div class="row"><span class="lbl">الرقم المسلسل داخل اللجنة:</span><span class="big">#${escapeHtml(v.id_station)}</span></div>
+      ${v.parent ? `<div class="row"><span class="lbl">تابع للعضو الأساسي:</span><strong>${escapeHtml(v.parent)}</strong></div>` : ''}
+    </div>
+    <div class="slip-footer">
+      ${authorPhoto ? `<img src="${authorPhoto}" alt="محمد فؤاد فخرالدين" />` : ''}
+      <div>تم تطوير منظومة (<a href="https://fakhr.me/farz" target="_blank" rel="noopener noreferrer">فرز / استعلام</a>) بواسطة <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer">محمد فؤاد فخرالدين</a> مجاناً للمؤسسات غير الربحية دون أدنى مسؤولية عليه.</div>
+    </div>
   </div></body></html>`;
   showPrintPreview(html, `بطاقة استعلام — ${v.name}`);
 }
 
-function openFullPdfPrintPreview() {
+async function openFullPdfPrintPreview() {
   recordAuditEvent('PRINT_EVENT', null, { kind: 'full_voters_list' });
   const stFilter = currentInquiryTab === 'station' ? (document.getElementById('inqStationSelect')?.value || '') : '';
   const list = state.voters.filter((v) => !stFilter || String(v.station) === String(stFilter));
-  const rowsHtml = list.map((v) => `
-    <tr>
-      <td>${escapeHtml(v.id)}</td>
-      <td style="text-align:right;font-weight:bold;">${escapeHtml(v.name)}</td>
-      <td>${escapeHtml(v.id_number)}</td>
-      <td style="font-weight:bold;color:${v.qualified === 1 ? '#047857' : '#be123c'};">${v.qualified === 1 ? 'نعم' : 'لا'}</td>
-      <td>${escapeHtml(v.station)} — ${escapeHtml(getStationName(v.station))}</td>
-      <td style="font-weight:bold;">#${escapeHtml(v.id_station)}</td>
-      <td>${escapeHtml(v.parent || '—')}</td>
-    </tr>`).join('');
-
-  const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>كشف من لهم حق التصويت</title>
-  <style>
-    @page { size: A4; margin: 12mm; }
-    body { font-family: Arial, Tahoma, sans-serif; direction: rtl; color: #0f172a; font-size: 11px; }
-    h1 { font-size: 17px; color: #102a43; margin: 0 0 4px; }
-    .meta { font-size: 11px; color: #475569; margin-bottom: 10px; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { border: 1px solid #cbd5e1; padding: 5px 6px; text-align: center; }
-    th { background: #102a43; color: #fff; font-size: 11px; }
-  </style></head><body>
-  <h1>كشف من لهم حق التصويت — ${escapeHtml(state.settings.electionTitle || 'الانتخابات')}</h1>
-  <div class="meta">${escapeHtml(formatElectionScheduleLine())} | إجمالي السجلات: ${list.length}${stFilter ? ` | اللجنة: ${escapeHtml(stFilter)} — ${escapeHtml(getStationName(stFilter))}` : ''}</div>
-  <table>
-    <thead><tr><th>المعرف</th><th>الاسم بالكامل</th><th>رقم التعريف</th><th>الأهلية</th><th>اللجنة</th><th>الرقم باللجنة</th><th>التابع له</th></tr></thead>
-    <tbody>${rowsHtml || '<tr><td colspan="7">لا توجد بيانات</td></tr>'}</tbody>
-  </table></body></html>`;
+  const authorPhoto = await getAuthorPhotoDataUrl('../fakhr-sm.jpg');
+  const html = buildVotersPrintableHtmlString(list, stFilter || null, authorPhoto, false);
   showPrintPreview(html, 'كشف من لهم حق التصويت (PDF)');
 }
 
@@ -1653,8 +1646,9 @@ function buildVotersListCsvString(votersList) {
   return buildCsvString(rows);
 }
 
-function buildVotersPrintableHtmlString(votersList, stationNum = null) {
+function buildVotersPrintableHtmlString(votersList, stationNum = null, authorPhoto = '', showPrintBtn = true) {
   const stFilter = stationNum ? String(stationNum).trim() : '';
+  const electionTitle = state.settings.electionTitle || 'الانتخابات';
   const rowsHtml = votersList.map((v) => `
     <tr>
       <td>${escapeHtml(v.id)}</td>
@@ -1666,25 +1660,80 @@ function buildVotersPrintableHtmlString(votersList, stationNum = null) {
       <td>${escapeHtml(v.parent || '—')}</td>
     </tr>`).join('');
 
-  return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>كشف من لهم حق التصويت</title>
+  return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>كشف من لهم حق التصويت — ${escapeHtml(electionTitle)}</title>
   <style>
     @page { size: A4; margin: 12mm; }
-    body { font-family: Arial, Tahoma, sans-serif; direction: rtl; color: #0f172a; font-size: 11px; margin: 16px; }
-    h1 { font-size: 17px; color: #102a43; margin: 0 0 4px; }
-    .meta { font-size: 11px; color: #475569; margin-bottom: 10px; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { font-family: Arial, Tahoma, sans-serif; direction: rtl; color: #0f172a; font-size: 11px; margin: 0; padding: 14px; background: #fff; }
     .print-btn { margin-bottom: 10px; padding: 6px 14px; background: #102a43; color: #fff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
-    @media print { .print-btn { display: none; } }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { border: 1px solid #cbd5e1; padding: 5px 6px; text-align: center; }
-    th { background: #102a43; color: #fff; font-size: 11px; }
+    @media print { .print-btn { display: none; } body { padding: 0; } }
+    table.print-layout-table { width: 100%; border-collapse: collapse; margin: 0; border: none; }
+    table.print-layout-table > thead > tr > td.layout-cell,
+    table.print-layout-table > tbody > tr > td.layout-cell,
+    table.print-layout-table > tfoot > tr > td.layout-cell { border: none !important; padding: 0 !important; background: transparent !important; text-align: right; vertical-align: top; font-weight: normal; color: inherit; }
+    .running-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-bottom: 6px; margin-bottom: 10px; border-bottom: 1.5px solid #102a43; font-size: 11px; color: #102a43; }
+    .running-header .rh-title { font-weight: 900; font-size: 12px; color: #102a43; }
+    .running-header .rh-meta { font-size: 10px; font-weight: 700; color: #334155; background: #f1f5f9; border: 1px solid #cbd5e1; padding: 2px 8px; border-radius: 6px; }
+    .doc-header { border: 2px solid #102a43; border-radius: 10px; padding: 11px 16px; text-align: center; background: #f8fafc; margin-bottom: 12px; }
+    .doc-header .doc-badge { display: inline-block; background: #102a43; color: #fff; font-size: 10.5px; font-weight: 800; padding: 2px 14px; border-radius: 999px; margin-bottom: 5px; }
+    .doc-header h1 { margin: 0 0 5px; font-size: 18px; font-weight: 900; color: #102a43; }
+    .doc-header .meta { font-size: 11px; color: #475569; font-weight: 700; }
+    table.data-table { width: 100%; border-collapse: collapse; }
+    table.data-table th, table.data-table td { border: 1px solid #94a3b8; padding: 5px 6px; text-align: center; }
+    table.data-table th { background: #102a43; color: #fff; font-size: 11px; font-weight: 800; }
+    table.data-table tr:nth-child(even) td { background: #f8fafc; }
+    .running-footer { margin-top: 12px; padding-top: 7px; border-top: 1px solid #cbd5e1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 10px; color: #475569; }
+    .running-footer .rf-credit { display: flex; align-items: center; justify-content: flex-start; text-align: right; gap: 6px; }
+    .running-footer img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 1px solid #cbd5e1; }
+    .running-footer a { color: #102a43; font-weight: 800; text-decoration: underline; }
+    .screen-page-hint { font-size: 9.5px; color: #64748b; font-weight: 700; }
   </style></head><body>
-  <button type="button" class="print-btn" onclick="window.print()">🖨️ طباعة الكشف</button>
-  <h1>كشف من لهم حق التصويت — ${escapeHtml(state.settings.electionTitle || 'الانتخابات')}</h1>
-  <div class="meta">${escapeHtml(formatElectionScheduleLine())} | إجمالي السجلات: ${votersList.length}${stFilter ? ` | اللجنة: ${escapeHtml(stFilter)} — ${escapeHtml(getStationName(stFilter))}` : ''}</div>
-  <table>
-    <thead><tr><th>المعرف</th><th>الاسم بالكامل</th><th>رقم التعريف</th><th>الأهلية</th><th>اللجنة</th><th>الرقم باللجنة</th><th>التابع له</th></tr></thead>
-    <tbody>${rowsHtml || '<tr><td colspan="7">لا توجد بيانات</td></tr>'}</tbody>
-  </table></body></html>`;
+  ${showPrintBtn ? '<button type="button" class="print-btn" onclick="window.print()">🖨️ طباعة الكشف</button>' : ''}
+  <table class="print-layout-table">
+    <thead>
+      <tr>
+        <td class="layout-cell">
+          <div class="running-header">
+            <span class="rh-title">كشف المجمع الانتخابي — ${escapeHtml(electionTitle)}</span>
+            <span class="rh-meta">${stFilter ? `اللجنة: ${escapeHtml(stFilter)} — ${escapeHtml(getStationName(stFilter))}` : 'جميع اللجان'} | إجمالي السجلات: ${votersList.length}</span>
+          </div>
+        </td>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="layout-cell">
+          <div class="doc-header">
+            <div class="doc-badge">كشف رسمي — نظام استعلام وفرز الإلكتروني</div>
+            <h1>كشف من لهم حق التصويت — ${escapeHtml(electionTitle)}</h1>
+            <div class="meta">${escapeHtml(formatElectionScheduleLine())} | إجمالي السجلات: ${votersList.length}${stFilter ? ` | اللجنة: ${escapeHtml(stFilter)} — ${escapeHtml(getStationName(stFilter))}` : ''}</div>
+          </div>
+          <table class="data-table">
+            <thead><tr><th>المعرف</th><th>الاسم بالكامل</th><th>رقم التعريف</th><th>الأهلية</th><th>اللجنة</th><th>الرقم باللجنة</th><th>التابع له</th></tr></thead>
+            <tbody>${rowsHtml || '<tr><td colspan="7">لا توجد بيانات</td></tr>'}</tbody>
+          </table>
+        </td>
+      </tr>
+    </tbody>
+    <tfoot>
+      <tr>
+        <td class="layout-cell">
+          <div class="running-footer">
+            <div class="rf-credit">
+              ${authorPhoto ? `<img src="${authorPhoto}" alt="محمد فؤاد فخرالدين" />` : ''}
+              <div>
+                تم تطوير منظومة (<a href="https://fakhr.me/farz" target="_blank" rel="noopener noreferrer">فرز / استعلام</a>) بواسطة
+                <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer">محمد فؤاد فخرالدين</a>،
+                وإتاحته مجاناً للمؤسسات غير الهادفة للربح وذلك دون أدنى مسؤولية عليه
+              </div>
+            </div>
+            <span class="screen-page-hint">A4 — ترقيم الصفحات تلقائي عند الطباعة</span>
+          </div>
+        </td>
+      </tr>
+    </tfoot>
+  </table>
+</body></html>`;
 }
 
 function exportAllVotersCsv() {
@@ -1692,8 +1741,9 @@ function exportAllVotersCsv() {
   showToast(`تم تصدير كشف الأعضاء الكامل (${state.voters.length} عضو) بصيغة CSV.`, 'success');
 }
 
-function exportAllVotersHtml() {
-  downloadTextFile(buildFilename('all_voters_printable', 'html'), buildVotersPrintableHtmlString(state.voters, null), 'text/html;charset=utf-8');
+async function exportAllVotersHtml() {
+  const authorPhoto = await getAuthorPhotoDataUrl('../fakhr-sm.jpg');
+  downloadTextFile(buildFilename('all_voters_printable', 'html'), buildVotersPrintableHtmlString(state.voters, null, authorPhoto, true), 'text/html;charset=utf-8');
   showToast(`تم تصدير كشف الأعضاء الكامل (${state.voters.length} عضو) كملف HTML قابل للطباعة.`, 'success');
 }
 
@@ -1703,9 +1753,10 @@ function exportStationVotersCsv(stationNum) {
   showToast(`تم تصدير كشف لجنة ${stationNum} (${list.length} عضو) بصيغة CSV.`, 'success');
 }
 
-function exportStationVotersHtml(stationNum) {
+async function exportStationVotersHtml(stationNum) {
   const list = state.voters.filter((v) => String(v.station) === String(stationNum));
-  downloadTextFile(buildFilename(`station_${stationNum}_printable`, 'html'), buildVotersPrintableHtmlString(list, stationNum), 'text/html;charset=utf-8');
+  const authorPhoto = await getAuthorPhotoDataUrl('../fakhr-sm.jpg');
+  downloadTextFile(buildFilename(`station_${stationNum}_printable`, 'html'), buildVotersPrintableHtmlString(list, stationNum, authorPhoto, true), 'text/html;charset=utf-8');
   showToast(`تم تصدير كشف لجنة ${stationNum} (${list.length} عضو) كملف HTML قابل للطباعة.`, 'success');
 }
 
@@ -1746,6 +1797,7 @@ async function buildLegalFinalReportHtml() {
   }))).slice(0, 16).toUpperCase();
 
   const modeAr = { free: 'حر (مفتوح)', percent: 'نسبة من الإجمالي', count: 'عدد ثابت' };
+  const authorPhoto = await getAuthorPhotoDataUrl('../fakhr-sm.jpg');
   const stationsRows = stats.perStation.map((st) => `
     <tr>
       <td style="font-weight:800;">${escapeHtml(st.stationNumber)}</td>
@@ -1767,39 +1819,60 @@ async function buildLegalFinalReportHtml() {
   <style>
     @page { size: A4; margin: 12mm; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-    body { font-family: Arial, Tahoma, sans-serif; direction: rtl; color: #0f172a; margin: 0; padding: 14px; font-size: 11.5px; line-height: 1.55; }
-    .doc-header { border-bottom: 2px solid #102a43; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
-    .doc-badge { display: inline-block; background: #102a43; color: #fff; padding: 3px 10px; border-radius: 6px; font-size: 10.5px; font-weight: 800; }
-    h1 { font-size: 18px; color: #102a43; margin: 6px 0 0; font-weight: 900; }
-    h3 { font-size: 13px; color: #102a43; margin: 14px 0 6px; border-right: 4px solid #102a43; padding-right: 8px; }
+    body { font-family: Arial, Tahoma, sans-serif; direction: rtl; color: #0f172a; margin: 0; padding: 14px; font-size: 11.5px; line-height: 1.55; background: #fff; }
+    table.print-layout-table { width: 100%; border-collapse: collapse; margin: 0; border: none; }
+    table.print-layout-table > thead > tr > td.layout-cell,
+    table.print-layout-table > tbody > tr > td.layout-cell,
+    table.print-layout-table > tfoot > tr > td.layout-cell { border: none !important; padding: 0 !important; background: transparent !important; text-align: right; vertical-align: top; font-weight: normal; color: inherit; }
+    .running-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-bottom: 6px; margin-bottom: 10px; border-bottom: 1.5px solid #102a43; font-size: 11px; color: #102a43; }
+    .running-header .rh-title { font-weight: 900; font-size: 12px; color: #102a43; }
+    .running-header .rh-md5 { font-size: 10px; font-weight: 700; color: #334155; background: #f1f5f9; border: 1px solid #cbd5e1; padding: 2px 8px; border-radius: 6px; }
+    .doc-header { border: 2px solid #102a43; border-radius: 10px; padding: 12px 16px; text-align: center; background: #f8fafc; margin-bottom: 12px; }
+    .doc-badge { display: inline-block; background: #102a43; color: #fff; padding: 2px 14px; border-radius: 999px; font-size: 10.5px; font-weight: 800; margin-bottom: 5px; }
+    .doc-header h1 { font-size: 19px; color: #102a43; margin: 0 0 6px; font-weight: 900; }
+    .doc-meta-line { font-size: 11px; color: #475569; font-weight: 700; }
+    h3 { font-size: 13px; color: #102a43; margin: 14px 0 6px; border-right: 4px solid #102a43; padding-right: 8px; font-weight: 900; }
     .preamble { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; font-size: 12px; font-weight: 600; margin: 10px 0; }
     .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
-    .summary-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; text-align: center; background: #fff; }
+    .summary-box { border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 8px; text-align: center; background: #fff; }
     .summary-box span { display: block; font-size: 10px; color: #475569; font-weight: 700; }
     .summary-box strong { display: block; font-size: 16px; color: #102a43; font-weight: 900; margin-top: 2px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 6px; }
-    th, td { border: 1px solid #cbd5e1; padding: 6px 7px; text-align: center; font-size: 11px; }
-    th { background: #102a43; color: #fff; font-weight: 800; }
+    table.data-table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+    table.data-table th, table.data-table td { border: 1px solid #94a3b8; padding: 6px 7px; text-align: center; font-size: 11px; }
+    table.data-table th { background: #102a43; color: #fff; font-weight: 800; }
+    table.data-table tr:nth-child(even) td { background: #f8fafc; }
     .endorsement-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 14px; page-break-inside: avoid; }
     .endorsement-card { border: 1px solid #94a3b8; border-radius: 8px; padding: 10px; min-height: 95px; }
     .card-title { font-weight: 900; color: #102a43; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; margin-bottom: 8px; font-size: 11.5px; }
-    .footer-meta { margin-top: 14px; border-top: 1px solid #cbd5e1; padding-top: 6px; font-size: 10px; color: #475569; display: flex; justify-content: space-between; }
+    .running-footer { margin-top: 12px; padding-top: 7px; border-top: 1px solid #cbd5e1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 10px; color: #475569; }
+    .running-footer .rf-credit { display: flex; align-items: center; justify-content: flex-start; text-align: right; gap: 6px; }
+    .running-footer img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 1px solid #cbd5e1; }
+    .running-footer a { color: #102a43; font-weight: 800; text-decoration: underline; }
     .print-btn { margin-bottom: 10px; padding: 6px 14px; background: #102a43; color: #fff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
     @media print { .print-btn { display: none; } body { padding: 0; } }
   </style>
 </head>
 <body>
   <button type="button" class="print-btn" onclick="window.print()">🖨️ طباعة المحضر الرسمي</button>
-  <div class="doc-header">
-    <div>
-      <span class="doc-badge">وثيقة رسمية — محضر تنقيح وحصر من لهم حق التصويت واللجان</span>
-      <h1>${escapeHtml(s.electionTitle || 'تقرير بيانات الانتخابات ومن لهم حق التصويت')}</h1>
-    </div>
-    <div style="text-align:left;font-size:10.5px;color:#475569;">
-      <div>${escapeHtml(formatElectionScheduleLine())}</div>
-      <div>بصمة التقرير: <strong>${escapeHtml(reportFingerprint)}</strong></div>
-    </div>
-  </div>
+  <table class="print-layout-table">
+    <thead>
+      <tr>
+        <td class="layout-cell">
+          <div class="running-header">
+            <span class="rh-title">محضر تنقيح قوائم الناخبين واللجان — ${escapeHtml(s.electionTitle || 'الانتخابات')}</span>
+            <span class="rh-md5">بصمة التقرير: <code>${escapeHtml(reportFingerprint)}</code> | الجهاز: <code>${escapeHtml(deviceFingerprint.slice(0, 12))}</code></span>
+          </div>
+        </td>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="layout-cell">
+          <div class="doc-header">
+            <span class="doc-badge">وثيقة رسمية — محضر تنقيح وحصر من لهم حق التصويت واللجان</span>
+            <h1>${escapeHtml(s.electionTitle || 'تقرير بيانات الانتخابات ومن لهم حق التصويت')}</h1>
+            <div class="doc-meta-line">${escapeHtml(formatElectionScheduleLine())} | بصمة التقرير: <strong>${escapeHtml(reportFingerprint)}</strong> | تاريخ التوليد: ${escapeHtml(new Date().toLocaleString('ar-EG'))}</div>
+          </div>
 
   <div class="preamble">
     تم بحمد الله الاطلاع والتدقيق وتنقيح ومراجعة وكتابة بيانات الانتخابات وجداول المقيدين، وحصر أعداد من لهم حق التصويت ومن ليس لهم حق التصويت، وتوزيع اللجان الانتخابية وأعداد المصوتين المتوقعة والمسجلين بكل لجنة، وذلك على النحو الموضح أدناه:
@@ -1820,7 +1893,7 @@ async function buildLegalFinalReportHtml() {
   </div>
 
   <h3>ثانياً: بيان اللجان الانتخابية وتوزيع المصوتين بكل لجنة</h3>
-  <table>
+  <table class="data-table">
     <thead>
       <tr>
         <th>رقم اللجنة</th>
@@ -1845,11 +1918,27 @@ async function buildLegalFinalReportHtml() {
     <div class="endorsement-card"><div class="card-title">رئيس اللجنة المشرفة</div>الاسم: ..........................<br/>التوقيع: ........................</div>
     <div class="endorsement-card"><div class="card-title">الختم الرسمي والتاريخ</div>التاريخ: ..... / ..... / .........<br/>الختم:</div>
   </div>
-
-  <div class="footer-meta">
-    <span>نظام استعلام وفرز الإلكتروني | بصمة الجهاز: ${escapeHtml(deviceFingerprint.slice(0, 16))}</span>
-    <span>تم التوليد في: ${escapeHtml(new Date().toLocaleString('ar-EG'))}</span>
-  </div>
+        </td>
+      </tr>
+    </tbody>
+    <tfoot>
+      <tr>
+        <td class="layout-cell">
+          <div class="running-footer">
+            <div class="rf-credit">
+              ${authorPhoto ? `<img src="${authorPhoto}" alt="محمد فؤاد فخرالدين" />` : ''}
+              <div>
+                تم تطوير منظومة (<a href="https://fakhr.me/farz" target="_blank" rel="noopener noreferrer">فرز / استعلام</a>) بواسطة
+                <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer">محمد فؤاد فخرالدين</a>،
+                وإتاحته مجاناً للمؤسسات غير الهادفة للربح وذلك دون أدنى مسؤولية عليه
+              </div>
+            </div>
+            <span>A4 — ترقيم الصفحات تلقائي عند الطباعة</span>
+          </div>
+        </td>
+      </tr>
+    </tfoot>
+  </table>
 </body>
 </html>`;
 }

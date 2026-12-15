@@ -535,41 +535,46 @@
 
   <!-- الفوتر الموحد -->
   <footer class="mt-8 border-t border-slate-200 bg-white">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2">
-        <button type="button" data-ev="click" data-fn="openDataActionModal" data-arg="export" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-extrabold">
-          📤 تصدير JSON
-        </button>
-        <button type="button" data-ev="click" data-fn="openDataActionModal" data-arg="merge" class="px-3 py-2 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 border border-civic-200 text-xs font-extrabold">
-          🔀 دمج ملفات اللجان
-        </button>
-        <button type="button" data-ev="click" data-fn="openDataActionModal" data-arg="restore" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-extrabold">
-          📥 استعادة نسخة
-        </button>
-        <button type="button" data-ev="click" data-fn="confirmResetAll" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold">
-          🗑️ تصفير
-        </button>
-        <a href="../" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold">
-          🗳️ تطبيق فرز
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row items-center justify-between gap-4">
+      <!-- يمين الفوتر: صورة المطور وحقوق التطوير والروابط القانونية -->
+      <div class="flex flex-col sm:flex-row items-center gap-3 text-center sm:text-right text-xs sm:text-sm text-slate-600 font-semibold">
+        <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="shrink-0" aria-label="موقع المطور">
+          <img src="../fakhr-sm.jpg" alt="محمد فؤاد فخرالدين" data-img-fallback="hide" class="w-9 h-9 rounded-full object-cover border border-slate-300 shadow-sm">
         </a>
+        <p class="leading-relaxed">
+          تم تطوير منظومة <a href="https://fakhr.me/farz" target="_blank" rel="noopener noreferrer" class="text-civic-900 font-black underline">(فرز / استعلام)</a> بواسطة
+          <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="text-civic-900 font-black underline">محمد فؤاد فخرالدين</a>،
+          <button type="button" data-ev="click" data-fn="openLegalModal" data-arg="license" class="text-civic-900 font-bold underline hover:text-civic-700 text-right">وإتاحته مجاناً للمؤسسات غير الهادفة للربح وذلك دون أدنى مسؤولية عليه</button>
+          <span class="block mt-1 text-[11px] text-slate-600">
+            <button type="button" data-ev="click" data-fn="openLegalModal" data-arg="terms" class="underline hover:text-civic-900 font-bold">شروط الخدمة</button>
+            <span class="mx-1">•</span>
+            <button type="button" data-ev="click" data-fn="openLegalModal" data-arg="privacy" class="underline hover:text-civic-900 font-bold">الخصوصية (GDPR / CCPA)</button>
+            <span class="mx-1">•</span>
+            <button type="button" data-ev="click" data-fn="openLegalModal" data-arg="cookies" class="underline hover:text-civic-900 font-bold">ملفات الارتباط والتخزين</button>
+          </span>
+        </p>
       </div>
 
-      <div class="text-center sm:text-left text-xs text-slate-500 font-semibold space-y-1">
-        <div>
-          تم تطوير منظومة <a href="https://fakhr.me/farz" target="_blank" rel="noopener noreferrer" class="font-extrabold text-civic-900 hover:underline">(فرز / استعلام)</a> بواسطة
-          <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="font-extrabold text-civic-900 hover:underline">محمد فؤاد فخرالدين</a>
-          — وإتاحته مجاناً للمؤسسات غير الهادفة للربح
-          <button type="button" data-ev="click" data-fn="openLegalModal" data-arg="license" class="font-extrabold text-civic-900 underline hover:text-civic-700">دون أدنى مسؤولية عليه</button>.
-        </div>
-        <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2 text-[11px]">
-          <button type="button" data-ev="click" data-fn="openLegalModal" data-arg="terms" class="hover:underline text-slate-600 font-bold">شروط الخدمة</button>
-          <span>•</span>
-          <button type="button" data-ev="click" data-fn="openLegalModal" data-arg="privacy" class="hover:underline text-slate-600 font-bold">الخصوصية (GDPR / CCPA)</button>
-          <span>•</span>
-          <button type="button" data-ev="click" data-fn="openLegalModal" data-arg="cookies" class="hover:underline text-slate-600 font-bold">التخزين المحلي</button>
-          <span>•</span>
-          <button type="button" data-ev="click" data-fn="openAboutModal" class="hover:underline text-slate-600 font-bold">عن استعلام وفرز</button>
-        </div>
+      <!-- يسار الفوتر: أزرار البيانات والتنقل -->
+      <div class="flex flex-wrap items-center justify-center gap-2 shrink-0">
+        <button type="button" data-ev="click" data-fn="openAboutModal" title="عن نظام استعلام وفرز" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-extrabold transition">
+          ℹ️ عن استعلام
+        </button>
+        <button type="button" data-ev="click" data-fn="openDataActionModal" data-arg="export" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-extrabold transition">
+          📤 تصدير JSON
+        </button>
+        <button type="button" data-ev="click" data-fn="openDataActionModal" data-arg="merge" class="px-3 py-2 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 border border-civic-200 text-xs font-extrabold transition">
+          🔀 دمج ملفات اللجان
+        </button>
+        <button type="button" data-ev="click" data-fn="openDataActionModal" data-arg="restore" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-extrabold transition">
+          📥 استعادة نسخة
+        </button>
+        <button type="button" data-ev="click" data-fn="confirmResetAll" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold transition">
+          🗑️ تصفير
+        </button>
+        <a href="../" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold transition">
+          🗳️ تطبيق فرز
+        </a>
       </div>
     </div>
   </footer>
