@@ -288,14 +288,15 @@ export function normalizeQuotasList(quotas) {
  *   resultQuotaMet: boolean
  * }}
  */
-export function applyQuotasAfterCount({ candidatesWithVotes, seats, quotas = {} }) {
+export function applyQuotasAfterCount({ candidatesWithVotes, seats, quotas = {}, minVotes = 0 }) {
   const totalSeats = Math.max(1, parseInt(seats, 10) || 1);
+  const minEligibleVotes = Math.max(1, Number(minVotes) || 0);
   const quotaList = normalizeQuotasList(quotas);
   const warnings = [];
   const sorted = [...candidatesWithVotes].sort((a, b) => b.votes - a.votes);
 
   if (quotaList.length === 0) {
-    const winnerIds = sorted.filter((c) => c.votes > 0).slice(0, totalSeats).map((c) => c.id);
+    const winnerIds = sorted.filter((c) => c.votes >= minEligibleVotes).slice(0, totalSeats).map((c) => c.id);
     return {
       winnerIds,
       warnings,
@@ -330,7 +331,7 @@ export function applyQuotasAfterCount({ candidatesWithVotes, seats, quotas = {} 
 
     const requiredGroupSeats = Math.min(totalSeats, Math.max(reservedSeats, resultMinSeats));
     if (!groupTag || requiredGroupSeats === 0) {
-      const winnerIds = sorted.filter((c) => c.votes > 0).slice(0, totalSeats).map((c) => c.id);
+      const winnerIds = sorted.filter((c) => c.votes >= minEligibleVotes).slice(0, totalSeats).map((c) => c.id);
       return {
         winnerIds,
         warnings,
@@ -340,8 +341,8 @@ export function applyQuotasAfterCount({ candidatesWithVotes, seats, quotas = {} 
       };
     }
 
-    const groupPool = sorted.filter((c) => inGroup(c) && c.votes > 0);
-    const otherPool = sorted.filter((c) => !inGroup(c) && c.votes > 0);
+    const groupPool = sorted.filter((c) => inGroup(c) && c.votes >= minEligibleVotes);
+    const otherPool = sorted.filter((c) => !inGroup(c) && c.votes >= minEligibleVotes);
     const picked = [];
     const pickedSet = new Set();
 
@@ -393,7 +394,7 @@ export function applyQuotasAfterCount({ candidatesWithVotes, seats, quotas = {} 
       }
       for (const c of sorted) {
         if (picked.length >= totalSeats) break;
-        if (c.votes <= 0 || pickedSet.has(c.id)) continue;
+        if (c.votes < minEligibleVotes || pickedSet.has(c.id)) continue;
         picked.push(c.id);
         pickedSet.add(c.id);
       }
@@ -440,7 +441,7 @@ export function applyQuotasAfterCount({ candidatesWithVotes, seats, quotas = {} 
   }
 
   for (const { groupTag, required } of requiredByGroup) {
-    const pool = sorted.filter((c) => String(c.group || '').trim() === groupTag && c.votes > 0 && !pickedSet.has(c.id));
+    const pool = sorted.filter((c) => String(c.group || '').trim() === groupTag && c.votes >= minEligibleVotes && !pickedSet.has(c.id));
     for (let i = 0; i < Math.min(required, pool.length); i++) {
       if (picked.length >= totalSeats) break;
       picked.push(pool[i].id);
@@ -450,7 +451,7 @@ export function applyQuotasAfterCount({ candidatesWithVotes, seats, quotas = {} 
 
   for (const c of sorted) {
     if (picked.length >= totalSeats) break;
-    if (c.votes <= 0 || pickedSet.has(c.id)) continue;
+    if (c.votes < minEligibleVotes || pickedSet.has(c.id)) continue;
     picked.push(c.id);
     pickedSet.add(c.id);
   }
@@ -587,6 +588,10 @@ export function computeMultiOfficeResults(state) {
     }
 
     if (voteMethod === 'list_block' || voteMethod === 'list_pr') {
+      const quorumEnabled = !!s.quorumEnabled;
+      const quorumMin = parseInt(s.quorumMinAttendees, 10) || 0;
+      const quorumMet = !quorumEnabled || offBallots.length >= quorumMin;
+
       const listVotes = {};
       for (const l of offLists) listVotes[l.id] = 0;
       const validBallots = offBallots.filter((b) => b.type === 'valid');
@@ -603,14 +608,14 @@ export function computeMultiOfficeResults(state) {
         votes: listVotes[l.id] || 0,
         pctValid: validBallots.length > 0 ? (((listVotes[l.id] || 0) / validBallots.length) * 100).toFixed(1) : '0.0',
         seatsWon: 0,
-        status: 'lost'
+        status: quorumMet ? 'lost' : 'no_quorum'
       })).sort((a, b) => b.votes - a.votes);
 
       let tieState = null;
       const offTieDecision = tieDecisions[off.id] || null;
       const offSeats = Math.max(1, parseInt(off.seats, 10) || 1);
 
-      if (voteMethod === 'list_block') {
+      if (quorumMet && voteMethod === 'list_block') {
         const topVotes = rankedLists[0]?.votes || 0;
         const topTied = topVotes > 0 ? rankedLists.filter((l) => l.votes === topVotes).map((l) => l.id) : [];
         if (topTied.length > 1) {
@@ -631,7 +636,7 @@ export function computeMultiOfficeResults(state) {
           rankedLists[0].seatsWon = offSeats;
           rankedLists[0].status = 'winner';
         }
-      } else {
+      } else if (quorumMet) {
         const prRes = allocatePrSeats(rankedLists, offSeats, {
           prMethod: off.prMethod || 'dhondt',
           thresholdPercent: off.thresholdPercent ?? 0
@@ -659,32 +664,53 @@ export function computeMultiOfficeResults(state) {
 
       // Assign seats within winning lists in list order
       const winnerCandIds = new Set();
-      for (const l of rankedLists) {
-        if (l.seatsWon > 0 && Array.isArray(l.candidateIds)) {
-          for (const cid of l.candidateIds.slice(0, l.seatsWon)) {
-            winnerCandIds.add(cid);
+      if (quorumMet) {
+        for (const l of rankedLists) {
+          if (l.seatsWon > 0 && Array.isArray(l.candidateIds)) {
+            for (const cid of l.candidateIds.slice(0, l.seatsWon)) {
+              winnerCandIds.add(cid);
+            }
           }
         }
       }
 
-      const rankedCands = offCandidates.map((c) => ({
-        ...c,
-        votes: 0,
-        invalidVotes: 0,
-        pctValid: '0.0',
-        autoStatus: winnerCandIds.has(c.id) ? 'winner' : 'lost',
-        finalStatus: winnerCandIds.has(c.id) ? 'winner' : 'lost'
-      }));
+      const statusOverrides = state.statusOverrides || {};
+      const rankedCands = offCandidates.map((c) => {
+        const autoStatus = !quorumMet ? 'no_quorum' : (winnerCandIds.has(c.id) ? 'winner' : 'lost');
+        const ov = statusOverrides[c.id];
+        return {
+          ...c,
+          votes: 0,
+          invalidVotes: 0,
+          pctValid: '0.0',
+          autoStatus,
+          finalStatus: ov && ov !== 'auto' ? ov : autoStatus
+        };
+      });
 
-      const listQuotaRules = normalizeQuotasList(off.quotas).map((q) => ({
+      const normalizedListQuotas = normalizeQuotasList(off.quotas);
+      const listCandMinRules = normalizedListQuotas.map((q) => ({
         groupTag: q.groupTag,
         candidateMinimumPercent: q.candidateMinimumPercent || 0
       }));
       const quotaCheck = applyQuotasAfterCount({
         candidatesWithVotes: rankedCands.map((c) => ({ ...c, votes: winnerCandIds.has(c.id) ? 1 : 0 })),
         seats: offSeats,
-        quotas: listQuotaRules
+        quotas: listCandMinRules
       });
+      if (quorumMet && !tieState) {
+        for (const q of normalizedListQuotas) {
+          const req = Math.min(offSeats, Math.max(parseInt(q.reservedSeats, 10) || 0, parseInt(q.resultMinimumSeats, 10) || 0));
+          if (req > 0) {
+            const got = rankedCands.filter((c) => winnerCandIds.has(c.id) && String(c.group || '').trim() === q.groupTag).length;
+            if (got < req) {
+              quotaCheck.resultQuotaMet = false;
+              quotaCheck.needsCommitteeReview = true;
+              quotaCheck.warnings.push(`تعذر استيفاء كوتا المقاعد (${q.groupTag}: ${got} من ${req} مقاعد مطلوبة) في مقاعد القوائم الفائزة؛ يُحال المنصب لمراجعة اللجنة.`);
+            }
+          }
+        }
+      }
       if (quotaCheck.needsCommitteeReview) hasUnmetQuotas = true;
 
       officeResults.push({
@@ -695,6 +721,9 @@ export function computeMultiOfficeResults(state) {
         prMethod: off.prMethod || 'dhondt',
         thresholdPercent: Number(off.thresholdPercent ?? 0),
         acclaimed: false,
+        quorumEnabled,
+        quorumMin,
+        quorumMet,
         totalBallots: offBallots.length,
         validBallots: validBallots.length,
         blankBallots: offBallots.filter((b) => b.type === 'blank').length,
@@ -739,15 +768,19 @@ export function computeMultiOfficeResults(state) {
     const quotaRes = applyQuotasAfterCount({
       candidatesWithVotes: baseRes.ranked,
       seats: offSettings.winnersCount,
-      quotas: off.quotas || {}
+      quotas: off.quotas || {},
+      minVotes: baseRes.requiredMinVotes
     });
     if (quotaRes.needsCommitteeReview) hasUnmetQuotas = true;
 
     const activeQuotasList = normalizeQuotasList(off.quotas);
-    if (activeQuotasList.some((q) => (q.reservedSeats || 0) > 0 || (q.resultMinimumSeats || 0) > 0)) {
+    const statusOverrides = state.statusOverrides || {};
+    if (baseRes.quorumMet && !tieState && activeQuotasList.some((q) => (q.reservedSeats || 0) > 0 || (q.resultMinimumSeats || 0) > 0)) {
       const qWinnerSet = new Set(quotaRes.winnerIds);
       for (const c of baseRes.ranked) {
-        c.finalStatus = qWinnerSet.has(c.id) ? 'winner' : 'lost';
+        c.autoStatus = qWinnerSet.has(c.id) ? 'winner' : 'lost';
+        const ov = statusOverrides[c.id];
+        c.finalStatus = ov && ov !== 'auto' ? ov : c.autoStatus;
       }
     }
 

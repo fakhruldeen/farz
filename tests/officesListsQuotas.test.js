@@ -429,4 +429,98 @@ describe('Golden v3 Backward Compatibility & Multi-Device Merge with Offices/Lis
     expect(merged.multiOfficeResults.hasUnresolvedTies).toBe(false);
     expect(merged.multiOfficeResults.offices[0].listResults.find((l) => l.id === 'l2')?.seatsWon).toBe(1);
   });
+
+  it('SEC-1/SEC-2/BL-2/BL-3: enforces list quorum & seat quotas, rejects loose tieDecisions and invalid office/list IDs', async () => {
+    // BL-3: List voting respects quorumEnabled & quorumMinAttendees
+    const noQuorumListState = {
+      settings: { quorumEnabled: true, quorumMinAttendees: 5 },
+      offices: [{ id: 'off_l', nameAr: 'قوائم', seats: 2, voteMethod: 'list_block', quotas: [{ groupTag: 'سيدات', reservedSeats: 1 }] }],
+      lists: [{ id: 'l1', officeId: 'off_l', nameAr: 'قائمة 1', candidateIds: ['c1', 'c2'] }],
+      candidates: [
+        { id: 'c1', name: 'أ', officeId: 'off_l' },
+        { id: 'c2', name: 'ب', officeId: 'off_l' }
+      ],
+      ballots: [{ id: 'b1', type: 'valid', officeId: 'off_l', listIds: ['l1'] }]
+    };
+    const noQuorumRes = computeMultiOfficeResults(noQuorumListState);
+    expect(noQuorumRes.offices[0].quorumMet).toBe(false);
+    expect(noQuorumRes.offices[0].listResults[0].status).toBe('no_quorum');
+    expect(noQuorumRes.offices[0].listResults[0].seatsWon).toBe(0);
+    expect(noQuorumRes.offices[0].ranked.every((c) => c.finalStatus === 'no_quorum')).toBe(true);
+
+    // BL-3: List voting checks reservedSeats / resultMinimumSeats on elected list candidates
+    const listQuotaState = {
+      ...noQuorumListState,
+      settings: { quorumEnabled: false },
+      ballots: [{ id: 'b1', type: 'valid', officeId: 'off_l', listIds: ['l1'] }]
+    };
+    const listQuotaRes = computeMultiOfficeResults(listQuotaState);
+    expect(listQuotaRes.hasUnmetQuotas).toBe(true);
+    expect(listQuotaRes.offices[0].quotaState.resultQuotaMet).toBe(false);
+
+    // BL-2: Individual office quota does not override no_quorum
+    const indNoQuorum = computeMultiOfficeResults({
+      settings: { quorumEnabled: true, quorumMinAttendees: 10 },
+      offices: [{ id: 'off_i', nameAr: 'فردي', seats: 1, voteMethod: 'individual', quotas: [{ groupTag: 'سيدات', reservedSeats: 1 }] }],
+      candidates: [{ id: 'c1', name: 'مرشحة', officeId: 'off_i', group: 'سيدات' }],
+      ballots: [{ id: 'b1', type: 'valid', officeId: 'off_i', candidateIds: ['c1'] }]
+    });
+    expect(indNoQuorum.offices[0].ranked[0].finalStatus).toBe('no_quorum');
+
+    // SEC-1: validateImportedPayload rejects unsafe office/list IDs
+    const badImport = validateImportedPayload({
+      schemaVersion: 3,
+      appVersion: 'v3',
+      deviceId: 'dev_1',
+      exportedAt: new Date().toISOString(),
+      settings: { title: 'اختبار', winnersCount: 1 },
+      offices: [{ id: 'bad<script>', nameAr: 'منصب', seats: 1 }],
+      candidates: [],
+      boxes: [{ id: 'box_1', name: 'صندوق 1' }],
+      ballots: [],
+      events: []
+    });
+    expect(badImport.valid).toBe(false);
+
+    // SEC-2: mergeDevicePackages rejects loose tieDecisions that do not match TIE_DECISION events
+    const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
+    const pub = await crypto.subtle.exportKey('jwk', kp.publicKey);
+    const thumb = await computeJwkThumbprint(pub);
+    const registry = [{ deviceId: 'dev_1', thumbprint: thumb, publicKeyJwk: pub }];
+    const offices = [{ id: 'off_1', nameAr: 'المجلس', seats: 1, voteMethod: 'list_block' }];
+    const lists = [
+      { id: 'l1', officeId: 'off_1', nameAr: 'الأولى', candidateIds: ['c1'] },
+      { id: 'l2', officeId: 'off_1', nameAr: 'الثانية', candidateIds: ['c2'] }
+    ];
+    const candidates = [
+      { id: 'c1', name: 'أ', officeId: 'off_1' },
+      { id: 'c2', name: 'ب', officeId: 'off_1' }
+    ];
+    const settings = { title: 'تزوير تعادل', winnersCount: 1, offices, lists, deviceKeyRegistry: registry };
+    const ev = [];
+    await appendEvent(ev, {
+      deviceId: 'dev_1',
+      boxId: 'box_1',
+      type: 'BALLOT_ADD',
+      payload: { ballotId: 'b1', ballotType: 'valid', candidateIds: [], listIds: ['l1'], officeId: 'off_1' }
+    });
+    const forgedPkg = await buildExportPackage({
+      state: {
+        settings,
+        offices,
+        lists,
+        boxes: [{ id: 'box_1', name: 'صندوق 1' }],
+        candidates,
+        ballots: [{ id: 'b1', type: 'valid', candidateIds: [], listIds: ['l1'], officeId: 'off_1', boxId: 'box_1' }],
+        tieDecisions: { off_1: { chosenId: 'l2', chosenType: 'list', tiedIds: ['l1', 'l2'], reason: 'حقن غير مسجل' } },
+        events: ev
+      },
+      deviceId: 'dev_1',
+      appVersion: 'v3-test',
+      keyPair: { privateKey: kp.privateKey, publicKeyJwk: pub }
+    });
+    const mergeForged = await mergeDevicePackages([forgedPkg], { deviceKeyRegistry: registry });
+    expect(mergeForged.ok).toBe(false);
+    expect(mergeForged.errors.some((e) => e.includes('tieDecisions'))).toBe(true);
+  });
 });

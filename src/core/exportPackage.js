@@ -1,5 +1,5 @@
 import { canonicalJson, sha256Hex, signPayload, computeJwkThumbprint } from './crypto.js';
-import { GENESIS_HASH } from './eventLog.js';
+import { GENESIS_HASH, deriveTieDecisionsFromEvents } from './eventLog.js';
 
 export const EXPORT_SCHEMA_VERSION = 3;
 
@@ -149,6 +149,10 @@ export async function buildExportPackage({ state, deviceId, appVersion, keyPair 
   const settingsFingerprint = await computeSettingsFingerprint(state.settings, state.candidates);
   const exportedAt = new Date().toISOString();
 
+  const effectiveTieDecisions = (state.tieDecisions && Object.keys(state.tieDecisions).length > 0)
+    ? state.tieDecisions
+    : deriveTieDecisionsFromEvents(events);
+
   const pkg = {
     schemaVersion: EXPORT_SCHEMA_VERSION,
     appVersion: appVersion || 'dev',
@@ -165,7 +169,7 @@ export async function buildExportPackage({ state, deviceId, appVersion, keyPair 
     observers: state.observers || [],
     ballots: state.ballots || [],
     statusOverrides: state.statusOverrides || {},
-    ...(state.tieDecisions && Object.keys(state.tieDecisions).length > 0 ? { tieDecisions: state.tieDecisions } : {}),
+    ...(Object.keys(effectiveTieDecisions).length > 0 ? { tieDecisions: effectiveTieDecisions } : {}),
     pauseLogs: state.pauseLogs || [],
     workflowLogs: state.workflowLogs || [],
     reconciliation: state.reconciliation || {},
