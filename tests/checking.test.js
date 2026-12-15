@@ -6,6 +6,7 @@ import {
   buildVotersTemplateCsv,
   parseVotersCsv,
   validateStationsAllocation,
+  detectStationConflicts,
   addOrImportVoters,
   computeCheckingStats,
   buildCheckingPackage,
@@ -48,13 +49,38 @@ describe('/checking core: PIN, CSV templates, stations & parent placement', () =
     expect(voters[2]).toMatchObject({ id_number: '10003', qualified: 0 });
   });
 
-  it('rejects station allocations exceeding totalEligibleVoters', () => {
+  it('rejects station allocations exceeding totalEligibleVoters or eligible > totalRegisteredInTables', () => {
     const res = validateStationsAllocation([
       { stationNumber: '1', name: 'لجنة 1', allocationMode: 'count', allocationValue: 60 },
       { stationNumber: '2', name: 'لجنة 2', allocationMode: 'count', allocationValue: 50 }
-    ], 100);
+    ], 100, 120);
     expect(res.valid).toBe(false);
-    expect(res.error).toContain('يتجاوز');
+    expect(res.reason).toBe('allocated_gt_eligible');
+
+    // Mixed percent + count exceeding totalEligibleVoters (50% of 100 = 50, + 60 = 110 > 100)
+    const mixed = validateStationsAllocation([
+      { stationNumber: '1', name: 'لجنة 1', allocationMode: 'percent', allocationValue: 50 },
+      { stationNumber: '2', name: 'لجنة 2', allocationMode: 'count', allocationValue: 60 }
+    ], 100, 120);
+    expect(mixed.valid).toBe(false);
+    expect(mixed.reason).toBe('allocated_gt_eligible');
+
+    // Eligible > registered in tables
+    const regFail = validateStationsAllocation([
+      { stationNumber: '1', name: 'لجنة 1', allocationMode: 'free', allocationValue: 0 }
+    ], 150, 120);
+    expect(regFail.valid).toBe(false);
+    expect(regFail.reason).toBe('eligible_gt_registered');
+  });
+
+  it('detects station conflicts on number/name mismatch', () => {
+    const existing = [{ stationNumber: '1', name: 'اللجنة الأولى' }];
+    const conflictNum = detectStationConflicts(existing, [{ stationNumber: '1', name: 'اسم مختلف' }]);
+    expect(conflictNum.hasConflict).toBe(true);
+    const conflictName = detectStationConflicts(existing, [{ stationNumber: '2', name: 'اللجنة الأولى' }]);
+    expect(conflictName.hasConflict).toBe(true);
+    const noConflict = detectStationConflicts(existing, [{ stationNumber: '2', name: 'اللجنة الثانية' }]);
+    expect(noConflict.hasConflict).toBe(false);
   });
 
   it('assigns dependent (parent) to primary station when room allows, and falls back when full', () => {

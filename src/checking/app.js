@@ -11,7 +11,8 @@ import {
   isValidPinFormat,
   hashPin,
   verifyPin,
-  appendEvent
+  appendEvent,
+  sha256Hex
 } from '../core/index.js';
 
 import {
@@ -29,6 +30,7 @@ import {
   parseVotersCsv,
   computeStationCapacity,
   validateStationsAllocation,
+  detectStationConflicts,
   recomputeStationSerials,
   addOrImportVoters,
   computeCheckingStats,
@@ -61,6 +63,7 @@ function createDefaultCheckingState() {
       endTime: '17:00',
       lastReviewDate: today,
       lastReviewNotVerified: false,
+      totalRegisteredInTables: 0,
       totalEligibleVoters: 0
     },
     stations: [],
@@ -241,7 +244,19 @@ function lockAdminWorkspace() {
 }
 
 function setAdminStep(stepNum) {
-  currentAdminStep = parseInt(stepNum, 10) || 1;
+  const targetStep = parseInt(stepNum, 10) || 1;
+  if (targetStep > 1 && currentAdminStep === 1) {
+    const check = validateStationsAllocation(
+      state.stations,
+      state.settings.totalEligibleVoters,
+      state.settings.totalRegisteredInTables
+    );
+    if (!check.valid) {
+      showToast(`⛔ لا يمكن الانتقال للصفحة التالية قبل حل التعارض: ${check.error}`, 'error');
+      return;
+    }
+  }
+  currentAdminStep = targetStep;
   [1, 2, 3].forEach((n) => {
     const stepEl = document.getElementById(`adminStep${n}`);
     const btnEl = document.getElementById(`adminTabBtn${n}`);
@@ -265,6 +280,7 @@ function renderAdminStage() {
     if (el) el.value = val ?? '';
   };
   setVal('chkElectionTitle', s.electionTitle);
+  setVal('chkTotalRegistered', s.totalRegisteredInTables || '');
   setVal('chkTotalEligible', s.totalEligibleVoters || '');
   setVal('chkDurationMode', s.durationMode || 'single');
   setVal('chkStartDate', s.startDate);
@@ -287,10 +303,22 @@ function renderAdminStage() {
 }
 
 async function updateChkSetting(key, value) {
-  if (key === 'totalEligibleVoters') {
+  if (key === 'totalEligibleVoters' || key === 'totalRegisteredInTables') {
     state.settings[key] = Math.max(0, parseInt(value, 10) || 0);
   } else {
     state.settings[key] = value;
+  }
+  const regTotal = state.settings.totalRegisteredInTables || 0;
+  const eligTotal = state.settings.totalEligibleVoters || 0;
+  const regAlert = document.getElementById('eligibleVsRegisteredAlert');
+  if (regAlert) {
+    if (regTotal > 0 && eligTotal > regTotal) {
+      regAlert.classList.remove('hidden');
+      regAlert.textContent = `⚠️ خطأ: عدد من لهم حق التصويت (${eligTotal}) لا يجوز أن يكون أكبر من عدد المقيدين في الجداول (${regTotal}).`;
+    } else {
+      regAlert.classList.add('hidden');
+      regAlert.textContent = '';
+    }
   }
   if (key === 'durationMode') {
     const endWrap = document.getElementById('chkEndDateWrap');
@@ -318,9 +346,14 @@ function renderAdminStationsTable() {
   const banner = document.getElementById('stationsAllocationBanner');
   if (!tbody) return;
   const totalElig = state.settings.totalEligibleVoters || 0;
-  const check = validateStationsAllocation(state.stations, totalElig);
+  const totalReg = state.settings.totalRegisteredInTables || 0;
+  const check = validateStationsAllocation(state.stations, totalElig, totalReg);
+  const nextBtn = document.getElementById('adminStep1NextBtn');
+  if (nextBtn) {
+    nextBtn.disabled = !check.valid;
+  }
   if (banner) {
-    if (state.stations.length === 0) {
+    if (state.stations.length === 0 && !(totalReg > 0 && totalElig > totalReg)) {
       banner.classList.add('hidden');
     } else {
       banner.classList.remove('hidden');
@@ -329,7 +362,7 @@ function renderAdminStationsTable() {
         banner.textContent = `⚠️ ${check.error}`;
       } else {
         banner.className = 'p-3 rounded-xl text-xs font-bold bg-emerald-50 border border-emerald-200 text-emerald-800';
-        banner.textContent = `✓ عدد اللجان: ${state.stations.length} | المخصص الثابت/النسبي: ${check.allocatedTotal} من أصل ${totalElig || 'غير محدد'}.`;
+        banner.textContent = `✓ عدد اللجان: ${state.stations.length} | المخصص من أصل من لهم حق التصويت: ${check.allocatedTotal} من ${totalElig || 'غير محدد'}.`;
       }
     }
   }
@@ -350,10 +383,92 @@ function renderAdminStationsTable() {
         <td class="p-2.5 text-xs font-bold text-slate-600">${escapeHtml(modeLabels[st.allocationMode] || 'حر')}</td>
         <td class="p-2.5 font-bold text-slate-800">${escapeHtml(valStr)}</td>
         <td class="p-2.5">
-          <button type="button" data-ev="click" data-fn="removeStation" data-arg="${escapeHtml(st.stationNumber)}" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-extrabold">حذف</button>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-ev="click" data-fn="openStationEditModal" data-arg="${escapeHtml(st.stationNumber)}" class="px-2.5 py-1 rounded-lg bg-civic-50 hover:bg-civic-100 text-civic-900 text-xs font-extrabold">✏️ تعديل</button>
+            <button type="button" data-ev="click" data-fn="removeStation" data-arg="${escapeHtml(st.stationNumber)}" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-extrabold">حذف</button>
+          </div>
         </td>
       </tr>`;
   }).join('');
+}
+
+let editingStationNumber = null;
+
+function openStationEditModal(stationNum) {
+  const st = state.stations.find((s) => String(s.stationNumber) === String(stationNum));
+  if (!st) return;
+  editingStationNumber = String(st.stationNumber);
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
+  setVal('editStationNum', st.stationNumber);
+  setVal('editStationName', st.name);
+  setVal('editStationMode', st.allocationMode || 'free');
+  setVal('editStationVal', st.allocationValue || 0);
+  document.getElementById('stationEditModal')?.classList.remove('hidden');
+}
+
+function closeStationEditModal() {
+  editingStationNumber = null;
+  document.getElementById('stationEditModal')?.classList.add('hidden');
+}
+
+async function saveStationEdit() {
+  if (!editingStationNumber) return;
+  const numEl = document.getElementById('editStationNum');
+  const nameEl = document.getElementById('editStationName');
+  const modeEl = document.getElementById('editStationMode');
+  const valEl = document.getElementById('editStationVal');
+  const newNum = numEl ? numEl.value.trim() : '';
+  const newName = nameEl ? nameEl.value.trim() : '';
+  const newMode = modeEl ? modeEl.value : 'free';
+  const newVal = newMode === 'free' ? 0 : Math.max(0, Number(valEl?.value) || 0);
+
+  const updated = state.stations.map((s) => (
+    String(s.stationNumber) === editingStationNumber
+      ? { stationNumber: newNum, name: newName, allocationMode: newMode, allocationValue: newVal }
+      : s
+  ));
+  const check = validateStationsAllocation(updated, state.settings.totalEligibleVoters, state.settings.totalRegisteredInTables);
+  if (!check.valid) {
+    if ((check.reason === 'pct_gt_100' || check.reason === 'allocated_gt_eligible') && valEl) {
+      valEl.value = '0';
+    }
+    showToast(check.error, 'error');
+    return;
+  }
+  const oldNum = editingStationNumber;
+  state.stations = updated;
+  if (oldNum !== newNum) {
+    state.voters = state.voters.map((v) => (String(v.station) === oldNum ? { ...v, station: newNum } : v));
+  }
+  closeStationEditModal();
+  await recordAuditEvent('SETUP_CHANGE', newNum, { action: 'station_edit', oldStationNumber: oldNum, stationNumber: newNum, name: newName, allocationMode: newMode, allocationValue: newVal });
+  await saveState();
+  renderAdminStationsTable();
+  showToast('تم تعديل بيانات اللجنة وتسجيل التعديل في سجل العمليات.', 'success');
+}
+
+function closeStationConflictModal() {
+  document.getElementById('stationConflictModal')?.classList.add('hidden');
+}
+
+function exportStationsCsv() {
+  const modeAr = { free: 'حر', percent: 'نسبة', count: 'عدد' };
+  const rows = [
+    ['رقم اللجنة', 'اسم اللجنة', 'نوع التوزيع', 'القيمة', 'السعة المتوقعة']
+  ];
+  const totalElig = state.settings.totalEligibleVoters || 0;
+  for (const st of state.stations) {
+    const cap = computeStationCapacity(st, totalElig);
+    rows.push([
+      st.stationNumber,
+      st.name,
+      modeAr[st.allocationMode] || 'حر',
+      st.allocationValue || 0,
+      cap === null ? 'مفتوح' : cap
+    ]);
+  }
+  downloadTextFile(buildFilename('stations', 'csv'), buildCsvString(rows), 'text/csv;charset=utf-8');
+  showToast('تم تصدير جدول اللجان بصيغة CSV.', 'success');
 }
 
 async function addStationManual() {
@@ -367,8 +482,11 @@ async function addStationManual() {
   const allocationValue = allocationMode === 'free' ? 0 : Math.max(0, Number(valEl?.value) || 0);
 
   const candidate = [...state.stations, { stationNumber, name, allocationMode, allocationValue }];
-  const check = validateStationsAllocation(candidate, state.settings.totalEligibleVoters);
+  const check = validateStationsAllocation(candidate, state.settings.totalEligibleVoters, state.settings.totalRegisteredInTables);
   if (!check.valid) {
+    if ((check.reason === 'pct_gt_100' || check.reason === 'allocated_gt_eligible') && valEl) {
+      valEl.value = '0';
+    }
     showToast(check.error, 'error');
     return;
   }
@@ -400,7 +518,38 @@ async function handleStationsFileUpload(el) {
   try {
     const text = await file.text();
     const parsed = parseStationsCsv(text);
-    const check = validateStationsAllocation(parsed, state.settings.totalEligibleVoters);
+
+    if (state.stations.length > 0) {
+      const conflictRes = detectStationConflicts(state.stations, parsed);
+      if (conflictRes.hasConflict) {
+        const bodyEl = document.getElementById('stationConflictBody');
+        if (bodyEl) {
+          bodyEl.innerHTML = `
+            <p class="font-bold text-rose-800">تم رفض استيراد الملف لوجود تعارض في أرقام أو أسماء اللجان التالية مع اللجان المسجلة مسبقاً:</p>
+            <ul class="list-disc pr-5 space-y-1">
+              ${conflictRes.conflicts.map((c) => `<li>${escapeHtml(c.reason)}</li>`).join('')}
+            </ul>`;
+        }
+        document.getElementById('stationConflictModal')?.classList.remove('hidden');
+        return;
+      }
+      const existingNums = new Set(state.stations.map((s) => String(s.stationNumber).trim()));
+      const newOnly = parsed.filter((s) => !existingNums.has(String(s.stationNumber).trim()));
+      const combined = [...state.stations, ...newOnly];
+      const check = validateStationsAllocation(combined, state.settings.totalEligibleVoters, state.settings.totalRegisteredInTables);
+      if (!check.valid) {
+        showToast(check.error, 'error');
+        return;
+      }
+      state.stations = combined;
+      await recordAuditEvent('SETUP_CHANGE', null, { action: 'stations_csv_merged', addedCount: newOnly.length });
+      await saveState();
+      renderAdminStationsTable();
+      showToast(`تم التحقق من اللجان وإضافة ${newOnly.length} لجان جديدة دون تعارض.`, 'success');
+      return;
+    }
+
+    const check = validateStationsAllocation(parsed, state.settings.totalEligibleVoters, state.settings.totalRegisteredInTables);
     if (!check.valid) {
       showToast(check.error, 'error');
       return;
@@ -541,7 +690,8 @@ function renderAdminStatsStep() {
     settings: state.settings,
     stations: state.stations,
     voters: state.voters,
-    attendance: state.attendance
+    attendance: state.attendance,
+    events: state.events
   });
   const grid = document.getElementById('adminStatsSummaryGrid');
   if (grid) {
@@ -777,6 +927,7 @@ function openSmallSlipPrintPreview(idNumber) {
   const v = state.voters.find((x) => x.id_number === idNumber);
   if (!v) return;
   logVoterInquiry(idNumber);
+  recordAuditEvent('PRINT_EVENT', v.station, { kind: 'small_slip', id_number: v.id_number });
   const stName = getStationName(v.station);
   const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>بطاقة استعلام</title>
   <style>
@@ -803,6 +954,7 @@ function openSmallSlipPrintPreview(idNumber) {
 }
 
 function openFullPdfPrintPreview() {
+  recordAuditEvent('PRINT_EVENT', null, { kind: 'full_voters_list' });
   const stFilter = currentInquiryTab === 'station' ? (document.getElementById('inqStationSelect')?.value || '') : '';
   const list = state.voters.filter((v) => !stFilter || String(v.station) === String(stFilter));
   const rowsHtml = list.map((v) => `
@@ -1443,6 +1595,154 @@ function exportSelectedStationVotersHtml() {
   exportStationVotersHtml(stNum);
 }
 
+async function buildLegalFinalReportHtml() {
+  const stats = computeCheckingStats({
+    settings: state.settings,
+    stations: state.stations,
+    voters: state.voters,
+    attendance: state.attendance,
+    events: state.events
+  });
+  const s = state.settings;
+  const regTotal = stats.totalRegisteredInTables || stats.totalRegistered;
+  const eligTotal = stats.totalEligibleSetting || stats.totalQualified;
+  const reportFingerprint = (await sha256Hex(JSON.stringify({
+    title: s.electionTitle,
+    regTotal,
+    eligTotal,
+    totalRegistered: stats.totalRegistered,
+    totalQualified: stats.totalQualified,
+    totalUnqualified: stats.totalUnqualified,
+    stationsCount: stats.stationsCount,
+    inquiryCount: stats.inquiryCount,
+    totalCheckedIn: stats.totalCheckedIn,
+    printCount: stats.printCount
+  }))).slice(0, 16).toUpperCase();
+
+  const modeAr = { free: 'حر (مفتوح)', percent: 'نسبة من الإجمالي', count: 'عدد ثابت' };
+  const stationsRows = stats.perStation.map((st) => `
+    <tr>
+      <td style="font-weight:800;">${escapeHtml(st.stationNumber)}</td>
+      <td style="text-align:right;font-weight:800;">${escapeHtml(st.name)}</td>
+      <td>${escapeHtml(modeAr[st.allocationMode] || 'حر')}${st.allocationMode !== 'free' ? ` (${st.allocationValue}${st.allocationMode === 'percent' ? '%' : ''})` : ''}</td>
+      <td style="font-weight:800;">${st.capacityLimit === null ? `حر (${st.assignedCount})` : st.expectedVotes}</td>
+      <td style="font-weight:800;">${st.assignedCount}</td>
+      <td style="color:#047857;font-weight:800;">${st.qualifiedCount}</td>
+      <td style="color:#be123c;font-weight:800;">${st.unqualifiedCount}</td>
+      <td>${st.dependentsCount}</td>
+      <td style="font-weight:800;">${st.checkedInCount}</td>
+    </tr>`).join('');
+
+  return `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>محضر تنقيح واعتماد قوائم من لهم حق التصويت - ${escapeHtml(s.electionTitle || 'الانتخابات')}</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { font-family: Arial, Tahoma, sans-serif; direction: rtl; color: #0f172a; margin: 0; padding: 14px; font-size: 11.5px; line-height: 1.55; }
+    .doc-header { border-bottom: 2px solid #102a43; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+    .doc-badge { display: inline-block; background: #102a43; color: #fff; padding: 3px 10px; border-radius: 6px; font-size: 10.5px; font-weight: 800; }
+    h1 { font-size: 18px; color: #102a43; margin: 6px 0 0; font-weight: 900; }
+    h3 { font-size: 13px; color: #102a43; margin: 14px 0 6px; border-right: 4px solid #102a43; padding-right: 8px; }
+    .preamble { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; font-size: 12px; font-weight: 600; margin: 10px 0; }
+    .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+    .summary-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; text-align: center; background: #fff; }
+    .summary-box span { display: block; font-size: 10px; color: #475569; font-weight: 700; }
+    .summary-box strong { display: block; font-size: 16px; color: #102a43; font-weight: 900; margin-top: 2px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 7px; text-align: center; font-size: 11px; }
+    th { background: #102a43; color: #fff; font-weight: 800; }
+    .endorsement-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 14px; page-break-inside: avoid; }
+    .endorsement-card { border: 1px solid #94a3b8; border-radius: 8px; padding: 10px; min-height: 95px; }
+    .card-title { font-weight: 900; color: #102a43; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; margin-bottom: 8px; font-size: 11.5px; }
+    .footer-meta { margin-top: 14px; border-top: 1px solid #cbd5e1; padding-top: 6px; font-size: 10px; color: #475569; display: flex; justify-content: space-between; }
+    .print-btn { margin-bottom: 10px; padding: 6px 14px; background: #102a43; color: #fff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    @media print { .print-btn { display: none; } body { padding: 0; } }
+  </style>
+</head>
+<body>
+  <button type="button" class="print-btn" onclick="window.print()">🖨️ طباعة المحضر الرسمي</button>
+  <div class="doc-header">
+    <div>
+      <span class="doc-badge">وثيقة رسمية — محضر تنقيح وحصر من لهم حق التصويت واللجان</span>
+      <h1>${escapeHtml(s.electionTitle || 'تقرير بيانات الانتخابات ومن لهم حق التصويت')}</h1>
+    </div>
+    <div style="text-align:left;font-size:10.5px;color:#475569;">
+      <div>${escapeHtml(formatElectionScheduleLine())}</div>
+      <div>بصمة التقرير: <strong>${escapeHtml(reportFingerprint)}</strong></div>
+    </div>
+  </div>
+
+  <div class="preamble">
+    تم بحمد الله الاطلاع والتدقيق وتنقيح ومراجعة وكتابة بيانات الانتخابات وجداول المقيدين، وحصر أعداد من لهم حق التصويت ومن ليس لهم حق التصويت، وتوزيع اللجان الانتخابية وأعداد المصوتين المتوقعة والمسجلين بكل لجنة، وذلك على النحو الموضح أدناه:
+  </div>
+
+  <h3>أولاً: البيان الإجمالي للمقيدين والأهلية والعمليات</h3>
+  <div class="summary-grid">
+    <div class="summary-box"><span>عدد المقيدين في الجداول</span><strong>${regTotal}</strong></div>
+    <div class="summary-box"><span>من لهم حق التصويت (مؤهل 1)</span><strong style="color:#047857;">${stats.totalQualified} (المعلن: ${eligTotal})</strong></div>
+    <div class="summary-box"><span>من ليس لهم حق التصويت (0)</span><strong style="color:#be123c;">${stats.totalUnqualified}</strong></div>
+    <div class="summary-box"><span>عدد اللجان الانتخابية</span><strong>${stats.stationsCount}</strong></div>
+  </div>
+  <div class="summary-grid" style="grid-template-columns: repeat(4, 1fr);">
+    <div class="summary-box"><span>إجمالي المسجلين بالنظام</span><strong>${stats.totalRegistered}</strong></div>
+    <div class="summary-box"><span>إجمالي الاستعلامات المسجلة</span><strong>${stats.inquiryCount}</strong></div>
+    <div class="summary-box"><span>إجمالي تسجيلات الحضور</span><strong>${stats.totalCheckedIn}</strong></div>
+    <div class="summary-box"><span>إجمالي عمليات الطباعة</span><strong>${stats.printCount}</strong></div>
+  </div>
+
+  <h3>ثانياً: بيان اللجان الانتخابية وتوزيع المصوتين بكل لجنة</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>رقم اللجنة</th>
+        <th>اسم اللجنة</th>
+        <th>نوع التوزيع</th>
+        <th>المصوتون المتوقعون</th>
+        <th>المسجلون فعلياً</th>
+        <th>مؤهل (1)</th>
+        <th>غير مؤهل (0)</th>
+        <th>التابعون</th>
+        <th>الحضور</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${stationsRows || '<tr><td colspan="9">لا توجد لجان مسجلة</td></tr>'}
+    </tbody>
+  </table>
+
+  <h3>ثالثاً: الاعتماد والتوقيعات الرسمية</h3>
+  <div class="endorsement-grid">
+    <div class="endorsement-card"><div class="card-title">مُعدّ ومراجع الجداول</div>الاسم: ..........................<br/>التوقيع: ........................</div>
+    <div class="endorsement-card"><div class="card-title">رئيس اللجنة المشرفة</div>الاسم: ..........................<br/>التوقيع: ........................</div>
+    <div class="endorsement-card"><div class="card-title">الختم الرسمي والتاريخ</div>التاريخ: ..... / ..... / .........<br/>الختم:</div>
+  </div>
+
+  <div class="footer-meta">
+    <span>نظام استعلام وفرز الإلكتروني | بصمة الجهاز: ${escapeHtml(deviceFingerprint.slice(0, 16))}</span>
+    <span>تم التوليد في: ${escapeHtml(new Date().toLocaleString('ar-EG'))}</span>
+  </div>
+</body>
+</html>`;
+}
+
+async function openLegalFinalReportPreview() {
+  await recordAuditEvent('PRINT_EVENT', null, { kind: 'legal_final_report_preview' });
+  await saveState();
+  const html = await buildLegalFinalReportHtml();
+  showPrintPreview(html, 'التقرير القانوني النهائي — من لهم حق التصويت واللجان');
+}
+
+async function downloadLegalFinalReportHtml() {
+  await recordAuditEvent('PRINT_EVENT', null, { kind: 'legal_final_report_html' });
+  await saveState();
+  const html = await buildLegalFinalReportHtml();
+  downloadTextFile(buildFilename('legal_voters_report', 'html'), html, 'text/html;charset=utf-8');
+  showToast('تم تحميل التقرير القانوني النهائي بصيغة HTML القابلة للطباعة.', 'success');
+}
+
 function openLegalModal(docType) {
   if (docType === 'license') {
     document.getElementById('licenseModal')?.classList.remove('hidden');
@@ -1520,6 +1820,13 @@ const ACTIONS = {
   toggleReviewNotVerified,
   addStationManual,
   removeStation,
+  openStationEditModal,
+  closeStationEditModal,
+  saveStationEdit,
+  closeStationConflictModal,
+  exportStationsCsv,
+  openLegalFinalReportPreview,
+  downloadLegalFinalReportHtml,
   downloadStationsTemplate,
   handleStationsFileUpload,
   addVoterManual,

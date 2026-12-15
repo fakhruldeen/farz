@@ -26,6 +26,7 @@ export async function computeCheckingSettingsFingerprint(settings = {}, stations
     endTime: String(s.endTime || ''),
     lastReviewNotVerified: Boolean(s.lastReviewNotVerified),
     lastReviewDate: s.lastReviewNotVerified ? '' : String(s.lastReviewDate || ''),
+    totalRegisteredInTables: Math.max(0, parseInt(s.totalRegisteredInTables, 10) || 0),
     totalEligibleVoters: Math.max(0, parseInt(s.totalEligibleVoters, 10) || 0)
   };
   const normalizedStations = (stations || []).map((st) => ({

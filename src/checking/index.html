@@ -172,13 +172,17 @@
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
             <h3 class="text-base font-black text-civic-900 border-b border-slate-100 pb-2.5">📋 بيانات الانتخابات وقائمة الناخبين</h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div class="sm:col-span-2">
-                <label for="chkElectionTitle" class="block text-xs font-extrabold text-slate-700 mb-1">اسم الانتخابات:</label>
-                <input type="text" id="chkElectionTitle" data-ev="input" data-fn="updateChkSetting" data-arg="electionTitle" data-val="value" placeholder="مثال: انتخابات مجلس الإدارة 2026" class="w-full text-sm font-bold">
+              <div>
+                <label for="chkTotalRegistered" class="block text-xs font-extrabold text-slate-700 mb-1">عدد المقيدين في الجداول:</label>
+                <input type="number" id="chkTotalRegistered" min="0" data-ev="input" data-fn="updateChkSetting" data-arg="totalRegisteredInTables" data-val="value" placeholder="مثال: 1200" class="w-full text-sm font-bold">
               </div>
               <div>
                 <label for="chkTotalEligible" class="block text-xs font-extrabold text-slate-700 mb-1">عدد من لهم حق التصويت:</label>
                 <input type="number" id="chkTotalEligible" min="0" data-ev="input" data-fn="updateChkSetting" data-arg="totalEligibleVoters" data-val="value" placeholder="مثال: 1000" class="w-full text-sm font-bold">
+              </div>
+              <div>
+                <label for="chkElectionTitle" class="block text-xs font-extrabold text-slate-700 mb-1">اسم الانتخابات:</label>
+                <input type="text" id="chkElectionTitle" data-ev="input" data-fn="updateChkSetting" data-arg="electionTitle" data-val="value" placeholder="مثال: انتخابات مجلس الإدارة 2026" class="w-full text-sm font-bold">
               </div>
               <div>
                 <label for="chkDurationMode" class="block text-xs font-extrabold text-slate-700 mb-1">مدة الانتخابات:</label>
@@ -212,6 +216,7 @@
                 </label>
               </div>
             </div>
+            <div id="eligibleVsRegisteredAlert" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold"></div>
           </div>
 
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
@@ -223,6 +228,9 @@
               <div class="flex flex-wrap items-center gap-2">
                 <button type="button" data-ev="click" data-fn="downloadStationsTemplate" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold">
                   📥 تحميل نموذج إكسل/CSV للجان
+                </button>
+                <button type="button" data-ev="click" data-fn="exportStationsCsv" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-extrabold">
+                  📊 تصدير اللجان (CSV)
                 </button>
                 <label class="px-3 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold cursor-pointer inline-flex items-center">
                   📤 رفع ملف اللجان
@@ -282,7 +290,7 @@
             </div>
 
             <div class="flex justify-end">
-              <button type="button" data-ev="click" data-fn="setAdminStep" data-arg="2" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-black">
+              <button type="button" id="adminStep1NextBtn" data-ev="click" data-fn="setAdminStep" data-arg="2" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-black disabled:opacity-40 disabled:cursor-not-allowed">
                 التالي: إضافة من لهم حق التصويت ←
               </button>
             </div>
@@ -380,13 +388,22 @@
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <h3 class="text-base font-black text-civic-900">📊 إحصائيات اللجان ومن لهم حق التصويت</h3>
               <div class="flex flex-wrap items-center gap-2">
+                <button type="button" data-ev="click" data-fn="openLegalFinalReportPreview" class="px-3 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold">
+                  🖨️ التقرير القانوني النهائي (PDF)
+                </button>
+                <button type="button" data-ev="click" data-fn="downloadLegalFinalReportHtml" class="px-3 py-2 rounded-xl bg-civic-700 hover:bg-civic-600 text-white text-xs font-extrabold">
+                  📄 التقرير القانوني (HTML)
+                </button>
+                <button type="button" data-ev="click" data-fn="exportStationsCsv" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">
+                  🏛️ اللجان (CSV)
+                </button>
                 <button type="button" data-ev="click" data-fn="exportAllVotersCsv" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">
                   📊 كشف الأعضاء الكامل (CSV)
                 </button>
                 <button type="button" data-ev="click" data-fn="exportAllVotersHtml" class="px-3 py-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white text-xs font-extrabold">
-                  📄 كشف الأعضاء الكامل (HTML للطباعة)
+                  📄 كشف الأعضاء (HTML للطباعة)
                 </button>
-                <button type="button" data-ev="click" data-fn="exportAuditLogJson" class="px-3 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold">
+                <button type="button" data-ev="click" data-fn="exportAuditLogJson" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold">
                   📤 سجل العمليات (JSON)
                 </button>
                 <button type="button" data-ev="click" data-fn="exportAuditLogCsv" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">
@@ -809,6 +826,56 @@
         </div>
       </div>
       <iframe id="printPreviewFrame" title="معاينة الطباعة" class="w-full flex-1 min-h-[60vh] rounded-xl border border-slate-200 bg-white"></iframe>
+    </div>
+  </div>
+
+  <!-- نافذة تعديل لجنة يدوياً -->
+  <div id="stationEditModal" role="dialog" aria-modal="true" aria-labelledby="stationEditModalTitle" class="hidden fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeStationEditModal">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="stationEditModalTitle" class="text-lg font-black text-civic-900">✏️ تعديل بيانات اللجنة</h3>
+        <button type="button" data-ev="click" data-fn="closeStationEditModal" aria-label="إغلاق" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label for="editStationNum" class="block text-xs font-extrabold text-slate-700 mb-1">رقم اللجنة:</label>
+          <input type="text" id="editStationNum" class="w-full text-sm font-bold">
+        </div>
+        <div>
+          <label for="editStationName" class="block text-xs font-extrabold text-slate-700 mb-1">اسم اللجنة:</label>
+          <input type="text" id="editStationName" class="w-full text-sm font-bold">
+        </div>
+        <div>
+          <label for="editStationMode" class="block text-xs font-extrabold text-slate-700 mb-1">نوع التوزيع:</label>
+          <select id="editStationMode" class="w-full text-sm font-bold">
+            <option value="free">حر (مفتوح)</option>
+            <option value="percent">نسبة من الإجمالي (%)</option>
+            <option value="count">عدد من الإجمالي</option>
+          </select>
+        </div>
+        <div>
+          <label for="editStationVal" class="block text-xs font-extrabold text-slate-700 mb-1">القيمة:</label>
+          <input type="number" id="editStationVal" min="0" class="w-full text-sm font-bold">
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" data-ev="click" data-fn="closeStationEditModal" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">إلغاء</button>
+        <button type="button" data-ev="click" data-fn="saveStationEdit" class="px-5 py-2 rounded-xl bg-civic-900 text-white text-xs font-extrabold">حفظ التعديل</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تحذير تعارض اللجان عند الاستيراد -->
+  <div id="stationConflictModal" role="dialog" aria-modal="true" aria-labelledby="stationConflictModalTitle" class="hidden fixed inset-0 z-[70] bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeStationConflictModal">
+    <div class="bg-white rounded-2xl shadow-2xl border-2 border-rose-300 max-w-lg w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-rose-100 pb-3">
+        <h3 id="stationConflictModalTitle" class="text-lg font-black text-rose-800">⚠️ تحذير: تعارض في بيانات اللجان المستوردة</h3>
+        <button type="button" data-ev="click" data-fn="closeStationConflictModal" aria-label="إغلاق" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900">✕</button>
+      </div>
+      <div id="stationConflictBody" class="text-xs sm:text-sm text-slate-700 space-y-2 max-h-[50vh] overflow-y-auto"></div>
+      <div class="flex justify-end gap-2">
+        <button type="button" data-ev="click" data-fn="closeStationConflictModal" class="px-5 py-2 rounded-xl bg-rose-700 text-white text-xs font-extrabold">إغلاق ومراجعة الملف</button>
+      </div>
     </div>
   </div>
 

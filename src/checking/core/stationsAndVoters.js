@@ -16,10 +16,19 @@ export function computeStationCapacity(station, totalEligible) {
   return null; // free / unlimited within totalEligible
 }
 
-export function validateStationsAllocation(stations, totalEligible) {
+export function validateStationsAllocation(stations, totalEligible, totalRegisteredInTables = 0) {
   const total = Math.max(0, parseInt(totalEligible, 10) || 0);
+  const regTotal = Math.max(0, parseInt(totalRegisteredInTables, 10) || 0);
+  if (regTotal > 0 && total > regTotal) {
+    return {
+      valid: false,
+      reason: 'eligible_gt_registered',
+      error: `عدد من لهم حق التصويت (${total}) لا يجوز أن يكون أكبر من عدد المقيدين في الجداول (${regTotal}).`,
+      allocatedTotal: 0
+    };
+  }
   if (!Array.isArray(stations) || stations.length === 0) {
-    return { valid: false, error: 'يجب إضافة لجنة انتخابية واحدة على الأقل.', allocatedTotal: 0 };
+    return { valid: false, reason: 'no_stations', error: 'يجب إضافة لجنة انتخابية واحدة على الأقل.', allocatedTotal: 0 };
   }
   const seenNumbers = new Set();
   let pctSum = 0;
@@ -29,10 +38,10 @@ export function validateStationsAllocation(stations, totalEligible) {
     const num = String(st.stationNumber || '').trim();
     const name = String(st.name || '').trim();
     if (!num || !name) {
-      return { valid: false, error: 'كل لجنة يجب أن تحتوي على رقم اللجنة واسم اللجنة.', allocatedTotal: 0 };
+      return { valid: false, reason: 'missing_fields', error: 'كل لجنة يجب أن تحتوي على رقم اللجنة واسم اللجنة.', allocatedTotal: 0 };
     }
     if (seenNumbers.has(num)) {
-      return { valid: false, error: `رقم اللجنة (${num}) مكرر؛ يجب أن يكون رقم كل لجنة فريداً.`, allocatedTotal: 0 };
+      return { valid: false, reason: 'duplicate_number', error: `رقم اللجنة (${num}) مكرر؛ يجب أن يكون رقم كل لجنة فريداً.`, allocatedTotal: 0 };
     }
     seenNumbers.add(num);
 
@@ -48,6 +57,7 @@ export function validateStationsAllocation(stations, totalEligible) {
   if (pctSum > 100 + 1e-6) {
     return {
       valid: false,
+      reason: 'pct_gt_100',
       error: `مجموع النسب المخصصة للجان (${pctSum}%) يتجاوز 100%.`,
       allocatedTotal
     };
@@ -55,11 +65,40 @@ export function validateStationsAllocation(stations, totalEligible) {
   if (total > 0 && allocatedTotal > total) {
     return {
       valid: false,
+      reason: 'allocated_gt_eligible',
       error: `إجمالي الأصوات المخصصة للجان (${allocatedTotal}) يتجاوز عدد من لهم حق التصويت (${total}).`,
       allocatedTotal
     };
   }
-  return { valid: true, error: null, allocatedTotal };
+  return { valid: true, reason: null, error: null, allocatedTotal };
+}
+
+export function detectStationConflicts(existingStations = [], incomingStations = []) {
+  const byNum = new Map(existingStations.map((s) => [String(s.stationNumber).trim(), String(s.name).trim()]));
+  const byName = new Map(existingStations.map((s) => [String(s.name).trim().toLowerCase(), String(s.stationNumber).trim()]));
+  const conflicts = [];
+
+  for (const inc of incomingStations || []) {
+    const num = String(inc.stationNumber || '').trim();
+    const name = String(inc.name || '').trim();
+    if (byNum.has(num) && byNum.get(num) !== name) {
+      conflicts.push({
+        stationNumber: num,
+        existingName: byNum.get(num),
+        incomingName: name,
+        reason: `رقم اللجنة (${num}) مسجل باسم «${byNum.get(num)}» وفي الملف باسم «${name}».`
+      });
+    } else if (byName.has(name.toLowerCase()) && byName.get(name.toLowerCase()) !== num) {
+      const existingNum = byName.get(name.toLowerCase());
+      conflicts.push({
+        stationNumber: num,
+        existingName: name,
+        incomingName: name,
+        reason: `اسم اللجنة «${name}» مسجل برقم (${existingNum}) وفي الملف برقم (${num}).`
+      });
+    }
+  }
+  return { hasConflict: conflicts.length > 0, conflicts };
 }
 
 export function recomputeStationSerials(voters) {
@@ -192,10 +231,14 @@ export function addOrImportVoters({ existingVoters = [], incomingVoters = [], st
   return { ok: true, error: null, voters: finalVoters, addedCount, notices };
 }
 
-export function computeCheckingStats({ settings = {}, stations = [], voters = [], attendance = {} }) {
+export function computeCheckingStats({ settings = {}, stations = [], voters = [], attendance = {}, events = [] }) {
+  const totalRegisteredInTables = Math.max(0, parseInt(settings.totalRegisteredInTables, 10) || 0);
   const totalEligibleSetting = Math.max(0, parseInt(settings.totalEligibleVoters, 10) || 0);
   const attMap = attendance && typeof attendance === 'object' ? attendance : {};
   const list = Array.isArray(voters) ? voters : [];
+  const evList = Array.isArray(events) ? events : [];
+  const inquiryCount = evList.filter((e) => e && e.type === 'VOTER_INQUIRY').length;
+  const printCount = evList.filter((e) => e && e.type === 'PRINT_EVENT').length;
 
   const totalRegistered = list.length;
   const byStation = new Map();
@@ -242,6 +285,7 @@ export function computeCheckingStats({ settings = {}, stations = [], voters = []
   });
 
   return {
+    totalRegisteredInTables,
     totalEligibleSetting,
     totalRegistered,
     totalQualified,
@@ -249,6 +293,8 @@ export function computeCheckingStats({ settings = {}, stations = [], voters = []
     totalPrimary,
     totalDependents,
     totalCheckedIn,
+    inquiryCount,
+    printCount,
     stationsCount: perStation.length,
     perStation
   };
