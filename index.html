@@ -54,10 +54,10 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="./icon-192.png">
   <link id="faviconLink" rel="icon" type="image/png" href="./icon-192.png">
 
-  <meta name="farz-app-version" content="14c535296b02">
+  <meta name="farz-app-version" content="a7eefd0814fb">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
-  <script type="module" crossorigin src="./assets/index-CErNgemV.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CfvSQo26.css">
+  <script type="module" crossorigin src="./assets/index-58Rgv8e7.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BaeG2inz.css">
 </head>
 <body class="bg-slate-50 text-slate-900">
 
@@ -950,19 +950,19 @@
          ========================================================= -->
     <section id="stage-results" class="hidden space-y-6">
       <!-- شريط الإجراءات العلوي للنتائج -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="min-w-0">
           <h2 id="resultsElectionTitle" class="text-lg sm:text-xl font-black text-slate-900">النتيجة النهائية للفرز</h2>
           <p id="resultsMetaSubtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5"></p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" data-ev="click" data-fn="switchStage" data-arg="tally" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+          <button type="button" data-ev="click" data-fn="switchStage" data-arg="tally" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap h-10 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">
             ← العودة للفرز
           </button>
-          <button type="button" data-ev="click" data-fn="exportCsv" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-sm">
+          <button type="button" data-ev="click" data-fn="exportCsv" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap h-10 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-sm">
             📊 تصدير إكسل (CSV)
           </button>
-          <button type="button" id="openPrintPreviewBtn" data-ev="click" data-fn="openPrintPreviewModal" disabled title="اضغط «اعتماد النتيجة وإنهاء عملية الفرز» أسفل الصفحة لتفعيل المعاينة والطباعة" class="px-4 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold shadow-sm opacity-50 transition">
+          <button type="button" id="openPrintPreviewBtn" data-ev="click" data-fn="openPrintPreviewModal" disabled title="اضغط «اعتماد النتيجة وإنهاء عملية الفرز» أسفل الصفحة لتفعيل المعاينة والطباعة" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap h-10 px-4 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold shadow-sm opacity-50 transition">
             🖨️ معاينة وطباعة محضر الفرز / PDF
           </button>
         </div>
