@@ -380,11 +380,17 @@
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <h3 class="text-base font-black text-civic-900">📊 إحصائيات اللجان ومن لهم حق التصويت</h3>
               <div class="flex flex-wrap items-center gap-2">
-                <button type="button" data-ev="click" data-fn="exportAuditLogJson" class="px-3 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold">
-                  📤 تصدير سجل العمليات (JSON)
+                <button type="button" data-ev="click" data-fn="exportAllVotersCsv" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">
+                  📊 كشف الأعضاء الكامل (CSV)
                 </button>
-                <button type="button" data-ev="click" data-fn="exportAuditLogCsv" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">
-                  📊 تصدير سجل العمليات (CSV)
+                <button type="button" data-ev="click" data-fn="exportAllVotersHtml" class="px-3 py-2 rounded-xl bg-civic-800 hover:bg-civic-700 text-white text-xs font-extrabold">
+                  📄 كشف الأعضاء الكامل (HTML للطباعة)
+                </button>
+                <button type="button" data-ev="click" data-fn="exportAuditLogJson" class="px-3 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold">
+                  📤 سجل العمليات (JSON)
+                </button>
+                <button type="button" data-ev="click" data-fn="exportAuditLogCsv" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">
+                  📋 سجل العمليات (CSV)
                 </button>
               </div>
             </div>
@@ -426,17 +432,29 @@
             </button>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <button type="button" data-ev="click" data-fn="exportAllVotersCsv" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">
+              📊 كشف الكل (CSV)
+            </button>
+            <button type="button" data-ev="click" data-fn="exportAllVotersHtml" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">
+              📄 كشف الكل (HTML للطباعة)
+            </button>
             <button type="button" data-ev="click" data-fn="openFullPdfPrintPreview" class="px-3.5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold">
               🖨️ طباعة الكشف الكامل (PDF واحد)
             </button>
           </div>
         </div>
 
-        <div id="inqStationFilterWrap" class="hidden flex flex-wrap items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+        <div id="inqStationFilterWrap" class="hidden flex flex-wrap items-center gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200">
           <label for="inqStationSelect" class="text-xs font-extrabold text-slate-700">اختر اللجنة:</label>
           <select id="inqStationSelect" data-ev="change" data-fn="renderInquiryResults" class="text-xs sm:text-sm font-bold min-w-[200px]"></select>
-          <button type="button" data-ev="click" data-fn="exportSelectedInquiryStationJson" class="px-3.5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold">
-            📤 تصدير ملف JSON لهذه اللجنة
+          <button type="button" data-ev="click" data-fn="exportSelectedInquiryStationJson" class="px-3 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold">
+            📤 JSON للجنة
+          </button>
+          <button type="button" data-ev="click" data-fn="exportSelectedStationVotersCsv" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold">
+            📊 CSV للجنة
+          </button>
+          <button type="button" data-ev="click" data-fn="exportSelectedStationVotersHtml" class="px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-extrabold">
+            📄 HTML للطباعة
           </button>
         </div>
 
@@ -571,16 +589,129 @@
     </div>
   </div>
 
-  <!-- نافذة الوثائق القانونية -->
-  <div id="legalDocModal" role="dialog" aria-modal="true" aria-labelledby="legalDocModalTitle" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeLegalModal">
+  <!-- نافذة الوثائق المختصرة (عن استعلام وفرز) -->
+  <div id="legalDocModal" role="dialog" aria-modal="true" aria-labelledby="legalDocModalTitle" class="hidden fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeLegalModal">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[85vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 id="legalDocModalTitle" class="text-lg font-black text-civic-900">الوثائق القانونية</h3>
+        <h3 id="legalDocModalTitle" class="text-lg font-black text-civic-900">عن استعلام وفرز</h3>
         <button type="button" data-ev="click" data-fn="closeLegalModal" aria-label="إغلاق" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900">✕</button>
       </div>
       <div id="legalDocModalBody" class="text-xs sm:text-sm text-slate-700 leading-relaxed space-y-3"></div>
       <div class="flex justify-end">
         <button type="button" data-ev="click" data-fn="closeLegalModal" class="px-5 py-2 rounded-xl bg-civic-900 text-white text-xs font-extrabold">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة الرخصة الكاملة (مطابقة لتطبيق فرز) -->
+  <div id="licenseModal" role="dialog" aria-modal="true" aria-label="رخصة الاستخدام" class="hidden fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeLicenseModal">
+    <div style="max-width: 48rem;" class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">📜</span>
+          <div>
+            <h3 class="text-base sm:text-lg font-black text-civic-900">رخصة استخدام برمجيات «فرز / استعلام» للأغراض غير الربحية وغير التجارية</h3>
+            <p class="text-xs text-slate-500 font-semibold">Farz Non-Commercial / Non-Profit Software License</p>
+          </div>
+        </div>
+        <button type="button" data-ev="click" data-fn="closeLicenseModal" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <div class="p-3.5 rounded-xl bg-civic-50 border border-civic-200 space-y-2">
+          <h4 class="font-black text-civic-900 text-sm">النص العربي القانوني</h4>
+          <p class="font-bold text-slate-800">جميع الحقوق محفوظة © 2026 محمد فؤاد فخرالدين (<a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="underline text-civic-900">fakhr.me</a>)</p>
+          <ol class="space-y-1.5 pr-4" style="list-style: decimal;">
+            <li><strong>منح الترخيص (الاستخدام غير الربحي وغير التجاري فقط):</strong> يمنح مالك حقوق النشر للمرخَّص له، مجاناً ودون مقابل، ترخيصاً غير حصري وغير قابل للتحويل لاستخدام البرنامج ووثائقه حصراً <strong>للأغراض غير الربحية، وغير التجارية، والتعليمية، والشخصية، أو لأعمال الانتخابات المدنية</strong> (الجمعيات الأهلية، النقابات، المؤسسات غير الهادفة للربح، واللجان المجتمعية).</li>
+            <li><strong>حظر الاستخدام التجاري:</strong> يُحظر حظراً باتاً بيع البرنامج أو تأجيره أو ترخيصه من الباطن أو استغلاله مقابل عائد مادي دون إذن كتابي مسبق.</li>
+            <li><strong>الإسناد وحفظ إشعارات الحقوق:</strong> يلتزم المرخَّص له بالإبقاء على إشعار حقوق النشر ونسبة العمل لمؤلفه (محمد فؤاد فخرالدين — fakhr.me) والنص الكامل للرخصة.</li>
+            <li><strong>إخلاء المسؤولية المطلق ومسؤولية المستخدم الكاملة:</strong> يُقدَّم البرنامج وكوده البرمجي «كما هو» (AS IS) دون أي ضمانات صريحة أو ضمنية. ويتم استخدام البرنامج على مسؤولية المستخدم وحده، ويلتزم المستخدم واللجنة بالتحقق المستقل واليدوي من صحة جميع البيانات والنتائج ومطابقتها مع الكشوف والأوراق الفعلية قبل الاعتماد، ولا يتحمل المؤلف أو الكود البرمجي أي مسؤولية قانونية في أي وقت.</li>
+            <li><strong>طلبات التراخيص التجارية:</strong> عبر <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="underline text-civic-900 font-bold">https://fakhr.me</a>.</li>
+          </ol>
+        </div>
+        <div dir="ltr" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-left">
+          <h4 class="font-black text-slate-900 text-sm">English Legal Text</h4>
+          <p class="font-bold text-slate-800">Copyright (c) 2026 Mohamed Fouad Fakhruldeen (<a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="underline text-civic-900">https://fakhr.me</a>)</p>
+          <ol class="space-y-1.5 pl-4" style="list-style: decimal;">
+            <li><strong>Grant of License (Non-Commercial &amp; Non-Profit Use Only):</strong> Free non-exclusive, non-transferable, revocable license solely for non-profit, non-commercial, educational, personal, or civic election purposes.</li>
+            <li><strong>Prohibition of Commercial Use:</strong> Any commercial sale, rental, SaaS, or financial exploitation without prior written permission is strictly prohibited.</li>
+            <li><strong>Attribution &amp; Notice Preservation:</strong> Retain copyright notice, author attribution, and full license text in all copies.</li>
+            <li><strong>Disclaimer of Warranty, Sole User Risk &amp; Absolute Exclusion of Liability:</strong> THE SOFTWARE AND SOURCE CODE ARE PROVIDED "AS IS", "WITH ALL FAULTS", WITHOUT WARRANTY OF ANY KIND. USE IS STRICTLY AT THE USER'S SOLE RISK. THE USER AND COMMITTEE ARE SOLELY RESPONSIBLE FOR INDEPENDENTLY VERIFYING ALL LISTS, COUNTS, AND OUTPUTS AGAINST PHYSICAL RECORDS. IN NO EVENT SHALL THE AUTHOR OR THE CODE BE LIABLE FOR ANY CLAIM OR DAMAGES.</li>
+            <li><strong>Commercial Inquiries:</strong> <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="underline text-civic-900 font-bold">https://fakhr.me</a>.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="pt-2 border-t border-slate-100 flex justify-end">
+        <button type="button" data-ev="click" data-fn="closeLicenseModal" class="px-5 py-2 rounded-xl bg-civic-900 text-white text-xs sm:text-sm font-extrabold">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة السياسات القانونية الكاملة (GDPR / ePrivacy / CCPA / Terms / Cookies) -->
+  <div id="legalDocsModal" role="dialog" aria-modal="true" aria-labelledby="legalDocsModalTitle" class="hidden fixed inset-0 z-[70] bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeLegalDocsModal">
+    <div style="max-width: 54rem;" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 bg-civic-900 text-white shrink-0">
+        <div>
+          <h3 id="legalDocsModalTitle" class="text-base sm:text-lg font-black">الوثائق القانونية والخصوصية</h3>
+          <p class="text-[11px] text-civic-100 mt-0.5">Privacy Policy (GDPR, ePrivacy, CCPA &amp; More) • Terms of Service • Cookies &amp; Local Storage</p>
+        </div>
+        <button type="button" data-ev="click" data-fn="closeLegalDocsModal" class="p-1.5 rounded-lg text-white hover:bg-civic-800" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 px-5 py-3 bg-slate-50 border-b border-slate-200 shrink-0">
+        <button type="button" id="legalTabPrivacy" data-ev="click" data-fn="switchLegalDocTab" data-arg="privacy" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition">الخصوصية (GDPR / CCPA)</button>
+        <button type="button" id="legalTabTerms" data-ev="click" data-fn="switchLegalDocTab" data-arg="terms" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition">شروط الخدمة (Terms)</button>
+        <button type="button" id="legalTabCookies" data-ev="click" data-fn="switchLegalDocTab" data-arg="cookies" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition">ملفات الارتباط والتخزين (ePrivacy)</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <div id="legalPanelPrivacy" class="space-y-4">
+          <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
+            <h4 class="font-black text-emerald-950">١. المبدأ الأساسي للخصوصية (تشغيل محلي بالكامل بدون خوادم)</h4>
+            <p>يعمل نظام «فرز / استعلام» محلياً بالكامل على جهاز المستخدم دون اتصال بالإنترنت (Offline-First). لا يقوم مؤلف التطبيق أو ناشره بجمع أو استقبال أو نقل أو تخزين أو بيع أو مشاركة أي بيانات شخصية أو انتخابية.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <h4 class="font-black text-civic-900">٢. اللائحة الأوروبية (GDPR / UK GDPR) وePrivacy وCCPA</h4>
+            <ul class="list-disc pr-5 space-y-1">
+              <li><strong>انعدام المعالجة من قِبل الناشر:</strong> لا يُعد المؤلف متحكماً (Data Controller) ولا معالجاً (Data Processor)؛ وتقع مسؤولية الامتثال وأمن الجهاز على اللجنة المُشغّلة.</li>
+              <li><strong>حقوق أصحاب البيانات:</strong> تُمارس محلياً عبر التصدير أو التصفير أو مسح بيانات المتصفح.</li>
+              <li><strong>CCPA / CPRA والتشريعات المماثلة (قانون 151/2020، PIPEDA، LGPD):</strong> البيانات التي يجمعها الناشر: <strong>لا شيء (صفر بيانات)</strong>، ولا يوجد أي بيع أو تتبع إعلاني.</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2" dir="ltr">
+            <h4 class="font-black text-civic-900">English Legal Text — Privacy Policy (GDPR, ePrivacy, CCPA &amp; More)</h4>
+            <ol class="list-decimal pl-5 space-y-1">
+              <li><strong>100% Offline, Zero-Server:</strong> Zero telemetry, zero analytics, zero publisher data collection.</li>
+              <li><strong>GDPR / UK GDPR &amp; CCPA:</strong> Publisher is neither Controller nor Processor; the local committee controls all data on device.</li>
+              <li><strong>ePrivacy:</strong> Only strictly necessary <code>localStorage</code>, <code>IndexedDB</code>, and <code>Service Worker</code> cache are used.</li>
+            </ol>
+          </div>
+        </div>
+        <div id="legalPanelTerms" class="hidden space-y-4">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <h4 class="font-black text-civic-900">شروط الاستخدام والخدمة وإبراء الذمة (النص العربي القانوني)</h4>
+            <ol class="list-decimal pr-5 space-y-1.5">
+              <li><strong>قبول الشروط:</strong> بدخولك أو استخدامك للتطبيق تقر بالموافقة الكاملة على هذه الشروط والرخصة وسياسة الخصوصية.</li>
+              <li><strong>الاستخدام غير الربحي فقط:</strong> مجاني فقط للأغراض غير الربحية وغير التجارية ولجان الانتخابات المدنية.</li>
+              <li><strong>المسؤولية الكاملة للمستخدم والتحقق المستقل:</strong> تظل الكشوف والأوراق الرسمية هي المرجع القانوني الوحيد، ويتحمل المستخدم واللجنة مسؤولية مراجعة القوائم واللجان والنتائج وحفظ النسخ الاحتياطية.</li>
+              <li><strong>إخلاء المسؤولية المطلق:</strong> يُقدَّم البرنامج وكوده البرمجي «كما هو» دون أي مسؤولية قانونية على المؤلف أو الكود البرمجي في أي وقت وتحت أي ظرف.</li>
+            </ol>
+          </div>
+          <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2" dir="ltr">
+            <h4 class="font-black text-civic-900">English Legal Text — Terms of Service</h4>
+            <ol class="list-decimal pl-5 space-y-1">
+              <li><strong>Acceptance &amp; Non-Profit Use:</strong> Free solely for non-profit/civic use.</li>
+              <li><strong>Sole User Risk &amp; Verification:</strong> Physical records remain authoritative; users must independently verify all outputs.</li>
+              <li><strong>Zero Liability &amp; Indemnification:</strong> Provided "AS IS" with zero liability for the Author or source code.</li>
+            </ol>
+          </div>
+        </div>
+        <div id="legalPanelCookies" class="hidden space-y-4">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <h4 class="font-black text-civic-900">سياسة ملفات الارتباط والتخزين المحلي (ePrivacy)</h4>
+            <p>لا يستخدم التطبيق أي ملفات ارتباط إعلانية أو تتبعية، ويقتصر على التخزين المحلي الضروري تقنياً: <code>IndexedDB</code> (<code>farz-checking-db</code> و<code>farz_crypto_v1</code>) لحفظ اللجان والناخبين وسجل الاستعلامات ومفاتيح التوقيع وPIN، و<code>localStorage</code> لحفظ الموافقة القانونية ومعرّف الجهاز.</p>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end px-5 py-3 bg-slate-50 border-t border-slate-200 shrink-0">
+        <button type="button" data-ev="click" data-fn="closeLegalDocsModal" class="px-5 py-2 rounded-xl bg-civic-900 text-white text-xs font-extrabold">إغلاق</button>
       </div>
     </div>
   </div>

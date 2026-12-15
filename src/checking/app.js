@@ -575,9 +575,17 @@ function renderAdminStatsStep() {
       <td class="p-2.5 font-bold">${st.dependentsCount}</td>
       <td class="p-2.5 font-black text-emerald-800">${st.checkedInCount}</td>
       <td class="p-2.5">
-        <button type="button" data-ev="click" data-fn="exportStationJsonByNumber" data-arg="${escapeHtml(st.stationNumber)}" class="px-3 py-1.5 rounded-lg bg-civic-900 hover:bg-civic-800 text-white text-xs font-extrabold">
-          📤 تصدير JSON
-        </button>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-ev="click" data-fn="exportStationJsonByNumber" data-arg="${escapeHtml(st.stationNumber)}" class="px-2.5 py-1 rounded-lg bg-civic-900 hover:bg-civic-800 text-white text-[11px] font-extrabold">
+            📤 JSON
+          </button>
+          <button type="button" data-ev="click" data-fn="exportStationVotersCsv" data-arg="${escapeHtml(st.stationNumber)}" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-extrabold">
+            📊 CSV
+          </button>
+          <button type="button" data-ev="click" data-fn="exportStationVotersHtml" data-arg="${escapeHtml(st.stationNumber)}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-extrabold">
+            📄 HTML
+          </button>
+        </div>
       </td>
     </tr>`).join('');
 }
@@ -1221,22 +1229,43 @@ async function loadAdminPresetDemo(preset) {
   }
   state.stations = stations;
 
-  const firstNames = ['أحمد', 'محمد', 'سارة', 'منى', 'خالد', 'عمر', 'ندى', 'ريم', 'طارق', 'ياسمين', 'مصطفى', 'هبة'];
-  const middleNames = ['محمود', 'إبراهيم', 'حسن', 'عادل', 'فاروق', 'سمير', 'كريم', 'عبد الرحمن'];
-  const lastNames = ['الشناوي', 'المنصوري', 'نصار', 'فؤاد', 'السعيد', 'الجوهري', 'البنا', 'الزيني'];
+  const firstNames = [
+    'أحمد', 'محمد', 'محمود', 'إبراهيم', 'خالد', 'عمر', 'طارق', 'مصطفى',
+    'يوسف', 'كريم', 'حسن', 'حسين', 'علي', 'زياد', 'ياسين', 'آدم',
+    'سارة', 'منى', 'ندى', 'ريم', 'هبة', 'ياسمين', 'فاطمة', 'مريم',
+    'نور', 'ليلى', 'دينا', 'رنا', 'آية', 'ملك', 'سلمى', 'هدير'
+  ];
+  const middleNames = [
+    'محمود', 'إبراهيم', 'حسن', 'عادل', 'فاروق', 'سمير', 'كريم', 'عبد الرحمن',
+    'سعد', 'كمال', 'رفعت', 'صلاح', 'جمال', 'شريف', 'وليد', 'هشام',
+    'أيمن', 'تامر', 'عماد', 'ماجد', 'مجدي', 'نبيل', 'فتحي', 'صبري',
+    'سليمان', 'مختار', 'زكريا', 'منير', 'فوزي', 'محسن', 'عصام', 'رأفت'
+  ];
+  const thirdNames = [
+    'عبد الله', 'عبد العزيز', 'عبد الحميد', 'عبد الفتاح', 'السيد', 'أبو بكر', 'فهمي', 'حلمي',
+    'رشاد', 'بركات', 'سلامة', 'خليل', 'سالم', 'عطية', 'عثمان', 'داود',
+    'موسى', 'عيسى', 'يحيى', 'نوح', 'صادق', 'أمين', 'راضي', 'ماهر',
+    'بهجت', 'فكري', 'مرسي', 'عمران', 'حمدي', 'شوقي', 'ناجي', 'صالح'
+  ];
+  const familyNames = [
+    'الشناوي', 'المنصوري', 'نصار', 'فؤاد', 'السعيد', 'الجوهري', 'البنا', 'الزيني',
+    'الشرقاوي', 'الغريب', 'المصري', 'الهلالي', 'الشافعي', 'الحسيني', 'النجار', 'العربي',
+    'البيومي', 'الطنطاوي', 'الدمياطي', 'الفيومي', 'الدسوقي', 'القاضي', 'الوكيل', 'الشريف', 'الخطيب'
+  ];
 
   const incoming = new Array(voterCount);
   for (let i = 0; i < voterCount; i++) {
-    const fn = firstNames[i % firstNames.length];
-    const mn = middleNames[(i >> 2) % middleNames.length];
-    const ln = lastNames[(i >> 4) % lastNames.length];
+    const fn = firstNames[(i * 7) % firstNames.length];
+    const mn = middleNames[(i * 13 + 3) % middleNames.length];
+    const tn = thirdNames[(i * 17 + 5) % thirdNames.length];
+    const ln = familyNames[(i * 19 + 11) % familyNames.length];
     const stNum = String((i % stationCount) + 1);
     const idNumber = String(10001 + i);
     const qualified = (i % 20 === 19) ? 0 : 1;
     // ~15% dependents pointing to an earlier primary member
     const parent = (i >= 5 && i % 7 === 0) ? String(10001 + (i - 5)) : '';
     incoming[i] = {
-      name: `${fn} ${mn} ${ln}`,
+      name: `${fn} ${mn} ${tn} ${ln}`,
       id_number: idNumber,
       qualified,
       station: parent ? '' : stNum,
@@ -1327,22 +1356,133 @@ function openAboutModal() {
   openLegalModal('about');
 }
 
+function buildVotersListCsvString(votersList) {
+  const rows = [
+    ['المعرف التلقائي', 'الاسم بالكامل', 'رقم العضوية / القومي', 'أهلية التصويت', 'رقم اللجنة', 'اسم اللجنة', 'الرقم داخل اللجنة', 'معرف العضو الأساسي (التابع له)']
+  ];
+  for (const v of votersList) {
+    rows.push([
+      v.id,
+      v.name,
+      v.id_number,
+      v.qualified === 1 ? '1 (نعم)' : '0 (لا)',
+      v.station,
+      getStationName(v.station),
+      v.id_station,
+      v.parent || ''
+    ]);
+  }
+  return buildCsvString(rows);
+}
+
+function buildVotersPrintableHtmlString(votersList, stationNum = null) {
+  const stFilter = stationNum ? String(stationNum).trim() : '';
+  const rowsHtml = votersList.map((v) => `
+    <tr>
+      <td>${escapeHtml(v.id)}</td>
+      <td style="text-align:right;font-weight:bold;">${escapeHtml(v.name)}</td>
+      <td>${escapeHtml(v.id_number)}</td>
+      <td style="font-weight:bold;color:${v.qualified === 1 ? '#047857' : '#be123c'};">${v.qualified === 1 ? 'نعم (1)' : 'لا (0)'}</td>
+      <td>${escapeHtml(v.station)} — ${escapeHtml(getStationName(v.station))}</td>
+      <td style="font-weight:bold;">#${escapeHtml(v.id_station)}</td>
+      <td>${escapeHtml(v.parent || '—')}</td>
+    </tr>`).join('');
+
+  return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>كشف من لهم حق التصويت</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    body { font-family: Arial, Tahoma, sans-serif; direction: rtl; color: #0f172a; font-size: 11px; margin: 16px; }
+    h1 { font-size: 17px; color: #102a43; margin: 0 0 4px; }
+    .meta { font-size: 11px; color: #475569; margin-bottom: 10px; }
+    .print-btn { margin-bottom: 10px; padding: 6px 14px; background: #102a43; color: #fff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    @media print { .print-btn { display: none; } }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #cbd5e1; padding: 5px 6px; text-align: center; }
+    th { background: #102a43; color: #fff; font-size: 11px; }
+  </style></head><body>
+  <button type="button" class="print-btn" onclick="window.print()">🖨️ طباعة الكشف</button>
+  <h1>كشف من لهم حق التصويت — ${escapeHtml(state.settings.electionTitle || 'الانتخابات')}</h1>
+  <div class="meta">${escapeHtml(formatElectionScheduleLine())} | إجمالي السجلات: ${votersList.length}${stFilter ? ` | اللجنة: ${escapeHtml(stFilter)} — ${escapeHtml(getStationName(stFilter))}` : ''}</div>
+  <table>
+    <thead><tr><th>المعرف</th><th>الاسم بالكامل</th><th>رقم العضوية/القومي</th><th>الأهلية</th><th>اللجنة</th><th>الرقم باللجنة</th><th>التابع له</th></tr></thead>
+    <tbody>${rowsHtml || '<tr><td colspan="7">لا توجد بيانات</td></tr>'}</tbody>
+  </table></body></html>`;
+}
+
+function exportAllVotersCsv() {
+  downloadTextFile(buildFilename('all_voters', 'csv'), buildVotersListCsvString(state.voters), 'text/csv;charset=utf-8');
+  showToast(`تم تصدير كشف الأعضاء الكامل (${state.voters.length} عضو) بصيغة CSV.`, 'success');
+}
+
+function exportAllVotersHtml() {
+  downloadTextFile(buildFilename('all_voters_printable', 'html'), buildVotersPrintableHtmlString(state.voters, null), 'text/html;charset=utf-8');
+  showToast(`تم تصدير كشف الأعضاء الكامل (${state.voters.length} عضو) كملف HTML قابل للطباعة.`, 'success');
+}
+
+function exportStationVotersCsv(stationNum) {
+  const list = state.voters.filter((v) => String(v.station) === String(stationNum));
+  downloadTextFile(buildFilename(`station_${stationNum}_voters`, 'csv'), buildVotersListCsvString(list), 'text/csv;charset=utf-8');
+  showToast(`تم تصدير كشف لجنة ${stationNum} (${list.length} عضو) بصيغة CSV.`, 'success');
+}
+
+function exportStationVotersHtml(stationNum) {
+  const list = state.voters.filter((v) => String(v.station) === String(stationNum));
+  downloadTextFile(buildFilename(`station_${stationNum}_printable`, 'html'), buildVotersPrintableHtmlString(list, stationNum), 'text/html;charset=utf-8');
+  showToast(`تم تصدير كشف لجنة ${stationNum} (${list.length} عضو) كملف HTML قابل للطباعة.`, 'success');
+}
+
+function exportSelectedStationVotersCsv() {
+  const stNum = document.getElementById('inqStationSelect')?.value;
+  if (!stNum) { showToast('اختر لجنة أولاً.', 'warning'); return; }
+  exportStationVotersCsv(stNum);
+}
+
+function exportSelectedStationVotersHtml() {
+  const stNum = document.getElementById('inqStationSelect')?.value;
+  if (!stNum) { showToast('اختر لجنة أولاً.', 'warning'); return; }
+  exportStationVotersHtml(stNum);
+}
+
 function openLegalModal(docType) {
+  if (docType === 'license') {
+    document.getElementById('licenseModal')?.classList.remove('hidden');
+    return;
+  }
+  if (docType === 'privacy' || docType === 'terms' || docType === 'cookies') {
+    switchLegalDocTab(docType);
+    document.getElementById('legalDocsModal')?.classList.remove('hidden');
+    return;
+  }
   const modal = document.getElementById('legalDocModal');
   const titleEl = document.getElementById('legalDocModalTitle');
   const bodyEl = document.getElementById('legalDocModalBody');
   if (!modal || !bodyEl) return;
-  const docs = {
-    license: ['📜 الرخصة غير الربحية وإخلاء المسؤولية', '<p>يُتاح تطبيق <strong>فرز / استعلام</strong> مجاناً للمؤسسات غير الهادفة للربح للاستخدام المحلي دون أدنى مسؤولية قانونية أو تعاقدية على المطوّر أو الكود البرمجي، وتقع مسؤولية مراجعة النتائج والبيانات على عاتق اللجنة والمستخدم.</p>'],
-    terms: ['⚖️ شروط الخدمة', '<p>باستخدامك للتطبيق، فإنك تقر بأنك المسؤول الوحيد عن دقة البيانات المستوردة والمُدخلة، ومطابقتها مع الكشوف الورقية الرسمية، والحفاظ على النسخ الاحتياطية.</p>'],
-    privacy: ['🔒 سياسة الخصوصية (GDPR / ePrivacy / CCPA)', '<p>لا يرسل التطبيق أي بيانات شخصية عبر الشبكة ولا يستخدم ملفات تتبع إعلانية. تُحفظ جميع البيانات محلياً في جهازك داخل IndexedDB.</p>'],
-    cookies: ['🍪 التخزين المحلي وملفات الارتباط', '<p>يستخدم التطبيق <code>IndexedDB</code> لحفظ حالة العمل وسجل الأحداث ومفتاح التوقيع غير القابل للاستخراج، و<code>localStorage</code> لحفظ الموافقة القانونية فقط.</p>'],
-    about: ['ℹ️ عن نظام استعلام وفرز', `<p>الإصدار: <code>${escapeHtml(getAppVersion())}</code> | معرّف الجهاز: <code>${escapeHtml(DEVICE_ID.slice(0, 12))}</code></p><p>بصمة الجهاز (SHA-256): <code>${escapeHtml(deviceFingerprint)}</code></p>`]
-  };
-  const [title, body] = docs[docType] || docs.about;
-  if (titleEl) titleEl.textContent = title;
-  bodyEl.innerHTML = body;
+  if (titleEl) titleEl.textContent = 'ℹ️ عن نظام استعلام وفرز';
+  bodyEl.innerHTML = `<p>الإصدار: <code>${escapeHtml(getAppVersion())}</code> | معرّف الجهاز: <code>${escapeHtml(DEVICE_ID.slice(0, 12))}</code></p><p>بصمة الجهاز (SHA-256): <code>${escapeHtml(deviceFingerprint)}</code></p>`;
   modal.classList.remove('hidden');
+}
+
+function closeLicenseModal() {
+  document.getElementById('licenseModal')?.classList.add('hidden');
+}
+
+function closeLegalDocsModal() {
+  document.getElementById('legalDocsModal')?.classList.add('hidden');
+}
+
+function switchLegalDocTab(tab) {
+  const tabs = ['privacy', 'terms', 'cookies'];
+  tabs.forEach((t) => {
+    const cap = t.charAt(0).toUpperCase() + t.slice(1);
+    const btn = document.getElementById(`legalTab${cap}`);
+    const panel = document.getElementById(`legalPanel${cap}`);
+    if (panel) panel.classList.toggle('hidden', t !== tab);
+    if (btn) {
+      btn.className = t === tab
+        ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-civic-900 text-white'
+        : 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-white text-slate-700 border border-slate-200';
+    }
+  });
 }
 
 function closeLegalModal() {
@@ -1393,6 +1533,12 @@ const ACTIONS = {
   logVoterInquiry,
   checkInVoter,
   exportSelectedInquiryStationJson,
+  exportAllVotersCsv,
+  exportAllVotersHtml,
+  exportStationVotersCsv,
+  exportStationVotersHtml,
+  exportSelectedStationVotersCsv,
+  exportSelectedStationVotersHtml,
   openSmallSlipPrintPreview,
   openFullPdfPrintPreview,
   closePrintPreviewModal,
@@ -1420,6 +1566,9 @@ const ACTIONS = {
   openAboutModal,
   openLegalModal,
   closeLegalModal,
+  closeLicenseModal,
+  closeLegalDocsModal,
+  switchLegalDocTab,
   updateConsentBtnState,
   acceptLegalConsent,
   declineLegalConsent
