@@ -101,6 +101,45 @@ export function detectStationConflicts(existingStations = [], incomingStations =
   return { hasConflict: conflicts.length > 0, conflicts };
 }
 
+export function generateUniqueArabicNames(count) {
+  const firstNames = [
+    'أحمد', 'محمد', 'محمود', 'إبراهيم', 'خالد', 'عمر', 'طارق', 'مصطفى',
+    'يوسف', 'كريم', 'حسن', 'حسين', 'علي', 'زياد', 'ياسين', 'آدم',
+    'سارة', 'منى', 'ندى', 'ريم', 'هبة', 'ياسمين', 'فاطمة', 'مريم',
+    'نور', 'ليلى', 'دينا', 'رنا', 'آية', 'ملك', 'سلمى', 'هدير'
+  ]; // 32
+  const middleNames = [
+    'محمود', 'إبراهيم', 'حسن', 'عادل', 'فاروق', 'سمير', 'كريم', 'عبد الرحمن',
+    'سعد', 'كمال', 'رفعت', 'صلاح', 'جمال', 'شريف', 'وليد', 'هشام',
+    'أيمن', 'تامر', 'عماد', 'ماجد', 'مجدي', 'نبيل', 'فتحي', 'صبري',
+    'سليمان', 'مختار', 'زكريا', 'منير', 'فوزي', 'محسن', 'عصام'
+  ]; // 31 (prime)
+  const thirdNames = [
+    'عبد الله', 'عبد العزيز', 'عبد الحميد', 'عبد الفتاح', 'السيد', 'أبو بكر', 'فهمي', 'حلمي',
+    'رشاد', 'بركات', 'سلامة', 'خليل', 'سالم', 'عطية', 'عثمان', 'داود',
+    'موسى', 'عيسى', 'يحيى', 'نوح', 'صادق', 'أمين', 'راضي', 'ماهر',
+    'بهجت', 'فكري', 'مرسي', 'عمران', 'حمدي'
+  ]; // 29 (prime)
+  const familyNames = [
+    'الشناوي', 'المنصوري', 'نصار', 'فؤاد', 'السعيد', 'الجوهري', 'البنا', 'الزيني',
+    'الشرقاوي', 'الغريب', 'المصري', 'الهلالي', 'الشافعي', 'الحسيني', 'النجار', 'العربي',
+    'البيومي', 'الطنطاوي', 'الدمياطي', 'الفيومي', 'الدسوقي', 'القاضي', 'الوكيل', 'الشريف', 'الخطيب'
+  ]; // 25
+
+  const totalSpace = 32 * 31 * 29 * 25; // 719,200
+  const names = new Array(count);
+  for (let i = 0; i < count; i++) {
+    // 7919 is prime and coprime to 719,200 -> strict bijection (0 duplicates up to 719,200)
+    const n = (i * 7919) % totalSpace;
+    const fn = firstNames[n % 32];
+    const mn = middleNames[Math.floor(n / 32) % 31];
+    const tn = thirdNames[Math.floor(n / 992) % 29];
+    const ln = familyNames[Math.floor(n / 28768) % 25];
+    names[i] = `${fn} ${mn} ${tn} ${ln}`;
+  }
+  return names;
+}
+
 export function normalizeArabicForSearch(text) {
   return String(text || '')
     .toLowerCase()

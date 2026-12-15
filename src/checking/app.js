@@ -31,6 +31,7 @@ import {
   computeStationCapacity,
   validateStationsAllocation,
   detectStationConflicts,
+  generateUniqueArabicNames,
   normalizeArabicForSearch,
   validateUniqueStationSerials,
   recomputeStationSerials,
@@ -1520,43 +1521,16 @@ async function loadAdminPresetDemo(preset) {
   }
   state.stations = stations;
 
-  const firstNames = [
-    'أحمد', 'محمد', 'محمود', 'إبراهيم', 'خالد', 'عمر', 'طارق', 'مصطفى',
-    'يوسف', 'كريم', 'حسن', 'حسين', 'علي', 'زياد', 'ياسين', 'آدم',
-    'سارة', 'منى', 'ندى', 'ريم', 'هبة', 'ياسمين', 'فاطمة', 'مريم',
-    'نور', 'ليلى', 'دينا', 'رنا', 'آية', 'ملك', 'سلمى', 'هدير'
-  ];
-  const middleNames = [
-    'محمود', 'إبراهيم', 'حسن', 'عادل', 'فاروق', 'سمير', 'كريم', 'عبد الرحمن',
-    'سعد', 'كمال', 'رفعت', 'صلاح', 'جمال', 'شريف', 'وليد', 'هشام',
-    'أيمن', 'تامر', 'عماد', 'ماجد', 'مجدي', 'نبيل', 'فتحي', 'صبري',
-    'سليمان', 'مختار', 'زكريا', 'منير', 'فوزي', 'محسن', 'عصام', 'رأفت'
-  ];
-  const thirdNames = [
-    'عبد الله', 'عبد العزيز', 'عبد الحميد', 'عبد الفتاح', 'السيد', 'أبو بكر', 'فهمي', 'حلمي',
-    'رشاد', 'بركات', 'سلامة', 'خليل', 'سالم', 'عطية', 'عثمان', 'داود',
-    'موسى', 'عيسى', 'يحيى', 'نوح', 'صادق', 'أمين', 'راضي', 'ماهر',
-    'بهجت', 'فكري', 'مرسي', 'عمران', 'حمدي', 'شوقي', 'ناجي', 'صالح'
-  ];
-  const familyNames = [
-    'الشناوي', 'المنصوري', 'نصار', 'فؤاد', 'السعيد', 'الجوهري', 'البنا', 'الزيني',
-    'الشرقاوي', 'الغريب', 'المصري', 'الهلالي', 'الشافعي', 'الحسيني', 'النجار', 'العربي',
-    'البيومي', 'الطنطاوي', 'الدمياطي', 'الفيومي', 'الدسوقي', 'القاضي', 'الوكيل', 'الشريف', 'الخطيب'
-  ];
-
+  const names = generateUniqueArabicNames(voterCount);
   const incoming = new Array(voterCount);
   for (let i = 0; i < voterCount; i++) {
-    const fn = firstNames[(i * 7) % firstNames.length];
-    const mn = middleNames[(i * 13 + 3) % middleNames.length];
-    const tn = thirdNames[(i * 17 + 5) % thirdNames.length];
-    const ln = familyNames[(i * 19 + 11) % familyNames.length];
     const stNum = String((i % stationCount) + 1);
     const idNumber = String(10001 + i);
     const qualified = (i % 20 === 19) ? 0 : 1;
     // ~15% dependents pointing to an earlier primary member
     const parent = (i >= 5 && i % 7 === 0) ? String(10001 + (i - 5)) : '';
     incoming[i] = {
-      name: `${fn} ${mn} ${tn} ${ln}`,
+      name: names[i],
       id_number: idNumber,
       qualified,
       station: parent ? '' : stNum,

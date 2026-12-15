@@ -7,6 +7,7 @@ import {
   parseVotersCsv,
   validateStationsAllocation,
   detectStationConflicts,
+  generateUniqueArabicNames,
   normalizeArabicForSearch,
   validateUniqueStationSerials,
   addOrImportVoters,
@@ -239,6 +240,12 @@ describe('/checking core: PIN, CSV templates, stations & parent placement', () =
     expect(farzId).not.toBe(checkingId);
     expect(store.get('farz_device_id_v1')).toBe(farzId);
     expect(store.get('farz_checking_device_id_v1')).toBe(checkingId);
+  });
+
+  it('generates 20,000 completely unique Arabic 4-part names with zero duplicates', () => {
+    const names = generateUniqueArabicNames(20000);
+    expect(names.length).toBe(20000);
+    expect(new Set(names).size).toBe(20000);
   });
 });
 
