@@ -1173,6 +1173,88 @@ async function executeResetAll() {
   showToast('تم تصفير بيانات استعلام بالكامل.', 'info');
 }
 
+async function loadAdminPresetDemo(preset) {
+  const isLarge = preset === 'large';
+  const voterCount = isLarge ? 20000 : 20;
+  const stationCount = isLarge ? 40 : 2;
+  const t0 = Date.now();
+  const today = new Date().toISOString().slice(0, 10);
+
+  state.settings = {
+    electionTitle: isLarge
+      ? 'انتخابات تجريبية موسّعة (20,000 مصوت / 40 لجنة)'
+      : 'انتخابات تجريبية مصغّرة (20 مصوت / لجنتان)',
+    durationMode: 'single',
+    startDate: today,
+    startTime: '09:00',
+    endDate: today,
+    endTime: '17:00',
+    lastReviewDate: today,
+    lastReviewNotVerified: false,
+    totalEligibleVoters: voterCount
+  };
+
+  const perCap = Math.floor(voterCount / stationCount);
+  const stations = [];
+  for (let s = 1; s <= stationCount; s++) {
+    stations.push({
+      stationNumber: String(s),
+      name: `اللجنة الفرعية ${s}`,
+      allocationMode: s === stationCount ? 'free' : 'count',
+      allocationValue: s === stationCount ? 0 : perCap
+    });
+  }
+  state.stations = stations;
+
+  const firstNames = ['أحمد', 'محمد', 'سارة', 'منى', 'خالد', 'عمر', 'ندى', 'ريم', 'طارق', 'ياسمين', 'مصطفى', 'هبة'];
+  const middleNames = ['محمود', 'إبراهيم', 'حسن', 'عادل', 'فاروق', 'سمير', 'كريم', 'عبد الرحمن'];
+  const lastNames = ['الشناوي', 'المنصوري', 'نصار', 'فؤاد', 'السعيد', 'الجوهري', 'البنا', 'الزيني'];
+
+  const incoming = new Array(voterCount);
+  for (let i = 0; i < voterCount; i++) {
+    const fn = firstNames[i % firstNames.length];
+    const mn = middleNames[(i >> 2) % middleNames.length];
+    const ln = lastNames[(i >> 4) % lastNames.length];
+    const stNum = String((i % stationCount) + 1);
+    const idNumber = String(10001 + i);
+    const qualified = (i % 20 === 19) ? 0 : 1;
+    // ~15% dependents pointing to an earlier primary member
+    const parent = (i >= 5 && i % 7 === 0) ? String(10001 + (i - 5)) : '';
+    incoming[i] = {
+      name: `${fn} ${mn} ${ln}`,
+      id_number: idNumber,
+      qualified,
+      station: parent ? '' : stNum,
+      parent
+    };
+  }
+
+  const res = addOrImportVoters({
+    existingVoters: [],
+    incomingVoters: incoming,
+    stations: state.stations,
+    totalEligible: voterCount
+  });
+  if (!res.ok) {
+    showToast(res.error || 'تعذر إنشاء البيانات التجريبية.', 'error');
+    return;
+  }
+  state.voters = res.voters;
+  state.attendance = {};
+  registerCurrentDeviceTrusted();
+  await recordAuditEvent('SETUP_CHANGE', null, {
+    action: 'admin_preset_demo_loaded',
+    preset,
+    stationsCount: stationCount,
+    votersCount: state.voters.length
+  });
+  await chkReplaceFullState(state);
+  currentAdminStep = 3;
+  renderAdminStage();
+  const elapsedMs = Math.round(Date.now() - t0);
+  showToast(`تم توليد ${state.voters.length.toLocaleString('ar-EG')} مصوت على ${stationCount} لجنة في ${elapsedMs} مللي ثانية.`, 'success');
+}
+
 async function confirmLoadDemoData() {
   const today = new Date().toISOString().slice(0, 10);
   state.settings = {
@@ -1316,6 +1398,7 @@ const ACTIONS = {
   closeResetModal,
   executeResetAll,
   confirmLoadDemoData,
+  loadAdminPresetDemo,
   openHelpModal,
   closeHelpModal,
   openInstallModal,

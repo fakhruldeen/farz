@@ -6,13 +6,13 @@
   <title>استعلام | نظام الاستعلام عن اللجان ومن لهم حق التصويت — فرز</title>
   <meta name="description" content="نظام استعلام الإلكتروني — إدارة قوائم من لهم حق التصويت واللجان الانتخابية، التبعية، الاستعلام السريع، وطباعة بطاقات اللجان دون إنترنت.">
   <meta name="theme-color" content="#102a43">
-  <meta name="farz-app-version" content="517fa3d4948d">
+  <meta name="farz-app-version" content="cf76a6372ca5">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
   <link rel="manifest" href="../manifest.json">
   <link rel="apple-touch-icon" href="../icon-192.png">
   <link rel="icon" type="image/png" href="../icon-192.png">
   <style>@media print{header,footer,.no-print,#toastContainer{display:none!important}body{background:#fff!important}main{margin:0!important;padding:0!important}}</style>
-  <script type="module" crossorigin src="../assets/checking-CUkWeoQ0.js"></script>
+  <script type="module" crossorigin src="../assets/checking-47kqRNDJ.js"></script>
   <link rel="modulepreload" crossorigin href="../assets/core-evDQ0t7S.js">
   <link rel="stylesheet" crossorigin href="../assets/core-ZGtePEsU.css">
 </head>
@@ -150,9 +150,17 @@
             <button type="button" id="adminTabBtn2" data-ev="click" data-fn="setAdminStep" data-arg="2" class="px-4 py-2 rounded-xl text-xs font-black bg-slate-100 text-slate-700">2. من لهم حق التصويت</button>
             <button type="button" id="adminTabBtn3" data-ev="click" data-fn="setAdminStep" data-arg="3" class="px-4 py-2 rounded-xl text-xs font-black bg-slate-100 text-slate-700">3. الإحصائيات والتصدير</button>
           </div>
-          <button type="button" data-ev="click" data-fn="lockAdminWorkspace" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-extrabold">
-            🔒 قفل الإدارة
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="adminDemoSmallBtn" data-ev="click" data-fn="loadAdminPresetDemo" data-arg="small" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-extrabold">
+              🧪 تجربة: 20 مصوت / لجنتين
+            </button>
+            <button type="button" id="adminDemoLargeBtn" data-ev="click" data-fn="loadAdminPresetDemo" data-arg="large" class="px-3 py-2 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 border border-civic-200 text-xs font-extrabold">
+              🧪 تجربة: 20,000 مصوت / 40 لجنة
+            </button>
+            <button type="button" data-ev="click" data-fn="lockAdminWorkspace" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-extrabold">
+              🔒 قفل الإدارة
+            </button>
+          </div>
         </div>
 
         <!-- خطوة 1: بيانات الانتخابات واللجان -->

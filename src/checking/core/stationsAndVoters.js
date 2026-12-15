@@ -193,33 +193,45 @@ export function computeCheckingStats({ settings = {}, stations = [], voters = []
   const list = Array.isArray(voters) ? voters : [];
 
   const totalRegistered = list.length;
-  const totalQualified = list.filter((v) => v.qualified === 1).length;
+  const byStation = new Map();
+  let totalQualified = 0;
+  let totalDependents = 0;
+  for (const v of list) {
+    if (v.qualified === 1) totalQualified++;
+    const isDep = String(v.parent || '').trim() !== '';
+    if (isDep) totalDependents++;
+    const stKey = String(v.station || '').trim();
+    let bucket = byStation.get(stKey);
+    if (!bucket) {
+      bucket = { total: 0, qualified: 0, dependents: 0, checkedIn: 0 };
+      byStation.set(stKey, bucket);
+    }
+    bucket.total++;
+    if (v.qualified === 1) bucket.qualified++;
+    if (isDep) bucket.dependents++;
+    if (attMap[v.id_number]) bucket.checkedIn++;
+  }
   const totalUnqualified = totalRegistered - totalQualified;
-  const totalDependents = list.filter((v) => String(v.parent || '').trim() !== '').length;
   const totalPrimary = totalRegistered - totalDependents;
   const totalCheckedIn = Object.keys(attMap).length;
 
   const perStation = (stations || []).map((st) => {
     const stNum = String(st.stationNumber).trim();
-    const stVoters = list.filter((v) => String(v.station || '').trim() === stNum);
-    const qualifiedCount = stVoters.filter((v) => v.qualified === 1).length;
-    const unqualifiedCount = stVoters.length - qualifiedCount;
-    const dependentsCount = stVoters.filter((v) => String(v.parent || '').trim() !== '').length;
-    const checkedInCount = stVoters.filter((v) => Boolean(attMap[v.id_number])).length;
+    const b = byStation.get(stNum) || { total: 0, qualified: 0, dependents: 0, checkedIn: 0 };
     const cap = computeStationCapacity(st, totalEligibleSetting);
-    const remainingCapacity = cap === null ? null : Math.max(0, cap - stVoters.length);
+    const remainingCapacity = cap === null ? null : Math.max(0, cap - b.total);
     return {
       stationNumber: stNum,
       name: st.name,
       allocationMode: st.allocationMode || 'free',
       allocationValue: st.allocationValue || 0,
-      expectedVotes: cap === null ? stVoters.length : cap,
+      expectedVotes: cap === null ? b.total : cap,
       capacityLimit: cap,
-      assignedCount: stVoters.length,
-      qualifiedCount,
-      unqualifiedCount,
-      dependentsCount,
-      checkedInCount,
+      assignedCount: b.total,
+      qualifiedCount: b.qualified,
+      unqualifiedCount: b.total - b.qualified,
+      dependentsCount: b.dependents,
+      checkedInCount: b.checkedIn,
       remainingCapacity
     };
   });

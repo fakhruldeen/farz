@@ -107,6 +107,46 @@ describe('/checking core: PIN, CSV templates, stations & parent placement', () =
     expect(stats.perStation[0].expectedVotes).toBe(50);
     expect(stats.perStation[0].remainingCapacity).toBe(48);
   });
+
+  it('handles 20,000 voters across 40 stations with parent dependencies cleanly', () => {
+    const stations = [];
+    for (let s = 1; s <= 40; s++) {
+      stations.push({
+        stationNumber: String(s),
+        name: `لجنة ${s}`,
+        allocationMode: s === 40 ? 'free' : 'count',
+        allocationValue: s === 40 ? 0 : 500
+      });
+    }
+    const incoming = [];
+    for (let i = 0; i < 20000; i++) {
+      const parent = (i >= 5 && i % 7 === 0) ? String(10001 + (i - 5)) : '';
+      incoming.push({
+        name: `ناخب ${i + 1}`,
+        id_number: String(10001 + i),
+        qualified: i % 20 === 19 ? 0 : 1,
+        station: parent ? '' : String((i % 40) + 1),
+        parent
+      });
+    }
+    const res = addOrImportVoters({
+      existingVoters: [],
+      incomingVoters: incoming,
+      stations,
+      totalEligible: 20000
+    });
+    expect(res.ok).toBe(true);
+    expect(res.voters.length).toBe(20000);
+    const stats = computeCheckingStats({
+      settings: { totalEligibleVoters: 20000 },
+      stations,
+      voters: res.voters,
+      attendance: {}
+    });
+    expect(stats.stationsCount).toBe(40);
+    expect(stats.totalRegistered).toBe(20000);
+    expect(stats.totalDependents).toBeGreaterThan(2500);
+  });
 });
 
 describe('/checking security: deviceFingerprint, signed station packages, merge & audit CSV', () => {
