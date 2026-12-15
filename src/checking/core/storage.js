@@ -111,10 +111,11 @@ export async function chkReplaceFullState(stateObj) {
 export async function chkClearAllData() {
   if (typeof indexedDB === 'undefined') return;
   const db = await openCheckingDb();
-  const tx = db.transaction([STORE_SNAPSHOT, STORE_SETTINGS, STORE_EVENTS], 'readwrite');
+  const tx = db.transaction([STORE_SNAPSHOT, STORE_SETTINGS, STORE_EVENTS, STORE_ADMIN_PIN], 'readwrite');
   tx.objectStore(STORE_SNAPSHOT).clear();
   tx.objectStore(STORE_SETTINGS).clear();
   tx.objectStore(STORE_EVENTS).clear();
+  tx.objectStore(STORE_ADMIN_PIN).clear();
   await txDone(tx);
 }
 

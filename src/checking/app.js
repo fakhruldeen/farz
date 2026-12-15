@@ -1494,10 +1494,11 @@ async function executeResetAll() {
     return;
   }
   await chkClearAllData();
+  adminUnlocked = false;
   state = createDefaultCheckingState();
   closeResetModal();
   switchMode('home');
-  showToast('تم تصفير بيانات استعلام بالكامل.', 'info');
+  showToast('تم تصفير بيانات استعلام وإلغاء رقم PIN بنجاح؛ يمكنك تعيين رقم PIN جديد عند فتح الإدارة.', 'info');
 }
 
 async function loadAdminPresetDemo(preset) {
