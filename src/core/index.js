@@ -25,22 +25,8 @@ export {
   appendEvent,
   verifyEventChain,
   deriveBallotsFromEvents,
-  deriveStatusOverridesFromEvents,
-  deriveTieDecisionsFromEvents
+  deriveStatusOverridesFromEvents
 } from './eventLog.js';
-export {
-  VOTE_METHODS,
-  PR_METHODS,
-  QUOTA_PLACEMENT_MODES,
-  PR_METHOD_LABELS_AR,
-  VOTE_METHOD_LABELS_AR,
-  validateOfficesAndLists,
-  normalizeQuotasList,
-  allocatePrSeats,
-  applyQuotasAfterCount,
-  getBallotsForOffice,
-  computeMultiOfficeResults
-} from './officesLists.js';
 export {
   EXPORT_SCHEMA_VERSION,
   computeSettingsFingerprint,
@@ -67,7 +53,6 @@ export {
   idbSaveStateSnapshot,
   idbLoadFullState,
   idbClearAllState,
-  idbReplaceFullState,
   idbMigrateFromState,
   setSimulatedIdbFailure
 } from './storageDb.js';

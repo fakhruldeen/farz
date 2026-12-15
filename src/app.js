@@ -18,12 +18,6 @@
       verifyEventChain,
       deriveBallotsFromEvents,
       deriveStatusOverridesFromEvents,
-      deriveTieDecisionsFromEvents,
-      VOTE_METHOD_LABELS_AR,
-      PR_METHOD_LABELS_AR,
-      validateOfficesAndLists,
-      normalizeQuotasList,
-      computeMultiOfficeResults,
       buildExportPackage,
       buildDeviceEnrollmentPackage,
       computeBoxCloseReceipt,
@@ -36,7 +30,6 @@
       idbSaveStateSnapshot,
       idbLoadFullState,
       idbClearAllState,
-      idbReplaceFullState,
       idbMigrateFromState,
       setSimulatedIdbFailure
     } from './core/index.js';
@@ -165,7 +158,6 @@
           tallyEndDate: today,
           tallyEndTime: '',
           boxMode: 'single',
-          acclaimUnopposed: false,
           deviceKeyRegistry: [],
           committeeDecisionType: 'اعتماد النتيجة وإعلانها',
           committeeDecision: '',
@@ -178,16 +170,11 @@
           { id: 'box_1', name: 'صندوق 1', capacity: 0 }
         ],
         activeBoxId: 'box_1',
-        offices: [],
-        lists: [],
-        activeTallyOfficeId: '',
-        exportedOnce: false,
         candidates: [],
         committeeMembers: [],
         observers: [],
         ballots: [],
         statusOverrides: {},
-        tieDecisions: {},
         tallyPaused: false,
         pauseLogs: [],
         tallyFinished: false,
@@ -267,26 +254,6 @@
         idbSaveStateSnapshot(state).catch((e) => {
           console.error('تعذر حفظ لقطة الحالة في IndexedDB:', e);
           blockOnStorageError(e && e.message ? e.message : 'فشل الحفظ في IndexedDB');
-        });
-      }
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        saveErrorToastShown = false;
-      } catch (e) {
-        console.warn('تعذر حفظ البيانات في localStorage:', e);
-        if (typeof indexedDB === 'undefined' && !saveErrorToastShown) {
-          saveErrorToastShown = true;
-          showToast('تحذير: تعذر حفظ البيانات في المتصفح (قد تكون الذاكرة ممتلئة) — يُرجى تصدير نسخة JSON فوراً!', 'error');
-        }
-      }
-    }
-
-    function saveFullStateWithEvents() {
-      if (typeof indexedDB !== 'undefined') {
-        const snapshotCopy = JSON.parse(JSON.stringify(state));
-        eventWriteQueue = eventWriteQueue.then(() => idbReplaceFullState(snapshotCopy)).catch((e) => {
-          console.error('تعذر استبدال الحالة الكاملة وسجل الأحداث في IndexedDB:', e);
-          blockOnStorageError(e && e.message ? e.message : 'فشل حفظ السجل الكامل في IndexedDB');
         });
       }
       try {
@@ -429,11 +396,11 @@
       'electionDurationMode', 'electionStartDate', 'electionEndDate',
       'votingOpenTime', 'votingCloseTime',
       'tallyDate', 'tallyStartTime', 'tallyEndAuto', 'tallyEndDate', 'tallyEndTime',
-      'boxMode', 'acclaimUnopposed'
+      'boxMode'
     ]);
 
     function isTallyInProgressOrDone() {
-      return state.ballots.length > 0 || !!state.tallyFinished || !!state.resultApproved || !!state.tallyPaused || !!state.exportedOnce;
+      return state.ballots.length > 0 || !!state.tallyFinished || !!state.resultApproved || !!state.tallyPaused;
     }
 
     function guardBeforeTallyLock() {
@@ -855,346 +822,26 @@
       `).join('');
     }
 
-    // إدارة المناصب والقوائم والكوتا والتزكية
-    function handleOfficeVoteMethodUi() {
-      const sel = document.getElementById('officeVoteMethodSelect');
-      const prWrap = document.getElementById('officePrMethodWrap');
-      const thrWrap = document.getElementById('officeThresholdWrap');
-      if (!sel || !prWrap || !thrWrap) return;
-      const isPr = sel.value === 'list_pr';
-      prWrap.classList.toggle('hidden', !isPr);
-      thrWrap.classList.toggle('hidden', !isPr);
-    }
-
-    function syncSettingsOfficesListsMirror() {
-      state.settings.offices = Array.isArray(state.offices) ? state.offices : [];
-      state.settings.lists = Array.isArray(state.lists) ? state.lists : [];
-    }
-
-    let draftOfficeQuotas = [];
-
-    function readCurrentQuotaInputs() {
-      const groupTag = (document.getElementById('officeQuotaGroupInput')?.value || '').trim();
-      const reservedSeats = Math.max(0, parseInt(document.getElementById('officeReservedSeatsInput')?.value, 10) || 0);
-      const resultMinimumSeats = Math.max(0, parseInt(document.getElementById('officeResultMinSeatsInput')?.value, 10) || 0);
-      const candidateMinimumPercent = Math.max(0, Math.min(100, parseFloat(document.getElementById('officeCandidateMinPctInput')?.value) || 0));
-      const placementMode = document.getElementById('officePlacementModeSelect')?.value === 'alternating' ? 'alternating' : 'by_votes';
-      return { groupTag, reservedSeats, resultMinimumSeats, candidateMinimumPercent, placementMode };
-    }
-
-    function clearCurrentQuotaInputs() {
-      const g = document.getElementById('officeQuotaGroupInput');
-      const r = document.getElementById('officeReservedSeatsInput');
-      const m = document.getElementById('officeResultMinSeatsInput');
-      const p = document.getElementById('officeCandidateMinPctInput');
-      if (g) g.value = '';
-      if (r) r.value = '0';
-      if (m) m.value = '0';
-      if (p) p.value = '0';
-    }
-
-    function renderDraftQuotasList() {
-      const cont = document.getElementById('draftQuotasListContainer');
-      if (!cont) return;
-      cont.innerHTML = draftOfficeQuotas.map((q, idx) => `
-        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px]">
-          <span class="font-bold text-slate-800">
-            <strong class="text-civic-900">${escapeHtml(q.groupTag)}</strong>
-            — محجوزة: ${q.reservedSeats} • حد أدنى نتيجة: ${q.resultMinimumSeats} • حد أدنى مرشحين: ${q.candidateMinimumPercent}%
-          </span>
-          <button type="button" data-ev="click" data-fn="removeDraftQuota" data-arg="${idx}" class="px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold" aria-label="حذف الكوتا">✕</button>
-        </div>
-      `).join('');
-    }
-
-    function addDraftQuotaFromForm() {
-      if (!guardBeforeTallyLock()) return;
-      const q = readCurrentQuotaInputs();
-      if (!q.groupTag) {
-        showToast('يرجى إدخال اسم فئة الكوتا أولاً (مثال: سيدات أو شباب).', 'warning');
-        return;
-      }
-      if (draftOfficeQuotas.some((item) => item.groupTag === q.groupTag)) {
-        showToast(`فئة الكوتا "${q.groupTag}" مضافة بالفعل لهذا المنصب.`, 'warning');
-        return;
-      }
-      draftOfficeQuotas.push(q);
-      clearCurrentQuotaInputs();
-      renderDraftQuotasList();
-      showToast(`تمت إضافة كوتا "${q.groupTag}" لقائمة ضوابط المنصب.`, 'success');
-    }
-
-    function removeDraftQuota(indexStr) {
-      const idx = parseInt(indexStr, 10);
-      if (!Number.isInteger(idx) || idx < 0 || idx >= draftOfficeQuotas.length) return;
-      draftOfficeQuotas.splice(idx, 1);
-      renderDraftQuotasList();
-    }
-
-    function addOfficeFromForm() {
-      if (!guardBeforeTallyLock()) return;
-      const nameAr = (document.getElementById('officeNameInput')?.value || '').trim();
-      const seats = Math.max(1, parseInt(document.getElementById('officeSeatsInput')?.value, 10) || 1);
-      const voteMethod = document.getElementById('officeVoteMethodSelect')?.value || 'individual';
-      const prMethod = document.getElementById('officePrMethodSelect')?.value || 'dhondt';
-      const thresholdPercent = Math.max(0, Math.min(100, parseFloat(document.getElementById('officeThresholdInput')?.value) || 0));
-      const currentQuota = readCurrentQuotaInputs();
-      const quotasList = [...draftOfficeQuotas];
-      if (currentQuota.groupTag && !quotasList.some((q) => q.groupTag === currentQuota.groupTag)) {
-        quotasList.push(currentQuota);
-      }
-
-      if (!nameAr) {
-        showToast('يرجى إدخال اسم المنصب أولاً.', 'warning');
-        return;
-      }
-      if (!Array.isArray(state.offices)) state.offices = [];
-      const newOffice = {
-        id: generateId('off'),
-        nameAr,
-        seats,
-        voteMethod,
-        prMethod,
-        thresholdPercent,
-        acclaimUnopposed: !!state.settings.acclaimUnopposed,
-        quotas: quotasList
-      };
-      state.offices.push(newOffice);
-      if (!state.activeTallyOfficeId) state.activeTallyOfficeId = newOffice.id;
-      syncSettingsOfficesListsMirror();
-      const nameEl = document.getElementById('officeNameInput');
-      if (nameEl) nameEl.value = '';
-      draftOfficeQuotas = [];
-      clearCurrentQuotaInputs();
-      renderDraftQuotasList();
-      saveState();
-      renderOfficesAndListsSetup();
-      showToast(`تمت إضافة المنصب "${nameAr}" بنجاح.`, 'success');
-    }
-
-    function removeOffice(officeId) {
-      if (!guardBeforeTallyLock()) return;
-      state.offices = (state.offices || []).filter((o) => o.id !== officeId);
-      state.lists = (state.lists || []).filter((l) => l.officeId !== officeId);
-      if (state.activeTallyOfficeId === officeId) {
-        state.activeTallyOfficeId = state.offices[0]?.id || '';
-      }
-      syncSettingsOfficesListsMirror();
-      saveState();
-      renderOfficesAndListsSetup();
-    }
-
-    function moveOffice(officeId, dir) {
-      if (!guardBeforeTallyLock()) return;
-      const list = state.offices || [];
-      const idx = list.findIndex((o) => o.id === officeId);
-      const target = idx + Number(dir);
-      if (idx < 0 || target < 0 || target >= list.length) return;
-      const tmp = list[idx];
-      list[idx] = list[target];
-      list[target] = tmp;
-      syncSettingsOfficesListsMirror();
-      saveState();
-      renderOfficesAndListsSetup();
-    }
-
-    function moveOfficeUp(officeId) {
-      moveOffice(officeId, -1);
-    }
-
-    function moveOfficeDown(officeId) {
-      moveOffice(officeId, 1);
-    }
-
-    function addListFromForm() {
-      if (!guardBeforeTallyLock()) return;
-      const nameAr = (document.getElementById('listNameInput')?.value || '').trim();
-      if (!nameAr) {
-        showToast('يرجى إدخال اسم القائمة أولاً.', 'warning');
-        return;
-      }
-      if (!Array.isArray(state.lists)) state.lists = [];
-      state.lists.push({
-        id: generateId('lst'),
-        officeId: '',
-        nameAr,
-        candidateIds: []
-      });
-      syncSettingsOfficesListsMirror();
-      const inp = document.getElementById('listNameInput');
-      if (inp) inp.value = '';
-      saveState();
-      renderOfficesAndListsSetup();
-      showToast(`تمت إضافة القائمة "${nameAr}" بنجاح.`, 'success');
-    }
-
-    function removeList(listId) {
-      if (!guardBeforeTallyLock()) return;
-      state.lists = (state.lists || []).filter((l) => l.id !== listId);
-      syncSettingsOfficesListsMirror();
-      saveState();
-      renderOfficesAndListsSetup();
-    }
-
-    function assignCandidateToList(candId, listId) {
-      if (!guardBeforeTallyLock()) return;
-      const cand = (state.candidates || []).find((c) => c.id === candId);
-      if (!cand) return;
-      const offId = cand.officeId || (state.offices?.[0]?.id || '');
-      for (const l of state.lists || []) {
-        if (!l.officeId || l.officeId === offId) {
-          l.candidateIds = (l.candidateIds || []).filter((id) => id !== candId);
-        }
-      }
-      if (listId) {
-        const target = (state.lists || []).find((l) => l.id === listId);
-        if (target) {
-          if (target.officeId && target.officeId !== offId) {
-            showToast('لا يمكن إلحاق مرشح بقائمة تابعة لمنصب آخر.', 'warning');
-            return;
-          }
-          target.candidateIds.push(candId);
-        }
-      }
-      syncSettingsOfficesListsMirror();
-      saveState();
-      renderOfficesAndListsSetup();
-    }
-
-    function renderOfficesAndListsSetup() {
-      const offices = Array.isArray(state.offices) ? state.offices : [];
-      const lists = Array.isArray(state.lists) ? state.lists : [];
-      const acclaimEl = document.getElementById('acclaimUnopposedCheckbox');
-      if (acclaimEl) acclaimEl.checked = !!state.settings.acclaimUnopposed;
-
-      const offContainer = document.getElementById('officesListContainer');
-      if (offContainer) {
-        offContainer.innerHTML = offices.map((o, idx) => {
-          const methodLbl = VOTE_METHOD_LABELS_AR[o.voteMethod || 'individual'] || o.voteMethod;
-          const prLbl = o.voteMethod === 'list_pr' ? ` • ${PR_METHOD_LABELS_AR[o.prMethod || 'dhondt'] || ''}${o.thresholdPercent > 0 ? ` • العتبة ${o.thresholdPercent}%` : ''}` : '';
-          const qList = normalizeQuotasList(o.quotas);
-          const qTag = qList.length > 0 ? ` • كوتا: ${qList.map((q) => escapeHtml(q.groupTag)).join('، ')}` : '';
-          return `
-            <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-slate-200 text-xs">
-              <div class="font-bold text-slate-800">
-                <span class="text-civic-900 font-black">${idx + 1}. ${escapeHtml(o.nameAr)}</span>
-                <span class="text-slate-600">(${o.seats} مقعد • ${escapeHtml(methodLbl)}${escapeHtml(prLbl)}${qTag})</span>
-              </div>
-              <div class="flex items-center gap-1">
-                <button type="button" data-ev="click" data-fn="moveOfficeUp" data-arg="${escapeHtml(o.id)}" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold" aria-label="نقل المنصب لأعلى">▲</button>
-                <button type="button" data-ev="click" data-fn="moveOfficeDown" data-arg="${escapeHtml(o.id)}" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold" aria-label="نقل المنصب لأسفل">▼</button>
-                <button type="button" data-ev="click" data-fn="removeOffice" data-arg="${escapeHtml(o.id)}" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold" aria-label="حذف المنصب">✕</button>
-              </div>
-            </div>`;
-        }).join('');
-      }
-
-      const candOffWrap = document.getElementById('candidateOfficeWrap');
-      const candOffSel = document.getElementById('candidateOfficeSelect');
-      if (candOffWrap) candOffWrap.classList.toggle('hidden', offices.length === 0);
-      if (candOffSel) {
-        candOffSel.innerHTML = offices.map((o) => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.nameAr)}</option>`).join('');
-      }
-
-      const quotaTags = Array.from(new Set(
-        offices.flatMap((o) => normalizeQuotasList(o.quotas).map((q) => String(q.groupTag || '').trim())).filter(Boolean)
-      ));
-      const candGroupWrap = document.getElementById('candidateGroupWrap');
-      const candGroupSel = document.getElementById('candidateGroupSelect');
-      if (candGroupWrap) candGroupWrap.classList.toggle('hidden', quotaTags.length === 0);
-      if (candGroupSel) {
-        candGroupSel.innerHTML = [
-          '<option value="">عامة (بدون كوتا محددة)</option>',
-          ...quotaTags.map((tag) => `<option value="${escapeHtml(tag)}">${escapeHtml(tag)}</option>`)
-        ].join('');
-      }
-
-      const listsCont = document.getElementById('listsListContainer');
-      if (listsCont) {
-        listsCont.innerHTML = lists.map((l) => {
-          const off = l.officeId ? offices.find((o) => o.id === l.officeId) : null;
-          const offPart = off ? `${escapeHtml(off.nameAr)} — ` : '';
-          return `
-            <div class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-lg bg-white border border-slate-200 text-xs">
-              <div>
-                <strong class="text-civic-900">${escapeHtml(l.nameAr)}</strong>
-                <span class="text-slate-600">(${offPart}${(l.candidateIds || []).length} مرشح)</span>
-              </div>
-              <button type="button" data-ev="click" data-fn="removeList" data-arg="${escapeHtml(l.id)}" class="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold" aria-label="حذف القائمة">✕</button>
-            </div>`;
-        }).join('');
-      }
-      updateCandidateListSelect();
-      updateSetupSidebarSummaries();
-    }
-
-    function updateCandidateListSelect() {
-      const candListWrap = document.getElementById('candidateListWrap');
-      const candListSel = document.getElementById('candidateListSelect');
-      const candOffSel = document.getElementById('candidateOfficeSelect');
-      if (!candListSel) return;
-      const offices = Array.isArray(state.offices) ? state.offices : [];
-      const lists = Array.isArray(state.lists) ? state.lists : [];
-      const selectedOffId = (offices.length > 0 && candOffSel && candOffSel.value)
-        ? candOffSel.value
-        : (offices[0]?.id || '');
-      const offLists = lists.filter((l) => !l.officeId || l.officeId === selectedOffId);
-      if (candListWrap) candListWrap.classList.toggle('hidden', offLists.length === 0);
-      candListSel.innerHTML = [
-        '<option value="">فردي (بدون قائمة)</option>',
-        ...offLists.map((l) => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.nameAr)}</option>`)
-      ].join('');
-    }
-
     // إدارة المرشحين
     function handleAddCandidate(e) {
       e.preventDefault();
       if (!guardBeforeTallyLock()) return;
       const nameInput = document.getElementById('candidateNameInput');
       const symbolInput = document.getElementById('candidateSymbolInput');
-      const officeSelect = document.getElementById('candidateOfficeSelect');
-      const listSelect = document.getElementById('candidateListSelect');
-      const groupSelect = document.getElementById('candidateGroupSelect');
       const name = nameInput.value.trim();
       const symbol = symbolInput.value.trim();
-      const officeId = (state.offices && state.offices.length > 0 && officeSelect) ? officeSelect.value : '';
-      const selectedListId = listSelect ? listSelect.value : '';
-      const group = groupSelect ? groupSelect.value.trim() : '';
       if (!name) {
         showToast('يرجى إدخال اسم المرشح أولاً.', 'warning');
         return;
       }
-      const candObj = {
+      state.candidates.push({
         id: generateId('cand'),
         name,
-        symbol,
-        ...(officeId ? { officeId } : {}),
-        ...(group ? { group } : {})
-      };
-      const valCheck = validateOfficesAndLists({
-        offices: state.offices || [],
-        lists: state.lists || [],
-        candidates: [...state.candidates, candObj]
+        symbol
       });
-      if (!valCheck.valid) {
-        showToast(valCheck.errors[0], 'error');
-        return;
-      }
-      state.candidates.push(candObj);
-      if (selectedListId) {
-        const targetList = (state.lists || []).find((l) => l.id === selectedListId);
-        if (targetList) {
-          if (!Array.isArray(targetList.candidateIds)) targetList.candidateIds = [];
-          targetList.candidateIds.push(candObj.id);
-          syncSettingsOfficesListsMirror();
-        }
-      }
       nameInput.value = '';
       symbolInput.value = '';
-      if (listSelect) listSelect.value = '';
-      if (groupSelect) groupSelect.value = '';
       saveState();
-      renderOfficesAndListsSetup();
       renderCandidatesList();
       refreshObserverCandidateDropdown();
       playTone(620, 0.07);
@@ -1421,54 +1068,9 @@
       };
 
       selectedCandidateIds.clear();
-      selectedListIds.clear();
-      saveFullStateWithEvents();
+      saveState();
       renderApp();
       showToast(`تم تحميل البيانات التجريبية (${candidates.length} مرشحين، ${boxes.length} صناديق، ${ballots.length} ورقة، ${events.length} حدثاً موثقاً).`, 'success');
-    }
-
-    function syncEditCandidateOfficeOptions(preferredGroup = null, preferredListId = null) {
-      const offices = Array.isArray(state.offices) ? state.offices : [];
-      const lists = Array.isArray(state.lists) ? state.lists : [];
-      const offSel = document.getElementById('editCandidateOfficeSelect');
-      const groupWrap = document.getElementById('editCandidateGroupWrap');
-      const groupSel = document.getElementById('editCandidateGroupSelect');
-      const listWrap = document.getElementById('editCandidateListWrap');
-      const listSel = document.getElementById('editCandidateListSelect');
-
-      const selectedOffId = (offices.length > 0 && offSel && offSel.value)
-        ? offSel.value
-        : (offices[0]?.id || '');
-      const targetOff = offices.find((o) => o.id === selectedOffId);
-      const quotaTags = targetOff
-        ? Array.from(new Set(normalizeQuotasList(targetOff.quotas).map((q) => String(q.groupTag || '').trim()).filter(Boolean)))
-        : Array.from(new Set(offices.flatMap((o) => normalizeQuotasList(o.quotas).map((q) => String(q.groupTag || '').trim())).filter(Boolean)));
-
-      if (groupWrap) groupWrap.classList.toggle('hidden', quotaTags.length === 0);
-      if (groupSel) {
-        if (quotaTags.length === 0) {
-          groupSel.innerHTML = '<option value="">عامة (بدون كوتا محددة)</option>';
-          groupSel.value = '';
-        } else {
-          const curGroup = preferredGroup !== null ? preferredGroup : (groupSel.value || '');
-          groupSel.innerHTML = [
-            '<option value="">عامة (بدون كوتا محددة)</option>',
-            ...quotaTags.map((tag) => `<option value="${escapeHtml(tag)}">${escapeHtml(tag)}</option>`)
-          ].join('');
-          groupSel.value = quotaTags.includes(curGroup) ? curGroup : '';
-        }
-      }
-
-      const offLists = lists.filter((l) => !l.officeId || l.officeId === selectedOffId);
-      if (listWrap) listWrap.classList.toggle('hidden', offLists.length === 0);
-      if (listSel) {
-        const curList = preferredListId !== null ? preferredListId : (listSel.value || '');
-        listSel.innerHTML = [
-          '<option value="">فردي (بدون قائمة)</option>',
-          ...offLists.map((l) => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.nameAr)}</option>`)
-        ].join('');
-        listSel.value = offLists.some((l) => l.id === curList) ? curList : '';
-      }
     }
 
     function openEditModal(candId) {
@@ -1478,22 +1080,6 @@
       document.getElementById('editCandidateIdInput').value = cand.id;
       document.getElementById('editCandidateNameInput').value = cand.name;
       document.getElementById('editCandidateSymbolInput').value = cand.symbol || '';
-
-      const offices = Array.isArray(state.offices) ? state.offices : [];
-      const lists = Array.isArray(state.lists) ? state.lists : [];
-      const offWrap = document.getElementById('editCandidateOfficeWrap');
-      const offSel = document.getElementById('editCandidateOfficeSelect');
-      if (offWrap) offWrap.classList.toggle('hidden', offices.length === 0);
-      if (offSel) {
-        offSel.innerHTML = offices.map((o) => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.nameAr)}</option>`).join('');
-        offSel.value = cand.officeId && offices.some((o) => o.id === cand.officeId)
-          ? cand.officeId
-          : (offices[0]?.id || '');
-      }
-      const candOffId = (offSel && offSel.value) ? offSel.value : (cand.officeId || '');
-      const currentList = lists.find((l) => (!l.officeId || l.officeId === candOffId) && Array.isArray(l.candidateIds) && l.candidateIds.includes(cand.id));
-      syncEditCandidateOfficeOptions(cand.group || '', currentList ? currentList.id : '');
-
       document.getElementById('editModal').classList.remove('hidden');
     }
 
@@ -1514,32 +1100,7 @@
       if (cand) {
         cand.name = name;
         cand.symbol = symbol;
-        const offices = Array.isArray(state.offices) ? state.offices : [];
-        const offSel = document.getElementById('editCandidateOfficeSelect');
-        const groupSel = document.getElementById('editCandidateGroupSelect');
-        const listSel = document.getElementById('editCandidateListSelect');
-        if (offices.length > 0 && offSel && offSel.value) {
-          cand.officeId = offSel.value;
-        }
-        if (groupSel) {
-          const gVal = groupSel.value.trim();
-          if (gVal) cand.group = gVal;
-          else delete cand.group;
-        }
-        if (listSel) {
-          for (const l of state.lists || []) {
-            l.candidateIds = (l.candidateIds || []).filter((cid) => cid !== cand.id);
-          }
-          if (listSel.value) {
-            const targetList = (state.lists || []).find((l) => l.id === listSel.value);
-            if (targetList && (!targetList.officeId || targetList.officeId === cand.officeId)) {
-              targetList.candidateIds.push(cand.id);
-            }
-          }
-        }
-        syncSettingsOfficesListsMirror();
         saveState();
-        renderOfficesAndListsSetup();
         renderCandidatesList();
         refreshObserverCandidateDropdown();
         showToast('تم تحديث بيانات المرشح', 'success');
@@ -1588,41 +1149,23 @@
         return;
       }
 
-      const offices = Array.isArray(state.offices) ? state.offices : [];
-      const lists = Array.isArray(state.lists) ? state.lists : [];
-      container.innerHTML = state.candidates.map((c, idx) => {
-        const off = offices.find((o) => o.id === c.officeId);
-        const offId = c.officeId || (offices[0]?.id || '');
-        const offLists = lists.filter((l) => !l.officeId || l.officeId === offId);
-        const currentList = offLists.find((l) => Array.isArray(l.candidateIds) && l.candidateIds.includes(c.id));
-        const listPicker = offLists.length > 0
-          ? `<select data-ev="change" data-fn="assignCandidateToList" data-arg="${escapeHtml(c.id)}" data-val="value" aria-label="قائمة المرشح ${escapeHtml(c.name)}" class="text-[11px] font-bold rounded-lg border border-slate-300 px-1.5 py-0.5 bg-white">
-              <option value="">فردي (بدون قائمة)</option>
-              ${offLists.map((l) => `<option value="${escapeHtml(l.id)}" ${currentList && currentList.id === l.id ? 'selected' : ''}>${escapeHtml(l.nameAr)}</option>`).join('')}
-            </select>`
-          : '';
-        return `
-        <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+      container.innerHTML = state.candidates.map((c, idx) => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
           <div class="flex items-center gap-2.5 min-w-0">
             <span class="w-7 h-7 rounded-lg bg-civic-900 text-white text-xs font-black flex items-center justify-center shrink-0">${idx + 1}</span>
             <div class="min-w-0">
               <p class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${escapeHtml(c.name)}</p>
-              <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
-                ${c.symbol ? `<span class="text-[11px] text-slate-500 font-semibold">${escapeHtml(c.symbol)}</span>` : ''}
-                ${off ? `<span class="px-1.5 py-0.5 rounded bg-civic-50 text-civic-900 border border-civic-200 text-[10px] font-extrabold">${escapeHtml(off.nameAr)}</span>` : ''}
-                ${c.group ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 text-[10px] font-extrabold">${escapeHtml(c.group)}</span>` : (normalizeQuotasList(off?.quotas).length > 0 ? '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-extrabold">عامة</span>' : '')}
-              </div>
+              ${c.symbol ? `<span class="text-[11px] text-slate-500 font-semibold">${escapeHtml(c.symbol)}</span>` : ''}
             </div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            ${listPicker}
             <button type="button" data-ev="click" data-fn="moveCandidate" data-arg="${idx}" data-arg2="-1" class="p-1.5 rounded-lg hover:bg-slate-200 text-xs" title="أعلى">↑</button>
             <button type="button" data-ev="click" data-fn="moveCandidate" data-arg="${idx}" data-arg2="1" class="p-1.5 rounded-lg hover:bg-slate-200 text-xs" title="أسفل">↓</button>
             <button type="button" data-ev="click" data-fn="openEditModal" data-arg="${escapeHtml(c.id)}" class="p-1.5 rounded-lg hover:bg-slate-200 text-xs" title="تعديل" aria-label="تعديل المرشح">✏️</button>
             <button type="button" data-ev="click" data-fn="removeCandidate" data-arg="${escapeHtml(c.id)}" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-600 text-xs font-bold" title="حذف" aria-label="حذف المرشح">✕</button>
           </div>
-        </div>`;
-      }).join('');
+        </div>
+      `).join('');
       updateSetupSidebarSummaries();
     }
 
@@ -1897,7 +1440,6 @@
 
       renderBoxesList();
       renderDeviceRegistryList();
-      renderOfficesAndListsSetup();
       renderCandidatesList();
       renderCommitteeList();
       renderObserversList();
@@ -1909,7 +1451,6 @@
       { id: 'rules', cardId: 'votingRulesCard' },
       { id: 'schedule', cardId: 'scheduleCard' },
       { id: 'boxes', cardId: 'boxesCard' },
-      { id: 'offices', cardId: 'officesCard' },
       { id: 'candidates', cardId: 'candidatesCard' },
       { id: 'committee', cardId: 'committeeCard' }
     ];
@@ -1954,14 +1495,6 @@
         boxesSum.textContent = s.boxMode === 'multiple'
           ? `${state.boxes.length} صناديق`
           : 'صندوق واحد';
-      }
-      const offSum = document.getElementById('setupSummaryOffices');
-      if (offSum) {
-        const offCount = (state.offices || []).length;
-        const listCount = (state.lists || []).length;
-        offSum.textContent = offCount > 0
-          ? `${offCount} منصب${listCount > 0 ? ` • ${listCount} قائمة` : ''}`
-          : 'منصب واحد (افتراضي)';
       }
       const candSum = document.getElementById('setupSummaryCandidates');
       if (candSum) {
@@ -2070,45 +1603,11 @@
 
     function clearCurrentSelection() {
       selectedCandidateIds.clear();
-      selectedListIds.clear();
       renderTallySelectionUi();
     }
 
-    function getActiveTallyOffice() {
-      const offices = Array.isArray(state.offices) ? state.offices : [];
-      if (offices.length === 0) return null;
-      return offices.find((o) => o.id === state.activeTallyOfficeId) || offices[0];
-    }
-
-    function getEffectiveBallotSettingsForOffice(activeOff = getActiveTallyOffice()) {
-      const s = state.settings || {};
-      if (!activeOff) return s;
-      const offSeats = Math.max(1, parseInt(activeOff.seats, 10) || 1);
-      const globalSeats = Math.max(1, parseInt(s.winnersCount, 10) || 1);
-      if ((state.offices || []).length === 1 && offSeats === globalSeats) {
-        return s;
-      }
-      if (s.ballotChoicesMode === 'exact') {
-        return {
-          ...s,
-          winnersCount: offSeats,
-          exactChoices: offSeats
-        };
-      }
-      const rawMin = Math.max(0, parseInt(s.minChoices, 10) || 0);
-      return {
-        ...s,
-        winnersCount: offSeats,
-        minChoices: rawMin > 0 ? Math.min(rawMin, offSeats) : 1,
-        maxChoices: offSeats
-      };
-    }
-
-    function formatBallotChoicesRuleLabel(activeOff = getActiveTallyOffice()) {
-      if (activeOff && (activeOff.voteMethod === 'list_block' || activeOff.voteMethod === 'list_pr')) {
-        return 'اختيار قائمة انتخابية واحدة (1) فقط';
-      }
-      const s = getEffectiveBallotSettingsForOffice(activeOff);
+    function formatBallotChoicesRuleLabel() {
+      const s = state.settings;
       const mode = s.ballotChoicesMode === 'exact' ? 'exact' : 'range';
       if (mode === 'exact') {
         const exact = Math.max(1, parseInt(s.exactChoices, 10) || 1);
@@ -2125,21 +1624,14 @@
       return '';
     }
 
-    function evaluateBallotValidity(count, activeOff = getActiveTallyOffice()) {
-      return coreEvaluateBallotValidity(count, getEffectiveBallotSettingsForOffice(activeOff));
+    function evaluateBallotValidity(count) {
+      return coreEvaluateBallotValidity(count, state.settings);
     }
 
     function renderTallySelectionUi() {
-      const offices = Array.isArray(state.offices) ? state.offices : [];
-      const activeOff = offices.length > 0
-        ? (offices.find((o) => o.id === state.activeTallyOfficeId) || offices[0])
-        : null;
-      const isListMode = !!(activeOff && (activeOff.voteMethod === 'list_block' || activeOff.voteMethod === 'list_pr'));
-      const count = isListMode ? selectedListIds.size : selectedCandidateIds.size;
-      const check = isListMode
-        ? { valid: count === 1, reason: '', badgeText: `القائمة المختارة: ${count}` }
-        : evaluateBallotValidity(count);
-      const isRuleViolated = !isListMode && count > 0 && !check.valid;
+      const count = selectedCandidateIds.size;
+      const check = evaluateBallotValidity(count);
+      const isRuleViolated = count > 0 && !check.valid;
 
       const badge = document.getElementById('selectedCountBadge');
       if (badge) {
@@ -2203,64 +1695,15 @@
       }
     }
 
-    const selectedListIds = new Set();
-
-    function setActiveTallyOffice(officeId) {
-      state.activeTallyOfficeId = officeId;
-      selectedCandidateIds.clear();
-      selectedListIds.clear();
-      saveState();
-      renderTallyStage();
-    }
-
-    function toggleTallyListSelection(listId) {
-      if (!ensureTallyEditable()) return;
-      if (selectedListIds.has(listId)) selectedListIds.delete(listId);
-      else {
-        selectedListIds.clear();
-        selectedListIds.add(listId);
-      }
-      renderTallyStage();
-    }
-
     function recordValidBallot() {
       if (!ensureTallyEditable()) return;
-      const boxId = state.settings.boxMode === 'multiple' ? state.activeBoxId : (state.boxes[0]?.id || 'box_1');
-      const offices = Array.isArray(state.offices) ? state.offices : [];
-      const activeOff = offices.length > 0
-        ? (offices.find((o) => o.id === state.activeTallyOfficeId) || offices[0])
-        : null;
-      if (activeOff && (activeOff.voteMethod === 'list_block' || activeOff.voteMethod === 'list_pr')) {
-        if (selectedListIds.size !== 1) {
-          showToast('يرجى اختيار قائمة واحدة فقط لاعتماد الورقة.', 'warning');
-          return;
-        }
-        const pickedListIds = Array.from(selectedListIds);
-        const balId = generateId('bal');
-        state.ballots.push({
-          id: balId,
-          type: 'valid',
-          candidateIds: [],
-          listIds: pickedListIds,
-          officeId: activeOff.id,
-          boxId,
-          timestamp: new Date().toISOString()
-        });
-        selectedListIds.clear();
-        saveState();
-        enqueueAuditEvent('BALLOT_ADD', boxId, { ballotId: balId, ballotType: 'valid', candidateIds: [], listIds: pickedListIds, officeId: activeOff.id });
-        playTone(760, 0.09);
-        renderTallyStage();
-        updateQuickUndoBanner(`تم اعتماد الورقة #${state.ballots.length} لصالح القائمة المختارة.`);
-        checkActiveBoxCompletionAfterBallot(boxId);
-        return;
-      }
       const count = selectedCandidateIds.size;
       if (count === 0) {
         showToast('اختر مرشحاً واحداً على الأقل لاعتماد الصوت الصحيح، أو اختر "ورقة فارغة".', 'warning');
         return;
       }
-      const check = evaluateBallotValidity(count, activeOff);
+      const check = evaluateBallotValidity(count);
+      const boxId = state.settings.boxMode === 'multiple' ? state.activeBoxId : (state.boxes[0]?.id || 'box_1');
       if (!check.valid) {
         const pickedIds = Array.from(selectedCandidateIds);
         const balId = generateId('bal');
@@ -2269,13 +1712,12 @@
           type: 'invalid',
           candidateIds: pickedIds,
           invalidReason: check.reason,
-          ...(activeOff ? { officeId: activeOff.id } : {}),
           boxId,
           timestamp: new Date().toISOString()
         });
         selectedCandidateIds.clear();
         saveState();
-        enqueueAuditEvent('BALLOT_ADD', boxId, { ballotId: balId, ballotType: 'invalid', candidateIds: pickedIds, invalidReason: check.reason, ...(activeOff ? { officeId: activeOff.id } : {}) });
+        enqueueAuditEvent('BALLOT_ADD', boxId, { ballotId: balId, ballotType: 'invalid', candidateIds: pickedIds, invalidReason: check.reason });
         playTone(260, 0.12, 'sawtooth');
         renderTallyStage();
         updateQuickUndoBanner(`تم تسجيل الورقة #${state.ballots.length} كـ «ورقة باطلة» (${pickedIds.length} اختيار).`);
@@ -2289,13 +1731,12 @@
         id: balId,
         type: 'valid',
         candidateIds: pickedIds,
-        ...(activeOff ? { officeId: activeOff.id } : {}),
         boxId,
         timestamp: new Date().toISOString()
       });
       selectedCandidateIds.clear();
       saveState();
-      enqueueAuditEvent('BALLOT_ADD', boxId, { ballotId: balId, ballotType: 'valid', candidateIds: pickedIds, ...(activeOff ? { officeId: activeOff.id } : {}) });
+      enqueueAuditEvent('BALLOT_ADD', boxId, { ballotId: balId, ballotType: 'valid', candidateIds: pickedIds });
       playTone(760, 0.09);
       renderTallyStage();
       updateQuickUndoBanner(`تم اعتماد الورقة #${state.ballots.length} (صوت صحيح — ${pickedIds.length} مرشح).`);
@@ -2305,20 +1746,17 @@
     function recordBlankBallot() {
       if (!ensureTallyEditable()) return;
       const boxId = state.settings.boxMode === 'multiple' ? state.activeBoxId : (state.boxes[0]?.id || 'box_1');
-      const activeOff = getActiveTallyOffice();
       const balId = generateId('bal');
       state.ballots.push({
         id: balId,
         type: 'blank',
         candidateIds: [],
-        ...(activeOff ? { officeId: activeOff.id } : {}),
         boxId,
         timestamp: new Date().toISOString()
       });
       selectedCandidateIds.clear();
-      selectedListIds.clear();
       saveState();
-      enqueueAuditEvent('BALLOT_ADD', boxId, { ballotId: balId, ballotType: 'blank', candidateIds: [], ...(activeOff ? { officeId: activeOff.id } : {}) });
+      enqueueAuditEvent('BALLOT_ADD', boxId, { ballotId: balId, ballotType: 'blank', candidateIds: [] });
       playTone(480, 0.09);
       renderTallyStage();
       updateQuickUndoBanner(`تم تسجيل الورقة #${state.ballots.length} (ورقة فارغة).`);
@@ -2328,9 +1766,8 @@
     function recordInvalidBallot() {
       if (!ensureTallyEditable()) return;
       const boxId = state.settings.boxMode === 'multiple' ? state.activeBoxId : (state.boxes[0]?.id || 'box_1');
-      const activeOff = getActiveTallyOffice();
       const pickedIds = Array.from(selectedCandidateIds);
-      const check = pickedIds.length > 0 ? evaluateBallotValidity(pickedIds.length, activeOff) : { valid: true, reason: '' };
+      const check = pickedIds.length > 0 ? evaluateBallotValidity(pickedIds.length) : { valid: true, reason: '' };
       const balId = generateId('bal');
       const invalidReason = !check.valid ? check.reason : '';
       state.ballots.push({
@@ -2338,14 +1775,12 @@
         type: 'invalid',
         candidateIds: pickedIds,
         invalidReason,
-        ...(activeOff ? { officeId: activeOff.id } : {}),
         boxId,
         timestamp: new Date().toISOString()
       });
       selectedCandidateIds.clear();
-      selectedListIds.clear();
       saveState();
-      enqueueAuditEvent('BALLOT_ADD', boxId, { ballotId: balId, ballotType: 'invalid', candidateIds: pickedIds, invalidReason, ...(activeOff ? { officeId: activeOff.id } : {}) });
+      enqueueAuditEvent('BALLOT_ADD', boxId, { ballotId: balId, ballotType: 'invalid', candidateIds: pickedIds, invalidReason });
       playTone(260, 0.12, 'sawtooth');
       renderTallyStage();
       updateQuickUndoBanner(`تم تسجيل الورقة #${state.ballots.length} (صوت باطل).`);
@@ -2431,13 +1866,6 @@
         enqueueAuditEvent('TALLY_RESUME', null, { pauseId: resumedLog.id, resumedDate: resumedLog.resumedDate, resumedAt: resumedLog.resumedAt });
       }
       renderTallyStage();
-      const pauseBtnEl = document.getElementById('pauseTallyBtn');
-      if (pauseBtnEl && document.activeElement === pauseBtnEl) {
-        pauseBtnEl.blur();
-      }
-      if (document.activeElement && document.activeElement.closest && document.activeElement.closest('#tallyPausedBanner')) {
-        document.activeElement.blur();
-      }
       showToast('تم استئناف عملية الفرز وتفعيل لوحة التصويت.', 'success');
     }
 
@@ -2554,66 +1982,15 @@
         boxBanner.classList.add('hidden');
       }
 
-      // بطاقات المناصب والقوائم والمرشحين
-      const offices = Array.isArray(state.offices) ? state.offices : [];
-      const activeOff = offices.length > 0
-        ? (offices.find((o) => o.id === state.activeTallyOfficeId) || offices[0])
-        : null;
-      const offWrap = document.getElementById('tallyOfficeSelectorWrap');
-      const offSel = document.getElementById('tallyOfficeSelect');
-      const offBadge = document.getElementById('tallyOfficeMethodBadge');
-      const listGrid = document.getElementById('tallyListGrid');
-      const grid = document.getElementById('tallyCandidatesGrid');
-
-      if (offWrap && offSel) {
-        offWrap.classList.toggle('hidden', offices.length === 0);
-        if (offices.length > 0) {
-          offSel.innerHTML = offices.map((o) => `<option value="${escapeHtml(o.id)}" ${o.id === activeOff.id ? 'selected' : ''}>${escapeHtml(o.nameAr)} (${o.seats} مقعد)</option>`).join('');
-          if (offBadge) offBadge.textContent = VOTE_METHOD_LABELS_AR[activeOff.voteMethod || 'individual'] || '';
-        }
-      }
-
-      const isListMode = activeOff && (activeOff.voteMethod === 'list_block' || activeOff.voteMethod === 'list_pr');
-      if (listGrid) {
-        listGrid.classList.toggle('hidden', !isListMode);
-        if (isListMode) {
-          const offLists = (state.lists || []).filter((l) => !l.officeId || l.officeId === activeOff.id);
-          listGrid.innerHTML = offLists.map((l) => {
-            const isSel = selectedListIds.has(l.id);
-            return `
-              <button type="button" data-ev="click" data-fn="toggleTallyListSelection" data-arg="${escapeHtml(l.id)}"
-                class="text-right p-3.5 rounded-2xl border-2 transition flex items-center justify-between gap-2 ${isSel ? 'bg-civic-50 border-civic-700' : 'bg-slate-50 hover:bg-slate-100 border-slate-200'}">
-                <div>
-                  <div class="text-sm font-black text-slate-900">${escapeHtml(l.nameAr)}</div>
-                  <div class="text-[11px] text-slate-600 font-semibold">${(l.candidateIds || []).length} مرشح</div>
-                </div>
-                <span class="px-2.5 py-1 rounded-lg text-xs font-black ${isSel ? 'bg-civic-900 text-white' : 'bg-white border border-slate-300 text-slate-700'}">${isSel ? '✓ مختارة' : 'اختيار'}</span>
-              </button>`;
-          }).join('');
-        }
-      }
-
+      // بطاقات المرشحين
       const voteMap = getVoteCountsMap();
       const invalidVoteMap = getInvalidVoteCountsMap();
       const hideCounts = !!state.settings.hideResultsDuringTally;
-      if (grid) grid.classList.toggle('hidden', !!isListMode);
-      const visibleCandidates = (activeOff && !isListMode)
-        ? state.candidates.filter((c) => (c.officeId || offices[0].id) === activeOff.id)
-        : state.candidates;
-      const allowNumberShortcuts = visibleCandidates.length <= 9;
-      const allLists = Array.isArray(state.lists) ? state.lists : [];
-      const activeOffHasQuota = !!(activeOff && normalizeQuotasList(activeOff.quotas).length > 0);
-      grid.innerHTML = visibleCandidates.map((c, idx) => {
+      const grid = document.getElementById('tallyCandidatesGrid');
+      const allowNumberShortcuts = state.candidates.length <= 9;
+      grid.innerHTML = state.candidates.map((c, idx) => {
         const shortcut = (allowNumberShortcuts && idx < 9) ? `<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-black">${idx + 1}</span>` : '<span></span>';
         const invCount = invalidVoteMap[c.id] || 0;
-        const candList = allLists.find((l) => (!l.officeId || !activeOff || l.officeId === activeOff.id) && Array.isArray(l.candidateIds) && l.candidateIds.includes(c.id));
-        const groupLabel = c.group ? c.group : (activeOffHasQuota ? 'عامة' : '');
-        const metaBadges = (candList || groupLabel)
-          ? `<div class="flex flex-wrap items-center gap-1 mt-1">
-              ${candList ? `<span class="px-1.5 py-0.5 rounded bg-civic-50 text-civic-900 border border-civic-200 text-[10px] font-extrabold">${escapeHtml(candList.nameAr)}</span>` : ''}
-              ${groupLabel ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 text-[10px] font-extrabold">${escapeHtml(groupLabel)}</span>` : ''}
-            </div>`
-          : '';
         const votesBadge = !hideCounts
           ? `<div class="flex items-center gap-1.5 flex-wrap justify-end">
               <span class="px-2 py-0.5 rounded-full bg-civic-50 text-civic-900 text-xs font-extrabold">${voteMap[c.id] || 0} صوت</span>
@@ -2627,7 +2004,6 @@
               <div class="min-w-0">
                 <p class="text-sm font-black text-slate-900 leading-snug">${escapeHtml(c.name)}</p>
                 ${c.symbol ? `<span class="text-xs text-slate-500 font-semibold block mt-0.5">${escapeHtml(c.symbol)}</span>` : ''}
-                ${metaBadges}
               </div>
               <span class="cand-check-indicator w-6 h-6 rounded-lg border border-slate-300 bg-white text-xs font-black flex items-center justify-center shrink-0"></span>
             </div>
@@ -2644,23 +2020,20 @@
       const topCard = document.getElementById('tallyTopCandidatesCard');
       const topList = document.getElementById('tallyTopCandidatesList');
       if (topCard && topList) {
-        if (hideCounts || isListMode) {
+        if (hideCounts) {
           topCard.classList.add('hidden');
         } else {
           topCard.classList.remove('hidden');
-          const scopedValidCount = activeOff
-            ? state.ballots.filter((b) => b.type === 'valid' && (b.officeId === activeOff.id || (!b.officeId && offices.length === 1))).length
-            : valid;
-          const topCandidates = visibleCandidates
+          const topCandidates = state.candidates
             .map((c) => ({ ...c, votes: voteMap[c.id] || 0, invalidVotes: invalidVoteMap[c.id] || 0 }))
             .sort((a, b) => b.votes - a.votes)
             .slice(0, 5);
 
-          if (topCandidates.length === 0 || scopedValidCount === 0) {
+          if (topCandidates.length === 0 || valid === 0) {
             topList.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">لم تُسجل أصوات صحيحة بعد.</p>`;
           } else {
             topList.innerHTML = topCandidates.map((c, idx) => {
-              const pct = scopedValidCount > 0 ? ((c.votes / scopedValidCount) * 100).toFixed(1) : '0.0';
+              const pct = valid > 0 ? ((c.votes / valid) * 100).toFixed(1) : '0.0';
               const rankBadgeClass = idx === 0 && c.votes > 0
                 ? 'bg-emerald-700 text-white'
                 : 'bg-slate-200 text-slate-700';
@@ -2733,15 +2106,11 @@
           boardArea.style.pointerEvents = 'none';
           boardArea.style.filter = 'grayscale(45%)';
           boardArea.setAttribute('aria-disabled', 'true');
-          boardArea.querySelectorAll('button').forEach((btn) => { btn.disabled = true; });
         } else {
           boardArea.style.opacity = '';
           boardArea.style.pointerEvents = '';
           boardArea.style.filter = '';
           boardArea.removeAttribute('aria-disabled');
-          boardArea.querySelectorAll('button').forEach((btn) => {
-            if (btn.id !== 'submitValidBtn') btn.disabled = false;
-          });
         }
       }
 
@@ -3067,25 +2436,6 @@
       });
     }
 
-    function recordAcclaimedOfficeEventsIfNeeded() {
-      if (!Array.isArray(state.offices) || state.offices.length === 0) return;
-      const multiRes = computeMultiOfficeResults(state);
-      for (const off of multiRes.offices) {
-        if (!off.acclaimed) continue;
-        const alreadyLogged = (state.events || []).some(
-          (ev) => ev.type === 'OFFICE_ACCLAIMED' && ev.payload && ev.payload.officeId === off.officeId
-        );
-        if (!alreadyLogged) {
-          logWorkflowEvent('office_acclaimed', `🏅 فوز بالتزكية (${off.nameAr})`, off.acclaimedTargetName || '');
-          enqueueAuditEvent('OFFICE_ACCLAIMED', null, {
-            officeId: off.officeId,
-            nameAr: off.nameAr,
-            targetName: off.acclaimedTargetName || ''
-          });
-        }
-      }
-    }
-
     function finishTallyProcess() {
       if (state.resultApproved) return;
       const s = state.settings;
@@ -3112,7 +2462,6 @@
       state.tallyFinished = true;
       state.tallyFinishedIso = new Date().toISOString();
       logWorkflowEvent('finish', '🏁 إنهاء عملية الفرز (نتيجة أولية)', `نهاية الفرز: ${s.tallyEndDate} ${s.tallyEndTime}`);
-      recordAcclaimedOfficeEventsIfNeeded();
       saveState();
       enqueueAuditEvent('TALLY_FINISH', null, { tallyEndDate: s.tallyEndDate, tallyEndTime: s.tallyEndTime });
       renderApp();
@@ -3163,15 +2512,6 @@
         return;
       }
       if (state.resultApproved) return;
-      if (Array.isArray(state.offices) && state.offices.length > 0) {
-        const multiRes = computeMultiOfficeResults(state);
-        if (multiRes.hasUnresolvedTies) {
-          showToast('⛔ تعادل — يحتاج قرار اللجنة: يرجى حسم جميع حالات التعادل في المناصب قبل الاعتماد النهائي.', 'error');
-          const mCont = document.getElementById('multiOfficeResultsContainer');
-          if (mCont && mCont.scrollIntoView) mCont.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          return;
-        }
-      }
       const recCheck = evaluateReconciliation(state.boxes, state.ballots, state.reconciliation);
       if (!recCheck.allClear) {
         showToast(recCheck.blockingReasons[0] || 'يرجى استكمال مطابقة العدد الورقي لكل صندوق قبل الاعتماد النهائي.', 'error');
@@ -3209,7 +2549,6 @@
         observers: state.observers,
         reconciliation: state.reconciliation || {},
         statusOverrides: getStatusOverrideLogRows(),
-        ...(Array.isArray(state.offices) && state.offices.length > 0 ? { multiOffice: computeMultiOfficeResults(state) } : {}),
         pauseLogs: state.pauseLogs || [],
         workflowLogs: state.workflowLogs || []
       };
@@ -3229,7 +2568,6 @@
       state.tallyFinished = true;
       state.resultApproved = true;
       state.approvedIso = new Date().toISOString();
-      recordAcclaimedOfficeEventsIfNeeded();
       const reportHash = await computeReportSha256();
       state.approvedReportSha256 = reportHash;
       logWorkflowEvent(
@@ -3322,18 +2660,6 @@
       const candBadge = document.getElementById('candidatesLockedBadge');
       if (candBadge) candBadge.classList.toggle('hidden', !tallyLocked);
 
-      const officesCard = document.getElementById('officesCard');
-      if (officesCard) {
-        const isLocked = locked || tallyLocked;
-        officesCard.querySelectorAll('input, select, button').forEach((el) => {
-          el.disabled = isLocked;
-          el.style.opacity = isLocked ? '0.6' : '';
-          el.style.cursor = isLocked ? 'not-allowed' : '';
-        });
-      }
-      const officesBadge = document.getElementById('officesLockedBadge');
-      if (officesBadge) officesBadge.classList.toggle('hidden', !tallyLocked);
-
       // قفل تواريخ ومواعيد الانتخابات والفرز بمجرد البدء في عملية الفرز
       const scheduleCard = document.getElementById('scheduleCard');
       if (scheduleCard) {
@@ -3371,146 +2697,6 @@
       return coreComputePerBoxCandidateVotes(state.boxes, state.ballots, state.candidates);
     }
 
-    function resolveTieDecision(officeId) {
-      if (state.resultApproved) {
-        showToast('تم اعتماد النتيجة نهائياً ولا يمكن تعديل قرارات التعادل.', 'warning');
-        return;
-      }
-      const multiRes = computeMultiOfficeResults(state);
-      const offRes = multiRes.offices.find((o) => o.officeId === officeId);
-      if (!offRes || !offRes.tieState) {
-        showToast('لا توجد حالة تعادل معلّقة لهذا المنصب.', 'warning');
-        return;
-      }
-      const selEl = document.getElementById(`tieChoiceSelect_${officeId}`);
-      const reasonEl = document.getElementById(`tieReasonInput_${officeId}`);
-      const chosenId = selEl ? selEl.value : '';
-      const reason = reasonEl ? reasonEl.value.trim() : '';
-      if (!chosenId || !offRes.tieState.tiedIds.includes(chosenId)) {
-        showToast('يرجى اختيار أحد المتعادلين فقط لحسم التعادل.', 'error');
-        return;
-      }
-      if (!reason) {
-        showToast('يرجى كتابة مبرر قرار اللجنة لحسم التعادل.', 'warning');
-        if (reasonEl) reasonEl.focus();
-        return;
-      }
-      if (!state.tieDecisions || typeof state.tieDecisions !== 'object') state.tieDecisions = {};
-      state.tieDecisions[officeId] = {
-        chosenId,
-        chosenType: offRes.tieState.type,
-        tiedIds: [...offRes.tieState.tiedIds],
-        reason,
-        ts: new Date().toISOString()
-      };
-      enqueueAuditEvent('TIE_DECISION', null, {
-        officeId,
-        chosenId,
-        chosenType: offRes.tieState.type,
-        tiedIds: [...offRes.tieState.tiedIds],
-        reason
-      });
-      logWorkflowEvent('tie_decision', `⚖️ قرار اللجنة لحسم التعادل (${offRes.nameAr})`, reason);
-      saveState();
-      renderResultsStage();
-      showToast('تم تسجيل قرار اللجنة وحسم التعادل في سجل التدقيق.', 'success');
-    }
-
-    function renderMultiOfficeResults() {
-      const container = document.getElementById('multiOfficeResultsContainer');
-      if (!container) return;
-      const offices = Array.isArray(state.offices) ? state.offices : [];
-      if (offices.length === 0) {
-        container.classList.add('hidden');
-        container.innerHTML = '';
-        return;
-      }
-      const multiRes = computeMultiOfficeResults(state);
-      container.classList.remove('hidden');
-      container.innerHTML = multiRes.offices.map((off) => {
-        const methodLbl = VOTE_METHOD_LABELS_AR[off.voteMethod || 'individual'] || '';
-        const acclaimHtml = off.acclaimed
-          ? `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-black text-emerald-900">🏅 تم الفوز بالتزكية دون اقتراع: ${escapeHtml(off.acclaimedTargetName || '')}</div>`
-          : '';
-        const quotaHtml = (off.quotaState && off.quotaState.warnings && off.quotaState.warnings.length > 0)
-          ? `<div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs font-bold text-amber-950 space-y-1">${off.quotaState.warnings.map((w) => `<div>⚠️ ${escapeHtml(w)}</div>`).join('')}</div>`
-          : '';
-        let tieHtml = '';
-        if (off.tieState) {
-          const tiedItems = off.tieState.tiedIds.map((id) => {
-            if (off.tieState.type === 'list') {
-              const l = off.listResults.find((x) => x.id === id);
-              return { id, label: l ? l.nameAr : id };
-            }
-            const c = off.ranked.find((x) => x.id === id);
-            return { id, label: c ? c.name : id };
-          });
-          tieHtml = `
-            <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-300 space-y-2">
-              <div class="text-xs font-black text-rose-900">⚖️ تعادل — يحتاج قرار اللجنة (${off.tieState.seatsAtStake} مقعد)</div>
-              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                <select id="tieChoiceSelect_${escapeHtml(off.officeId)}" aria-label="اختيار الفائز بقرار اللجنة" class="sm:col-span-4 text-xs font-bold">
-                  ${tiedItems.map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.label)}</option>`).join('')}
-                </select>
-                <input type="text" id="tieReasonInput_${escapeHtml(off.officeId)}" aria-label="مبرر قرار اللجنة" placeholder="اكتب سبب/مبرر قرار اللجنة..." class="sm:col-span-5 text-xs font-semibold">
-                <button type="button" data-ev="click" data-fn="resolveTieDecision" data-arg="${escapeHtml(off.officeId)}" class="sm:col-span-3 px-3 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-extrabold">
-                  اعتماد قرار اللجنة
-                </button>
-              </div>
-            </div>`;
-        }
-        const listsTable = (off.listResults && off.listResults.length > 0)
-          ? `<div class="overflow-x-auto"><table class="w-full text-right text-xs border border-slate-200">
-              <thead class="bg-slate-50"><tr><th class="p-2">القائمة</th><th class="p-2">الأصوات</th><th class="p-2">النسبة</th><th class="p-2">المقاعد</th><th class="p-2">الحالة</th></tr></thead>
-              <tbody>${off.listResults.map((l) => `<tr class="border-t border-slate-100">
-                <td class="p-2 font-bold">${escapeHtml(l.nameAr)}</td>
-                <td class="p-2">${l.votes}</td>
-                <td class="p-2">${l.pctValid}%</td>
-                <td class="p-2 font-black">${l.seatsWon}</td>
-                <td class="p-2 font-bold">${l.status === 'winner' ? 'فائز ✓' : (l.status === 'tie_pending' ? 'تعادل — يحتاج قرار اللجنة' : (l.status === 'no_quorum' ? 'عدم اكتمال النصاب' : 'لم يحصد مقاعد'))}</td>
-              </tr>`).join('')}</tbody>
-            </table></div>`
-          : '';
-        const origOff = (state.offices || []).find((o) => o.id === off.officeId);
-        const candsTable = `<div class="overflow-x-auto"><table class="w-full text-right text-xs border border-slate-200">
-            <thead class="bg-slate-50"><tr><th class="p-2">المرشح</th><th class="p-2">القائمة / فردي</th><th class="p-2">فئة الكوتا</th><th class="p-2">الأصوات</th><th class="p-2">النتيجة</th><th class="p-2">تعديل اللجنة</th></tr></thead>
-            <tbody>${off.ranked.map((c) => {
-              const lbls = getCandidateListAndGroupLabels(c, origOff);
-              const currentOverride = state.statusOverrides[c.id] || 'auto';
-              return `<tr class="border-t border-slate-100">
-              <td class="p-2 font-bold">${escapeHtml(c.name)}</td>
-              <td class="p-2 text-slate-600 font-semibold">${escapeHtml(lbls.listLabel)}</td>
-              <td class="p-2 text-slate-600 font-semibold">${escapeHtml(lbls.groupLabel)}</td>
-              <td class="p-2 font-black text-civic-900">${c.votes}</td>
-              <td class="p-2 font-bold">${getStatusBadgeHtml(c.finalStatus)}</td>
-              <td class="p-2">
-                <select aria-label="تعديل حالة المرشح ${escapeHtml(c.name)}" data-ev="change" data-fn="setCandidateStatusOverride" data-arg="${escapeHtml(c.id)}" data-val="value" class="text-xs font-bold py-1 px-2 rounded-lg">
-                  <option value="auto" ${currentOverride === 'auto' ? 'selected' : ''}>تلقائي (${escapeHtml(getStatusPlainLabel(c.autoStatus))})</option>
-                  <option value="winner" ${currentOverride === 'winner' ? 'selected' : ''}>فائز</option>
-                  <option value="runoff" ${currentOverride === 'runoff' ? 'selected' : ''}>إعادة</option>
-                  <option value="lost" ${currentOverride === 'lost' ? 'selected' : ''}>لم يفز</option>
-                  <option value="no_quorum" ${currentOverride === 'no_quorum' ? 'selected' : ''}>عدم اكتمال النصاب</option>
-                  <option value="excluded" ${currentOverride === 'excluded' ? 'selected' : ''}>مستبعد</option>
-                </select>
-              </td>
-            </tr>`;
-            }).join('')}</tbody>
-          </table></div>`;
-        return `
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
-              <h3 class="text-sm sm:text-base font-black text-civic-900">🏛️ ${escapeHtml(off.nameAr)} (${off.seats} مقعد)</h3>
-              <span class="text-xs font-bold text-slate-600">${escapeHtml(methodLbl)} • إجمالي الأوراق: ${off.totalBallots} (صحيح: ${off.validBallots} • فارغ: ${off.blankBallots} • باطل: ${off.invalidBallots})</span>
-            </div>
-            ${acclaimHtml}
-            ${quotaHtml}
-            ${tieHtml}
-            ${listsTable}
-            ${candsTable}
-          </div>`;
-      }).join('');
-    }
-
     function renderResultsStage() {
       const data = computeResultsData();
       const s = state.settings;
@@ -3520,11 +2706,6 @@
       const votingMetaPart = sched.votingHoursStr ? ` (${sched.votingHoursStr})` : '';
       document.getElementById('resultsMetaSubtitle').textContent =
         `تاريخ الانتخابات: ${sched.electionDateStr}${votingMetaPart} | بدء الفرز: ${sched.startStr} | نهاية الفرز: ${sched.endStr}`;
-      renderMultiOfficeResults();
-      const singleOfficeCard = document.getElementById('singleOfficeResultsCard');
-      if (singleOfficeCard) {
-        singleOfficeCard.classList.toggle('hidden', Array.isArray(state.offices) && state.offices.length > 0);
-      }
 
       const isFinished = !!(state.tallyFinished || state.resultApproved);
       const isApproved = !!state.resultApproved;
@@ -3533,7 +2714,6 @@
       const printBtn = document.getElementById('openPrintPreviewBtn');
       if (printBtn) {
         printBtn.disabled = !isFinished;
-        printBtn.classList.toggle('opacity-50', !isFinished);
         printBtn.style.opacity = isFinished ? '' : '0.45';
         printBtn.style.cursor = isFinished ? 'pointer' : 'not-allowed';
         printBtn.title = isApproved
@@ -3951,16 +3131,6 @@
         }));
     }
 
-    function getCandidateListAndGroupLabels(cand, officeObj) {
-      const lists = Array.isArray(state.lists) ? state.lists : [];
-      const candList = lists.find((l) => (!l.officeId || !officeObj || l.officeId === officeObj.id) && Array.isArray(l.candidateIds) && l.candidateIds.includes(cand.id));
-      const hasQuota = !!(officeObj && normalizeQuotasList(officeObj.quotas).length > 0);
-      return {
-        listLabel: candList ? candList.nameAr : 'فردي (بدون قائمة)',
-        groupLabel: cand.group ? cand.group : (hasQuota ? 'عامة' : '-')
-      };
-    }
-
     async function buildOfficialReportHtml(autoTriggerPrint = false) {
       const data = computeResultsData();
       const s = state.settings;
@@ -4179,35 +3349,6 @@
         </table>
       ` : '';
 
-      const multiOfficeReportHtml = (Array.isArray(state.offices) && state.offices.length > 0) ? (() => {
-        const multiRes = computeMultiOfficeResults(state);
-        return multiRes.offices.map((off) => {
-          const origOff = (state.offices || []).find((o) => o.id === off.officeId);
-          const methodLbl = VOTE_METHOD_LABELS_AR[off.voteMethod || 'individual'] || '';
-          const acclaimNote = off.acclaimed
-            ? `<p style="margin:6px 0;padding:8px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-weight:800;">🏅 تم الفوز بالتزكية دون اقتراع: ${escapeHtml(off.acclaimedTargetName || '')}</p>`
-            : '';
-          const quotaNotes = (off.quotaState?.warnings || []).map((w) => `<p style="margin:4px 0;color:#92400e;font-weight:700;">⚠️ ${escapeHtml(w)}</p>`).join('');
-          const tieDec = state.tieDecisions?.[off.officeId];
-          let tieNote = '';
-          if (tieDec) {
-            const chosenObj = tieDec.chosenType === 'list'
-              ? off.listResults.find((l) => l.id === tieDec.chosenId)
-              : off.ranked.find((c) => c.id === tieDec.chosenId);
-            const chosenName = chosenObj ? (chosenObj.nameAr || chosenObj.name) : tieDec.chosenId;
-            tieNote = `<p style="margin:6px 0;padding:8px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;font-weight:800;">⚖️ قرار اللجنة لحسم التعادل: اختيار «${escapeHtml(chosenName)}» — السبب: ${escapeHtml(tieDec.reason)}</p>`;
-          }
-          const listTbl = (off.listResults && off.listResults.length > 0)
-            ? `<table><thead><tr><th>القائمة</th><th>الأصوات</th><th>النسبة</th><th>المقاعد</th><th>الحالة</th></tr></thead><tbody>${off.listResults.map((l) => `<tr><td style="text-align:right;font-weight:700;">${escapeHtml(l.nameAr)}</td><td>${l.votes}</td><td>${l.pctValid}%</td><td style="font-weight:900;">${l.seatsWon}</td><td>${l.status === 'winner' ? 'فائز ✓' : (l.status === 'tie_pending' ? 'تعادل — يحتاج قرار اللجنة' : (l.status === 'no_quorum' ? 'عدم اكتمال النصاب' : 'لم يحصد مقاعد'))}</td></tr>`).join('')}</tbody></table>`
-            : '';
-          const candTbl = `<table><thead><tr><th>المرشح</th><th>القائمة / فردي</th><th>فئة الكوتا</th><th>الأصوات</th><th>النتيجة</th></tr></thead><tbody>${off.ranked.map((c) => {
-            const lbls = getCandidateListAndGroupLabels(c, origOff);
-            return `<tr><td style="text-align:right;font-weight:700;">${escapeHtml(c.name)}</td><td>${escapeHtml(lbls.listLabel)}</td><td>${escapeHtml(lbls.groupLabel)}</td><td>${c.votes}</td><td style="font-weight:800;">${escapeHtml(getStatusPlainLabel(c.finalStatus))}</td></tr>`;
-          }).join('')}</tbody></table>`;
-          return `<h3>🏛️ نتيجة منصب: ${escapeHtml(off.nameAr)} (${off.seats} مقعد — ${escapeHtml(methodLbl)})</h3>${acclaimNote}${quotaNotes}${tieNote}${listTbl}${candTbl}`;
-        }).join('');
-      })() : '';
-
       const pauseLogsHtml = (Array.isArray(state.pauseLogs) && state.pauseLogs.length > 0) ? `
         <h3>سجل إيقاف واستئناف عملية الفرز</h3>
         <table>
@@ -4250,12 +3391,9 @@
       if (sched.votingHoursStr) {
         metaItems.push({ label: 'مواعيد التصويت باللجان', html: `<strong>${escapeHtml(sched.votingHoursStr)}</strong>` });
       }
-      const totalRequiredSeats = (Array.isArray(state.offices) && state.offices.length > 0)
-        ? state.offices.reduce((sum, o) => sum + (parseInt(o.seats, 10) || 1), 0)
-        : (parseInt(s.winnersCount, 10) || 1);
       metaItems.push({
         label: 'عدد المرشحين / المقاعد',
-        html: `<strong>${state.candidates.length}</strong> مرشح — <strong>${totalRequiredSeats}</strong> ${totalRequiredSeats === 1 ? 'مقعد مطلوب' : 'مقاعد مطلوبة'}`
+        html: `<strong>${state.candidates.length}</strong> مرشح — <strong>${s.winnersCount || 1}</strong> ${(s.winnersCount || 1) === 1 ? 'مقعد مطلوب' : 'مقاعد مطلوبة'}`
       });
       if (sched.startStr && sched.startStr.trim() && sched.startStr !== 'غير محدد') {
         metaItems.push({ label: 'بدء عملية الفرز', html: `<strong>${escapeHtml(sched.startStr)}</strong>` });
@@ -4784,7 +3922,6 @@
         ${data.turnoutPct !== null ? `<div class="summary-box"><span>نسبة الحضور</span><strong>${data.turnoutPct}%</strong></div>` : ''}
       </div>
 
-      ${(Array.isArray(state.offices) && state.offices.length > 0) ? multiOfficeReportHtml : `
       <h3>أولاً: بيان نتائج فرز أصوات المرشحين</h3>
       <table>
         <thead>
@@ -4810,7 +3947,7 @@
             <td>—</td>
           </tr>
         </tfoot>
-      </table>`}
+      </table>
 
       ${boxesHtml}
       ${reconciliationHtml}
@@ -5134,40 +4271,6 @@
         });
       }
 
-      if (Array.isArray(state.offices) && state.offices.length > 0) {
-        const multiRes = computeMultiOfficeResults(state);
-        rows.push([]);
-        rows.push(['نتائج المناصب والقوائم والكوتا وحسم التعادل']);
-        multiRes.offices.forEach((off) => {
-          const origOff = (state.offices || []).find((o) => o.id === off.officeId);
-          const methodLbl = VOTE_METHOD_LABELS_AR[off.voteMethod || 'individual'] || '';
-          rows.push([]);
-          rows.push(['المنصب', off.nameAr, 'المقاعد', off.seats, 'أسلوب التصويت', methodLbl]);
-          if (off.acclaimed) {
-            rows.push(['التزكية', `تم الفوز بالتزكية دون اقتراع: ${off.acclaimedTargetName || ''}`]);
-          }
-          (off.quotaState?.warnings || []).forEach((w) => rows.push(['تنبيه كوتا', w]));
-          const tieDec = state.tieDecisions?.[off.officeId];
-          if (tieDec) {
-            const chosenObj = tieDec.chosenType === 'list'
-              ? off.listResults.find((l) => l.id === tieDec.chosenId)
-              : off.ranked.find((c) => c.id === tieDec.chosenId);
-            rows.push(['قرار اللجنة لحسم التعادل', chosenObj ? (chosenObj.nameAr || chosenObj.name) : tieDec.chosenId, 'السبب', tieDec.reason || '-', 'التوقيت', tieDec.ts || '-']);
-          }
-          if (off.listResults && off.listResults.length > 0) {
-            rows.push(['القائمة', 'الأصوات', 'النسبة', 'المقاعد المخصصة', 'الحالة']);
-            off.listResults.forEach((l) => {
-              rows.push([l.nameAr, l.votes, `${l.pctValid}%`, l.seatsWon, l.status === 'winner' ? 'فائز' : (l.status === 'tie_pending' ? 'تعادل' : (l.status === 'no_quorum' ? 'عدم اكتمال النصاب' : 'لم يحصد مقاعد'))]);
-            });
-          }
-          rows.push(['المرشح', 'القائمة / فردي', 'فئة الكوتا', 'الأصوات', 'النتيجة']);
-          off.ranked.forEach((c) => {
-            const lbls = getCandidateListAndGroupLabels(c, origOff);
-            rows.push([c.name, lbls.listLabel, lbls.groupLabel, c.votes, getStatusPlainLabel(c.finalStatus)]);
-          });
-        });
-      }
-
       rows.push([]);
       rows.push(['أعضاء اللجنة الانتخابية (لجنة الفرز)']);
       rows.push(['م', 'الاسم', 'الصفة في اللجنة']);
@@ -5327,8 +4430,6 @@
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      state.exportedOnce = true;
-      saveState();
       showToast('تم تصدير حزمة الجهاز موقّعة رقمياً (ECDSA P-256) بنجاح', 'success');
     }
 
@@ -5340,14 +4441,12 @@
         schemaVersion: 2,
         deviceId: DEVICE_ID
       };
-      syncSettingsOfficesListsMirror();
       if (Array.isArray(missingReceiptBoxes) && missingReceiptBoxes.length > 0) {
         logWorkflowEvent('merge_receipt_warning_override', '⚠️ متابعة الدمج بدون إيصال إغلاق لبعض الصناديق', missingReceiptBoxes.join('، '));
       }
       selectedCandidateIds.clear();
-      selectedListIds.clear();
       updateSoundIcons();
-      saveFullStateWithEvents();
+      saveState();
       renderApp();
       if (res.warnings && res.warnings.length > 0) {
         showToast(`تم دمج ${fileCount} ملف بنجاح مع تنبيهات: ${res.warnings[0]}`, 'warning');
@@ -5705,27 +4804,12 @@
             () => {
               const def = createDefaultState();
               const importedBoxes = Array.isArray(source.boxes) && source.boxes.length ? source.boxes : def.boxes;
-              const importedEvents = Array.isArray(source.events) ? source.events : [];
-              const importedOffices = Array.isArray(source.offices)
-                ? source.offices
-                : (Array.isArray(source.settings?.offices) ? source.settings.offices : []);
-              const importedLists = Array.isArray(source.lists)
-                ? source.lists
-                : (Array.isArray(source.settings?.lists) ? source.settings.lists : []);
-              const derivedOverrides = importedEvents.length > 0
-                ? deriveStatusOverridesFromEvents(importedEvents)
-                : (source.statusOverrides && typeof source.statusOverrides === 'object' ? source.statusOverrides : {});
-              const derivedTies = importedEvents.length > 0
-                ? deriveTieDecisionsFromEvents(importedEvents)
-                : (source.tieDecisions && typeof source.tieDecisions === 'object' ? source.tieDecisions : {});
               state = {
                 ...def,
                 ...source,
                 schemaVersion: 2,
                 deviceId: DEVICE_ID,
                 settings: { ...def.settings, ...(source.settings || {}) },
-                offices: importedOffices,
-                lists: importedLists,
                 boxes: importedBoxes,
                 activeBoxId: source.activeBoxId && importedBoxes.some((b) => b.id === source.activeBoxId)
                   ? source.activeBoxId
@@ -5734,8 +4818,7 @@
                 committeeMembers: Array.isArray(source.committeeMembers) ? source.committeeMembers : [],
                 observers: Array.isArray(source.observers) ? source.observers : [],
                 ballots: Array.isArray(source.ballots) ? source.ballots : [],
-                statusOverrides: derivedOverrides,
-                tieDecisions: derivedTies,
+                statusOverrides: source.statusOverrides && typeof source.statusOverrides === 'object' ? source.statusOverrides : {},
                 tallyPaused: !!source.tallyPaused,
                 pauseLogs: Array.isArray(source.pauseLogs) ? source.pauseLogs : [],
                 tallyFinished: !!(source.tallyFinished || source.resultApproved),
@@ -5745,14 +4828,12 @@
                 approvedReportSha256: source.approvedReportSha256 || '',
                 workflowLogs: Array.isArray(source.workflowLogs) ? source.workflowLogs : [],
                 reconciliation: source.reconciliation && typeof source.reconciliation === 'object' ? source.reconciliation : {},
-                events: importedEvents,
+                events: Array.isArray(source.events) ? source.events : [],
                 mergedFromSources: Array.isArray(source.mergedFromSources) ? source.mergedFromSources : null
               };
-              syncSettingsOfficesListsMirror();
               selectedCandidateIds.clear();
-              selectedListIds.clear();
               updateSoundIcons();
-              saveFullStateWithEvents();
+              saveState();
               renderApp();
               showToast('تمت استعادة النسخة بنجاح', 'success');
             }
@@ -5897,7 +4978,7 @@
     // =========================================================
     function getOpenModalEl() {
       const modalIds = [
-        'bulkModal', 'editModal', 'editCandidateModal', 'printPreviewModal', 'dataActionModal',
+        'bulkModal', 'editCandidateModal', 'printPreviewModal', 'dataActionModal',
         'confirmModal', 'pauseTallyModal', 'reopenTallyModal', 'resetWordConfirmModal',
         'helpGuideModal', 'aboutFarzModal', 'licenseModal', 'installPwaModal', 'zipPackageModal'
       ];
@@ -5980,25 +5061,14 @@
         e.preventDefault();
         recordBlankBallot();
       } else if (e.key >= '1' && e.key <= '9') {
-        const offices = Array.isArray(state.offices) ? state.offices : [];
-        const activeOff = getActiveTallyOffice();
-        const isListMode = !!(activeOff && (activeOff.voteMethod === 'list_block' || activeOff.voteMethod === 'list_pr'));
-        if (!isListMode) {
-          const visibleCandidates = activeOff
-            ? state.candidates.filter((c) => (c.officeId || offices[0].id) === activeOff.id)
-            : state.candidates;
-          if (visibleCandidates.length <= 9) {
-            const idx = parseInt(e.key, 10) - 1;
-            if (visibleCandidates[idx]) {
-              e.preventDefault();
-              toggleCandidateSelection(visibleCandidates[idx].id);
-            }
+        if (state.candidates.length <= 9) {
+          const idx = parseInt(e.key, 10) - 1;
+          if (state.candidates[idx]) {
+            e.preventDefault();
+            toggleCandidateSelection(state.candidates[idx].id);
           }
         }
       } else if (e.key === 'Enter') {
-        if (e.target && e.target.id === 'pauseTallyBtn') {
-          return;
-        }
         e.preventDefault();
         recordValidBallot();
       } else if (e.key.toLowerCase() === 'x' || e.key === 'ء' || e.code === 'KeyX') {
@@ -6802,7 +5872,6 @@ self.addEventListener('fetch', (event) => {
             events: Array.isArray(idbState.events) ? idbState.events : []
           };
           state.statusOverrides = deriveStatusOverridesFromEvents(state.events);
-          state.tieDecisions = deriveTieDecisionsFromEvents(state.events);
           renderApp();
         } else {
           const rawLs = localStorage.getItem(STORAGE_KEY);
@@ -6868,18 +5937,7 @@ self.addEventListener('fetch', (event) => {
       closeResetWordConfirmModal,
       closeStatusOverrideModal,
       closeZipPackageModal,
-      addDraftQuotaFromForm,
-      addListFromForm,
-      addOfficeFromForm,
-      assignCandidateToList,
       confirmApproveResults,
-      handleOfficeVoteMethodUi,
-      moveOffice,
-      removeList,
-      removeOffice,
-      resolveTieDecision,
-      setActiveTallyOffice,
-      toggleTallyListSelection,
       confirmBoxPhysicalCount,
       confirmPauseTally,
       confirmReopenTally,
@@ -6915,8 +5973,6 @@ self.addEventListener('fetch', (event) => {
       importResultsTallyEndFromSetup,
       moveBox,
       moveCandidate,
-      moveOfficeDown,
-      moveOfficeUp,
       nextSetupStep,
       openBulkModal,
       openAboutFromHelp,
@@ -6938,7 +5994,6 @@ self.addEventListener('fetch', (event) => {
       removeBox,
       removeCandidate,
       removeCommitteeMember,
-      removeDraftQuota,
       removeEnrolledDevice,
       removeObserver,
       resumeTally,
@@ -6956,7 +6011,6 @@ self.addEventListener('fetch', (event) => {
       submitKeyBackupAction,
       switchLegalDocTab,
       switchStage,
-      syncEditCandidateOfficeOptions,
       toggleCandidateSelection,
       toggleQuorumSetting,
       toggleSound,
@@ -6965,7 +6019,6 @@ self.addEventListener('fetch', (event) => {
       undoLastBallot,
       updateBallotChoicesMode,
       updateBoxPhysicalCount,
-      updateCandidateListSelect,
       updateLegalConsentButtonState,
       updateMinVotesType,
       updateResultsApprovalManual,

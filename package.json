@@ -11,8 +11,7 @@
     "pretest": "vite build",
     "test": "vitest run",
     "test:e2e": "node tests/e2e.mjs",
-    "check:arabic": "node scripts/check-arabic-ui.mjs",
-    "lint": "eslint src tests scripts",
+    "lint": "eslint src tests",
     "audit": "npm audit --audit-level=moderate"
   },
   "repository": {

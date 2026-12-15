@@ -1,9 +1,8 @@
 import { verifyPayloadSignature, computeJwkThumbprint, canonicalJson } from './crypto.js';
-import { verifyEventChain, deriveBallotsFromEvents, deriveStatusOverridesFromEvents, deriveTieDecisionsFromEvents } from './eventLog.js';
+import { verifyEventChain, deriveBallotsFromEvents, deriveStatusOverridesFromEvents } from './eventLog.js';
 import { EXPORT_SCHEMA_VERSION, computeSettingsFingerprint, buildExportSignaturePayload, computeBoxCloseReceipt } from './exportPackage.js';
 import { validateImportedPayload } from './validation.js';
 import { computeResultsData } from './counting.js';
-import { computeMultiOfficeResults } from './officesLists.js';
 
 /**
  * Verifies and merges multiple v2 device export packages into one unified election state.
@@ -163,27 +162,13 @@ export async function mergeDevicePackages(packages, options = {}) {
       continue;
     }
 
-    // H1: Derive statusOverrides and tieDecisions from events only and reject loose/mismatched fields
+    // H1: Derive statusOverrides from events only and reject loose/mismatched statusOverrides
     const derivedOverrides = deriveStatusOverridesFromEvents(pkg.events);
     const rawOverrides = (pkg.statusOverrides && typeof pkg.statusOverrides === 'object' && !Array.isArray(pkg.statusOverrides))
       ? Object.fromEntries(Object.entries(pkg.statusOverrides).filter(([, v]) => v && v !== 'auto'))
       : {};
     if (canonicalJson(rawOverrides) !== canonicalJson(derivedOverrides)) {
       errors.push(`${fileLabel}: تعديلات حالات المرشحين (statusOverrides) لا تطابق أحداث STATUS_OVERRIDE في السجل.`);
-      continue;
-    }
-
-    const derivedTieDecisions = deriveTieDecisionsFromEvents(pkg.events);
-    const rawTieDecisions = (pkg.tieDecisions && typeof pkg.tieDecisions === 'object' && !Array.isArray(pkg.tieDecisions))
-      ? Object.fromEntries(Object.entries(pkg.tieDecisions).filter(([, v]) => v && typeof v === 'object' && v.chosenId))
-      : {};
-    if (Object.keys(rawTieDecisions).length !== Object.keys(derivedTieDecisions).length ||
-        Object.entries(rawTieDecisions).some(([offId, dec]) =>
-          !derivedTieDecisions[offId] ||
-          derivedTieDecisions[offId].chosenId !== dec.chosenId ||
-          derivedTieDecisions[offId].reason !== dec.reason
-        )) {
-      errors.push(`${fileLabel}: قرارات حسم التعادل (tieDecisions) لا تطابق أحداث TIE_DECISION في السجل.`);
       continue;
     }
 
@@ -213,7 +198,7 @@ export async function mergeDevicePackages(packages, options = {}) {
       if (receiptFailed) continue;
     }
 
-    verifiedPackages.push({ pkg, fileLabel, unsignedOverrideReason, derivedOverrides, derivedTieDecisions });
+    verifiedPackages.push({ pkg, fileLabel, unsignedOverrideReason, derivedOverrides });
   }
 
   if (errors.length > 0) {
@@ -270,13 +255,12 @@ export async function mergeDevicePackages(packages, options = {}) {
   const mergedReconciliation = {};
   const deviceReportedReconciliation = {};
   const mergedStatusOverrides = {};
-  const mergedTieDecisions = {};
   const sources = [];
 
   const seenCommitteeIds = new Set();
   const seenObserverIds = new Set();
 
-  for (const { pkg, fileLabel, unsignedOverrideReason, derivedOverrides, derivedTieDecisions } of byDevice.values()) {
+  for (const { pkg, fileLabel, unsignedOverrideReason, derivedOverrides } of byDevice.values()) {
     const pkgBoxMap = new Map((pkg.boxes || []).map((b) => [b.id, b]));
     let boxConflict = false;
     for (const boxId of pkg.boxIds) {
@@ -332,20 +316,7 @@ export async function mergeDevicePackages(packages, options = {}) {
         }
       }
     }
-    for (const [cid, ovVal] of Object.entries(derivedOverrides || {})) {
-      if (mergedStatusOverrides[cid] && mergedStatusOverrides[cid] !== ovVal) {
-        errors.push(`تعارض تعديلات حالات المرشحين للمرشح (${cid}) بين الأجهزة؛ يُحسم القرار مركزياً على جهاز المنسق.`);
-      } else {
-        mergedStatusOverrides[cid] = ovVal;
-      }
-    }
-    for (const [offId, dec] of Object.entries(derivedTieDecisions || {})) {
-      if (mergedTieDecisions[offId] && mergedTieDecisions[offId].chosenId !== dec.chosenId) {
-        errors.push(`تعارض قرارات حسم التعادل للمنصب (${offId}) بين الأجهزة؛ يُحسم التعادل مركزياً على جهاز المنسق.`);
-      } else {
-        mergedTieDecisions[offId] = dec;
-      }
-    }
+    Object.assign(mergedStatusOverrides, derivedOverrides || {});
 
     const keyRotated = (pkg.events || []).some((ev) => ev.type === 'KEY_ROTATED');
     if (keyRotated) {
@@ -381,13 +352,10 @@ export async function mergeDevicePackages(packages, options = {}) {
     boxes: mergedBoxes,
     activeBoxId: mergedBoxes[0]?.id || 'box_1',
     candidates: first.candidates,
-    ...(Array.isArray(first.offices) && first.offices.length > 0 ? { offices: first.offices } : {}),
-    ...(Array.isArray(first.lists) && first.lists.length > 0 ? { lists: first.lists } : {}),
     committeeMembers: mergedCommittee,
     observers: mergedObservers,
     ballots: mergedBallots,
     statusOverrides: mergedStatusOverrides,
-    ...(Object.keys(mergedTieDecisions).length > 0 ? { tieDecisions: mergedTieDecisions } : {}),
     tallyPaused: false,
     pauseLogs: mergedPauseLogs,
     tallyFinished: true,
@@ -403,6 +371,5 @@ export async function mergeDevicePackages(packages, options = {}) {
   };
 
   const results = computeResultsData(mergedState);
-  const multiOfficeResults = computeMultiOfficeResults(mergedState);
-  return { ok: true, errors: [], warnings, mergedState, results, multiOfficeResults, sources };
+  return { ok: true, errors: [], warnings, mergedState, results, sources };
 }

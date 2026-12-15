@@ -3,8 +3,6 @@
  * Treats every imported file as untrusted input.
  */
 
-import { validateOfficesAndLists } from './officesLists.js';
-
 export const MAX_IMPORT_FILE_BYTES = 50 * 1024 * 1024;
 export const MAX_JSON_DEPTH = 32;
 export const MAX_IMPORT_ARRAY_LENGTH = 200000;
@@ -28,9 +26,7 @@ const VALID_EVENT_TYPES = new Set([
   'SCHEMA_V2_OVERRIDE',
   'STATUS_OVERRIDE',
   'CHAIN_HEAD_OVERRIDE',
-  'KEY_RESTORED',
-  'TIE_DECISION',
-  'OFFICE_ACCLAIMED'
+  'KEY_RESTORED'
 ]);
 
 /**
@@ -239,80 +235,6 @@ export function validateImportedPayload(raw) {
     boxIdSet.add('box_1');
   }
 
-  // Offices & Lists
-  const officeIdSet = new Set();
-  const rawOffices = source.offices !== undefined ? source.offices : source.settings?.offices;
-  if (rawOffices !== undefined) {
-    if (!Array.isArray(rawOffices)) {
-      errors.push('قائمة المناصب (offices) غير صالحة.');
-    } else {
-      rawOffices.forEach((off, idx) => {
-        if (!off || typeof off !== 'object') {
-          errors.push(`بيانات المنصب رقم ${idx + 1} غير صالحة.`);
-          return;
-        }
-        if (!isValidSafeId(off.id)) {
-          errors.push(`معرّف المنصب رقم ${idx + 1} غير صالح.`);
-        } else if (officeIdSet.has(off.id)) {
-          errors.push(`معرّف المنصب (${off.id}) مكرر.`);
-        } else {
-          officeIdSet.add(off.id);
-        }
-        if (typeof off.nameAr !== 'string' || !off.nameAr.trim()) {
-          errors.push(`اسم المنصب رقم ${idx + 1} مفقود.`);
-        }
-      });
-    }
-  }
-
-  const listIdSet = new Set();
-  const rawLists = source.lists !== undefined ? source.lists : source.settings?.lists;
-  if (rawLists !== undefined) {
-    if (!Array.isArray(rawLists)) {
-      errors.push('قائمة القوائم الانتخابية (lists) غير صالحة.');
-    } else {
-      rawLists.forEach((lst, idx) => {
-        if (!lst || typeof lst !== 'object') {
-          errors.push(`بيانات القائمة رقم ${idx + 1} غير صالحة.`);
-          return;
-        }
-        if (!isValidSafeId(lst.id)) {
-          errors.push(`معرّف القائمة رقم ${idx + 1} غير صالح.`);
-        } else if (listIdSet.has(lst.id)) {
-          errors.push(`معرّف القائمة (${lst.id}) مكرر.`);
-        } else {
-          listIdSet.add(lst.id);
-        }
-        if (typeof lst.nameAr !== 'string' || !lst.nameAr.trim()) {
-          errors.push(`اسم القائمة رقم ${idx + 1} مفقود.`);
-        }
-        if (lst.candidateIds !== undefined) {
-          if (!Array.isArray(lst.candidateIds)) {
-            errors.push(`مرشحو القائمة رقم ${idx + 1} يجب أن يكونوا مصفوفة.`);
-          } else {
-            for (const cid of lst.candidateIds) {
-              if (typeof cid !== 'string' || !candidateIdSet.has(cid)) {
-                errors.push(`القائمة رقم ${idx + 1} تشير إلى مرشح غير موجود (${String(cid)}).`);
-                break;
-              }
-            }
-          }
-        }
-      });
-    }
-  }
-
-  if (Array.isArray(rawOffices) || Array.isArray(rawLists)) {
-    const relCheck = validateOfficesAndLists({
-      offices: Array.isArray(rawOffices) ? rawOffices : [],
-      lists: Array.isArray(rawLists) ? rawLists : [],
-      candidates: Array.isArray(source.candidates) ? source.candidates : []
-    });
-    if (!relCheck.valid) {
-      errors.push(...relCheck.errors);
-    }
-  }
-
   // Ballots
   if (source.ballots !== undefined) {
     if (!Array.isArray(source.ballots)) {
@@ -336,33 +258,6 @@ export function validateImportedPayload(raw) {
             if (typeof cid !== 'string' || !candidateIdSet.has(cid)) {
               errors.push(`الورقة رقم ${idx + 1} تشير إلى معرّف مرشح غير موجود (${String(cid)}).`);
               break;
-            }
-          }
-        }
-        if (bal.listIds !== undefined) {
-          if (!Array.isArray(bal.listIds)) {
-            errors.push(`قائمة اختيارات القوائم في الورقة رقم ${idx + 1} غير صالحة.`);
-          } else {
-            for (const lid of bal.listIds) {
-              if (typeof lid !== 'string' || !listIdSet.has(lid)) {
-                errors.push(`الورقة رقم ${idx + 1} تشير إلى قائمة غير موجودة (${String(lid)}).`);
-                break;
-              }
-            }
-          }
-        }
-        if (bal.officeId !== undefined && bal.officeId !== '' && (typeof bal.officeId !== 'string' || (officeIdSet.size > 0 && !officeIdSet.has(bal.officeId)))) {
-          errors.push(`الورقة رقم ${idx + 1} تشير إلى منصب غير موجود (${String(bal.officeId)}).`);
-        }
-        if (bal.officeEntries !== undefined) {
-          if (!Array.isArray(bal.officeEntries)) {
-            errors.push(`تفصيل المناصب في الورقة رقم ${idx + 1} غير صالح.`);
-          } else {
-            for (const ent of bal.officeEntries) {
-              if (!ent || typeof ent !== 'object' || !isValidSafeId(ent.officeId) || (officeIdSet.size > 0 && !officeIdSet.has(ent.officeId))) {
-                errors.push(`الورقة رقم ${idx + 1} تتضمن مدخل منصب غير صالح.`);
-                break;
-              }
             }
           }
         }
@@ -398,35 +293,12 @@ export function validateImportedPayload(raw) {
         if (ev.boxId !== null && ev.boxId !== undefined && !boxIdSet.has(ev.boxId)) {
           errors.push(`الحدث رقم ${idx + 1} يشير إلى صندوق غير موجود (${String(ev.boxId)}).`);
         }
-        if (ev.type === 'BALLOT_ADD' && ev.payload) {
-          if (Array.isArray(ev.payload.candidateIds)) {
-            for (const cid of ev.payload.candidateIds) {
-              if (!candidateIdSet.has(cid)) {
-                errors.push(`حدث إضافة ورقة رقم ${idx + 1} يشير إلى مرشح غير موجود (${String(cid)}).`);
-                break;
-              }
+        if (ev.type === 'BALLOT_ADD' && ev.payload && Array.isArray(ev.payload.candidateIds)) {
+          for (const cid of ev.payload.candidateIds) {
+            if (!candidateIdSet.has(cid)) {
+              errors.push(`حدث إضافة ورقة رقم ${idx + 1} يشير إلى مرشح غير موجود (${String(cid)}).`);
+              break;
             }
-          }
-          if (Array.isArray(ev.payload.listIds)) {
-            for (const lid of ev.payload.listIds) {
-              if (!listIdSet.has(lid)) {
-                errors.push(`حدث إضافة ورقة رقم ${idx + 1} يشير إلى قائمة غير موجودة (${String(lid)}).`);
-                break;
-              }
-            }
-          }
-          if (ev.payload.officeId && officeIdSet.size > 0 && !officeIdSet.has(ev.payload.officeId)) {
-            errors.push(`حدث إضافة ورقة رقم ${idx + 1} يشير إلى منصب غير موجود (${String(ev.payload.officeId)}).`);
-          }
-        }
-        if (ev.type === 'TIE_DECISION') {
-          const p = ev.payload;
-          if (!p || typeof p !== 'object' || !isValidSafeId(p.officeId) || !isValidSafeId(p.chosenId) || typeof p.reason !== 'string' || !p.reason.trim()) {
-            errors.push(`حدث قرار حسم التعادل رقم ${idx + 1} غير مكتمل أو غير صالح.`);
-          } else if (officeIdSet.size > 0 && p.officeId !== 'office_default' && !officeIdSet.has(p.officeId)) {
-            errors.push(`حدث قرار حسم التعادل رقم ${idx + 1} يشير إلى منصب غير موجود (${p.officeId}).`);
-          } else if (!candidateIdSet.has(p.chosenId) && !listIdSet.has(p.chosenId)) {
-            errors.push(`حدث قرار حسم التعادل رقم ${idx + 1} يشير إلى مرشح/قائمة غير موجودة (${p.chosenId}).`);
           }
         }
       });
