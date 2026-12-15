@@ -912,31 +912,67 @@
 
   <!-- نافذة المساعدة -->
   <div id="helpGuideModal" role="dialog" aria-modal="true" aria-labelledby="helpGuideTitle" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeHelpModal">
-    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[88vh] overflow-y-auto">
+    <div style="max-width: 48rem;" class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 id="helpGuideTitle" class="text-lg font-black text-civic-900">❓ دليل استخدام نظام «استعلام»</h3>
-        <button type="button" data-ev="click" data-fn="closeHelpModal" aria-label="إغلاق" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900">✕</button>
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">❓</span>
+          <div>
+            <h3 id="helpGuideTitle" class="text-base sm:text-lg font-black text-civic-900">دليل استخدام نظام «استعلام» و«فرز»</h3>
+            <p class="text-xs text-slate-500 font-semibold">شرح تفصيلي لإدارة اللجان، المجمع الانتخابي، التبعية، الاستعلام، الحضور، الأمان، والتحديثات</p>
+          </div>
+        </div>
+        <button type="button" data-ev="click" data-fn="closeHelpModal" aria-label="إغلاق" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100">✕</button>
       </div>
       <div class="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
         <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-          <h4 class="font-black text-civic-900">1️⃣ الإدارة (PIN) وإعداد الانتخابات واللجان</h4>
-          <p>عند الدخول لقسم <strong>إدارة</strong> لأول مرة يُطلب إنشاء رقم سري (PIN) من 4 إلى 8 أرقام. أدخل اسم الانتخابات ومواعيد البداية والنهاية وتاريخ آخر مراجعة (أو اختر «لم يتم التحقق») وعدد من لهم حق التصويت، ثم أنشئ اللجان وحدد سعتها (نسبة أو عدد أو حر) بما لا يتجاوز الإجمالي، أو حمّل نموذج إكسل/CSV وارفعه مباشرة.</p>
+          <h4 class="font-black text-civic-900 text-sm">1️⃣ الدخول والأمان (رقم PIN واستقلالية البيانات عن «فرز»)</h4>
+          <ul class="space-y-1.5 pr-4" style="list-style: disc;">
+            <li><strong>رقم PIN للإدارة:</strong> عند الدخول لقسم <strong>إدارة</strong> لأول مرة يُطلب إنشاء رقم PIN من 4 إلى 8 أرقام (يُحفظ بتجزئة <code>PBKDF2</code> غير قابلة للعكس). وعند إجراء <strong>تصفير كامل للبيانات</strong>، يُمسح رقم PIN أيضاً لتتمكن الإدارة من تعيين رقم PIN جديد.</li>
+            <li><strong>استقلالية البيانات بالكامل:</strong> يعمل نظام <strong>«استعلام»</strong> (<code>/checking</code>) في قاعدة بيانات وبصمة جهاز مستقلة تماماً (<code>farz-checking-db</code> و<code>farz_checking_crypto_v1</code>) حتى لا يتعارض مع تطبيق <strong>«فرز»</strong> (<code>/</code>) عند تشغيلهما على نفس الجهاز.</li>
+            <li><strong>وضع التجربة السريع (🧪):</strong> عند خلو التطبيق تماماً من أي بيانات، يظهر في شريط الإدارة زرا <strong>«20 مصوت / لجنتين»</strong> و<strong>«20,000 مصوت / 40 لجنة»</strong> لتوليد أسماء رباعية عربية فريدة 100% دون تكرار، ويختفيان تلقائياً بمجرد بدء العمل أو الضغط على أحدهما.</li>
+          </ul>
         </div>
-        <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5">
-          <h4 class="font-black text-emerald-900">2️⃣ من لهم حق التصويت والتبعية (parent)</h4>
-          <p>لكل عضو: <strong>المعرف التلقائي</strong>، <strong>الاسم بالكامل</strong>، <strong>رقم التعريف</strong> (فريد — رقم عضوية أو قومي أو أي رقم)، <strong>أهلية التصويت</strong> (1 نعم / 0 لا)، <strong>رقم اللجنة</strong>، <strong>الرقم داخل اللجنة</strong>، و<strong>معرف العضو الأساسي (التابع له)</strong>. عند إدخال معرف العضو الأساسي، يُلحق التابع بنفس لجنته تلقائياً إن سمحت السعة، أو يُوزّع على لجنة متاحة مع تنبيه واضح.</p>
-        </div>
+
         <div class="p-3.5 rounded-xl bg-civic-50 border border-civic-200 space-y-1.5">
-          <h4 class="font-black text-civic-900">3️⃣ الاستعلام والطباعة وإدارة اللجنة</h4>
-          <p>يوفر قسم <strong>استعلام</strong> شاشتين: شاشة عامة لكل الأعضاء وشاشة داخل كل لجنة، مع إمكانية طباعة <strong>ورقة استعلام صغيرة</strong> واضحة، أو طباعة <strong>الكشف الكامل في ملف PDF واحد</strong>، وتصدير ملف <strong>JSON</strong> موقّع لكل لجنة لاستخدامه في قسم <strong>إدارة اللجنة</strong> لتسجيل الحضور والاستعلام.</p>
+          <h4 class="font-black text-civic-900 text-sm">2️⃣ بيانات الانتخابات واللجان وتوزيع الأصوات (الخطوة 1)</h4>
+          <ul class="space-y-1.5 pr-4" style="list-style: disc;">
+            <li><strong>المقيدون ومن لهم حق التصويت:</strong> أدخل <strong>عدد المقيدين في الجداول</strong> و<strong>عدد من لهم حق التصويت</strong> (لا يجوز أن يتجاوز عدد من لهم حق التصويت عدد المقيدين).</li>
+            <li><strong>المواعيد والمراجعة:</strong> حدّد اسم الانتخابات، المدة (يوم واحد أو عدة أيام)، مواعيد فتح وإغلاق التصويت، وتاريخ آخر مراجعة أو اختر <strong>«لم يتم التحقق»</strong>.</li>
+            <li><strong>إدارة اللجان وسعتها:</strong> أضف اللجان يدوياً أو عدّلها أو احذفها، أو حمّل <strong>نموذج CSV/Excel</strong> وارفعه. يمكن تحديد سعة كل لجنة كـ <strong>عدد ثابت</strong>، أو <strong>نسبة مئوية %</strong> (بحيث لا يتجاوز مجموع النسب 100%)، أو <strong>توزيع حر</strong>.</li>
+            <li><strong>منع التعارضات:</strong> يتحقق النظام من تطابق أرقام وأسماء اللجان عند الاستيراد وعدم تجاوز سعاتها لإجمالي من لهم حق التصويت، ويمنع الانتقال للخطوة التالية قبل حل أي تعارض.</li>
+          </ul>
         </div>
+
+        <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5">
+          <h4 class="font-black text-emerald-900 text-sm">3️⃣ المجمع الانتخابي والتبعية (parent) والبحث الذكي (الخطوة 2)</h4>
+          <ul class="space-y-1.5 pr-4" style="list-style: disc;">
+            <li><strong>حقول العضو السبعة:</strong> 1) المعرف التلقائي، 2) الاسم بالكامل (إلزامي)، 3) رقم التعريف الفريد (رقم عضوية أو قومي أو أي معرف)، 4) أهلية التصويت (تُكتب <code>1</code> لنعم أو <code>0</code> للا في ملفات الإكسل/CSV فقط، وتظهر كنصوص «نعم/لا» و«مؤهل/غير مؤهل» في الجداول والتقارير)، 5) رقم اللجنة، 6) الرقم داخل اللجنة (يُحسب تسلسلياً ويُمنع تكراره داخل نفس اللجنة)، 7) معرف العضو الأساسي (<code>parent</code>).</li>
+            <li><strong>إلحاق التابع بالأساسي:</strong> يجب أن يكون العضو الأساسي مسجلاً مسبقاً (في صف سابق بالملف أو في النظام)، ويُلحق التابع تلقائياً بنفس لجنته إن سمحت السعة، أو يُوزّع على لجنة متاحة مع تنبيه واضح. هذا الحقل للقراءة فقط ولا يُعدّل يدوياً.</li>
+            <li><strong>البحث العربي والترقيم الصفحي:</strong> يتجاهل البحث اختلافات الهمزات (أ/إ/آ/ا، ؤ/و، ئ/ي) والتاء المربوطة والهاء (ة/ه) والألف اللينة (ى/ي). كما يعرض المجمع بترقيم صفحي (Pagination) مع إمكانية التعديل والحذف والتصدير بصيغتي CSV وHTML للطباعة.</li>
+          </ul>
+        </div>
+
         <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
-          <h4 class="font-black text-amber-900">4️⃣ الأمان وبصمة الجهاز والتصدير</h4>
-          <p>كل جهاز يمتلك <strong>بصمة رقمية فريدة (SHA-256)</strong> ومفتاح توقيع <code>ECDSA P-256</code> داخل <code>IndexedDB</code>. يتم التحقق من البصمة والتوقيع عند الاسترجاع أو الدمج، وتُسجّل كافة الاستعلامات والعمليات في سجل تدقيق متسلسل بالتجزئة قابل للتصدير بصيغتي <strong>JSON</strong> و<strong>CSV</strong>.</p>
+          <h4 class="font-black text-amber-900 text-sm">4️⃣ الاستعلام، إدارة اللجنة، والطباعة (شاشة الاستعلام)</h4>
+          <ul class="space-y-1.5 pr-4" style="list-style: disc;">
+            <li><strong>استعلام شامل واستعلام لجنة:</strong> ابحث بالاسم أو رقم التعريف أو المعرف. إذا كان العضو تابعاً تظهر بيانات <strong>العضو الأساسي</strong> المرتبط به بوضوح.</li>
+            <li><strong>الطباعة الفردية والجماعية:</strong> اطبع <strong>بطاقة استعلام صغيرة</strong> واضحة لكل عضو، أو اطبع <strong>الكشف الكامل أو كشف لجنة محددة</strong> في ملف PDF/HTML منسّق بمقاس A4.</li>
+            <li><strong>إدارة اللجنة وتسجيل الحضور:</strong> صدّر ملف <strong>JSON</strong> الموقّع الخاص بلجنة محددة، وافتحه في جهاز اللجنة الفرعية للتحقق من أهلية العضو داخل هذه اللجنة وتسجيل حضوره (للمؤهلين فقط) وإعادة تصدير الحضور لدمجه.</li>
+          </ul>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <h4 class="font-black text-civic-900 text-sm">5️⃣ الإحصائيات، المحضر القانوني، الأمان، والتحديثات (الخطوة 3)</h4>
+          <ul class="space-y-1.5 pr-4" style="list-style: disc;">
+            <li><strong>الإحصائيات والمحضر القانوني النهائي:</strong> يعرض ملخص المقيدين والمؤهلين وغير المؤهلين وعدد الاستعلامات والحضور والطباعة لكل لجنة، مع إمكانية معاينة وطباعة وتحميل <strong>المحضر القانوني النهائي (HTML/PDF)</strong> بالصياغة الرسمية واعتمادات اللجنة.</li>
+            <li><strong>الأمان وبصمة الجهاز والتصدير المشفّر:</strong> كل جهاز يمتلك بصمة رقمية (<code>SHA-256</code>) ومفتاح توقيع <code>ECDSA P-256</code> غير قابل للاستخراج، مع دعم <strong>التصدير المشفّر بكلمة مرور</strong> (<code>PBKDF2</code> + <code>AES-GCM</code>) والنسخ الاحتياطي للمفتاح، وسجل تدقيق متسلسل قابل للتصدير بصيغتي <strong>JSON</strong> و<strong>CSV</strong>.</li>
+            <li><strong>التحقق التلقائي من التحديثات:</strong> عند توفر اتصال بالإنترنت واكتشاف إصدار أحدث عبر <code>farz-app-version</code>، يتم تحديث التطبيق تلقائياً إذا كان خالياً من البيانات، أو تظهر نافذة تنبيه تطلب <strong>تصدير عملك أولاً</strong> قبل التحديث إذا كانت هناك بيانات محفوظة.</li>
+          </ul>
         </div>
       </div>
-      <div class="flex justify-end">
-        <button type="button" data-ev="click" data-fn="closeHelpModal" class="px-5 py-2 rounded-xl bg-civic-900 text-white text-xs font-extrabold">فهمت، إغلاق</button>
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+        <a href="../" class="text-xs font-extrabold text-emerald-800 underline hover:text-emerald-700">🗳️ الانتقال إلى تطبيق فرز الأصوات</a>
+        <button type="button" data-ev="click" data-fn="closeHelpModal" class="px-5 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs sm:text-sm font-extrabold transition">فهمت، إغلاق</button>
       </div>
     </div>
   </div>
