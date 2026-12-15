@@ -122,4 +122,50 @@ describe('Confidentiality & App Lock (C2, C3)', () => {
     expect(await core.verifyPin('999999', rec)).toBe(false);
     expect(await core.verifyPin('abc', rec)).toBe(false);
   });
+
+  it('Audit Export: buildExportPackage includes legalConsent, boxCloseReceipt, and validates SETUP_CHANGE & LEGAL_CONSENT_ACCEPTED events', async () => {
+    const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
+    const pub = await crypto.subtle.exportKey('jwk', kp.publicKey);
+    const thumb = await core.computeJwkThumbprint(pub);
+    const registry = [{ deviceId: 'dev_aud', thumbprint: thumb, publicKeyJwk: pub }];
+    const settings = { title: 'انتخابات التدقيق', winnersCount: 1, deviceKeyRegistry: registry };
+    const candidates = [{ id: 'c1', name: 'مرشح 1', symbol: '1' }];
+    const events = [];
+    await core.appendEvent(events, {
+      deviceId: 'dev_aud',
+      boxId: null,
+      type: 'LEGAL_CONSENT_ACCEPTED',
+      payload: { accepted: true, version: '2026-12-14', ts: '2026-12-15T12:00:00.000Z' }
+    });
+    await core.appendEvent(events, {
+      deviceId: 'dev_aud',
+      boxId: null,
+      type: 'SETUP_CHANGE',
+      payload: { action: 'candidate_add', name: 'مرشح 1' }
+    });
+    await core.appendEvent(events, {
+      deviceId: 'dev_aud',
+      boxId: 'box_1',
+      type: 'BALLOT_ADD',
+      payload: { ballotId: 'b1', ballotType: 'valid', candidateIds: ['c1'] }
+    });
+    const pkg = await core.buildExportPackage({
+      state: {
+        settings,
+        boxes: [{ id: 'box_1', name: 'صندوق 1' }],
+        candidates,
+        ballots: [{ id: 'b1', type: 'valid', candidateIds: ['c1'], boxId: 'box_1' }],
+        events
+      },
+      deviceId: 'dev_aud',
+      appVersion: 'v3-audit',
+      keyPair: { privateKey: kp.privateKey, publicKeyJwk: pub },
+      legalConsent: { accepted: true, version: '2026-12-14', ts: '2026-12-15T12:00:00.000Z' }
+    });
+    expect(pkg.legalConsent).toEqual({ accepted: true, version: '2026-12-14', ts: '2026-12-15T12:00:00.000Z' });
+    expect(pkg.boxCloseReceipt?.checksum).toMatch(/^[0-9A-F]{8}$/);
+    expect(core.validateImportedPayload(pkg).valid).toBe(true);
+    const mergeRes = await core.mergeDevicePackages([pkg], { deviceKeyRegistry: registry });
+    expect(mergeRes.ok).toBe(true);
+  });
 });

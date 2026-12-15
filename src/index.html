@@ -481,7 +481,7 @@
 
             <div id="candidatesListContainer" class="space-y-2">
           <div class="p-6 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs sm:text-sm text-slate-500">
-            لم يتم إضافة أي مرشحين بعد. أضف أسماء المرشحين أعلاه أو استخدم زر "بيانات تجريبية".
+            لم يتم إضافة أي مرشحين بعد. أضف أسماء المرشحين أعلاه.
           </div></div>
           </div>
 
@@ -1058,7 +1058,7 @@
        ========================================================= -->
 
   <!-- 1. نافذة إضافة مرشحين دفعة واحدة -->
-  <div id="bulkModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeBulkModal">
+  <div id="bulkModal" role="dialog" aria-modal="true" aria-label="إضافة قائمة مرشحين دفعة واحدة" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeBulkModal">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-5 sm:p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 class="text-lg font-black text-slate-900">إضافة قائمة مرشحين دفعة واحدة</h3>
@@ -1076,7 +1076,7 @@
   </div>
 
   <!-- 2. نافذة تعديل بيانات مرشح -->
-  <div id="editModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeEditModal">
+  <div id="editModal" role="dialog" aria-modal="true" aria-label="تعديل بيانات المرشح" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeEditModal">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 sm:p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 class="text-lg font-black text-slate-900">تعديل بيانات المرشح</h3>
@@ -1101,7 +1101,7 @@
   </div>
 
   <!-- 3. نافذة معاينة وطباعة محضر الفرز / PDF -->
-  <div id="printPreviewModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4" data-backdrop-close="closePrintPreviewModal">
+  <div id="printPreviewModal" role="dialog" aria-modal="true" aria-label="معاينة وطباعة محضر الفرز" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4" data-backdrop-close="closePrintPreviewModal">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-5xl w-full p-3 sm:p-5 space-y-3 h-[90vh] flex flex-col">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 shrink-0">
         <div class="flex items-center gap-2">
@@ -1131,7 +1131,7 @@
   </div>
 
   <!-- 4. نافذة عمليات البيانات (تصدير / دمج / استعادة) -->
-  <div id="dataActionModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeDataActionModal">
+  <div id="dataActionModal" role="dialog" aria-modal="true" aria-labelledby="dataActionModalTitle" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeDataActionModal">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-5 sm:p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 id="dataActionModalTitle" class="text-lg font-black text-slate-900">إدارة البيانات</h3>
@@ -1183,7 +1183,7 @@
   </div>
 
   <!-- 4. نافذة تأكيد الإجراءات -->
-  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeConfirmModal">
+  <div id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeConfirmModal">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 sm:p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 id="confirmModalTitle" class="text-lg font-black text-slate-900">تأكيد الإجراء</h3>
@@ -1198,7 +1198,7 @@
   </div>
 
   <!-- 4b. نافذة إيقاف عملية الفرز وذكر السبب -->
-  <div id="pauseTallyModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closePauseTallyModal">
+  <div id="pauseTallyModal" role="dialog" aria-modal="true" aria-label="إيقاف عملية الفرز مؤقتاً" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closePauseTallyModal">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 sm:p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 class="text-lg font-black text-slate-900">⏸️ إيقاف عملية الفرز مؤقتاً</h3>
@@ -1217,7 +1217,7 @@
   </div>
 
   <!-- 4c. نافذة إعادة فتح عملية الفرز وذكر السبب -->
-  <div id="reopenTallyModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeReopenTallyModal">
+  <div id="reopenTallyModal" role="dialog" aria-modal="true" aria-label="إعادة فتح عملية الفرز" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeReopenTallyModal">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 sm:p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 class="text-lg font-black text-slate-900">🔓 إعادة فتح عملية الفرز</h3>
@@ -1279,7 +1279,7 @@
   </div>
 
   <!-- 4d. نافذة التأكيد الثاني لتصفير ومسح كافة البيانات (بكتابة كلمة تأكيد) -->
-  <div id="resetWordConfirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeResetWordConfirmModal">
+  <div id="resetWordConfirmModal" role="dialog" aria-modal="true" aria-label="تأكيد التصفير النهائي" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeResetWordConfirmModal">
     <div class="bg-white rounded-2xl shadow-xl border border-rose-200 max-w-md w-full p-5 sm:p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 class="text-lg font-black text-rose-700">⚠️ التأكيد النهائي للمسح</h3>
@@ -1302,7 +1302,7 @@
   </div>
 
   <!-- 4e. نافذة المساعدة ودليل الاستخدام العملي -->
-  <div id="helpGuideModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeHelpModal">
+  <div id="helpGuideModal" role="dialog" aria-modal="true" aria-label="دليل الاستخدام والمساعدة" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeHelpModal">
     <div style="max-width: 48rem;" class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div class="flex items-center gap-2.5">
@@ -1410,7 +1410,7 @@
   </div>
 
   <!-- 4f. نافذة عن فرز (المعلومات والإمكانيات التقنية) -->
-  <div id="aboutFarzModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeAboutModal">
+  <div id="aboutFarzModal" role="dialog" aria-modal="true" aria-label="عن تطبيق فرز" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeAboutModal">
     <div style="max-width: 48rem;" class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div class="flex items-center gap-2.5">
@@ -1481,7 +1481,7 @@
   </div>
 
   <!-- 4g. نافذة الرخصة (License Modal) -->
-  <div id="licenseModal" class="hidden fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeLicenseModal">
+  <div id="licenseModal" role="dialog" aria-modal="true" aria-label="رخصة الاستخدام" class="hidden fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeLicenseModal">
     <div style="max-width: 48rem;" class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div class="flex items-center gap-2.5">
@@ -1529,7 +1529,7 @@
   </div>
 
   <!-- 5. نافذة تثبيت التطبيق التقدمي (PWA Install Modal) -->
-  <div id="installPwaModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden" data-backdrop-close="closeInstallPwaModal">
+  <div id="installPwaModal" role="dialog" aria-modal="true" aria-label="تثبيت التطبيق" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden" data-backdrop-close="closeInstallPwaModal">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div class="flex items-center gap-3">
@@ -1614,7 +1614,7 @@
   </div>
 
   <!-- 6. نافذة تحميل الحزمة المضغوطة (ZIP) وملفات المشروع -->
-  <div id="zipPackageModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeZipPackageModal">
+  <div id="zipPackageModal" role="dialog" aria-modal="true" aria-label="حزمة التطبيق دون إنترنت" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeZipPackageModal">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div class="flex items-center gap-2.5">
@@ -1917,11 +1917,11 @@
 
   <!-- حاوية الإشعارات السريعة (Toasts) -->
   <aside aria-label="إشعارات النظام">
-    <div id="toastContainer" role="status" aria-live="polite" class="fixed bottom-4 left-4 z-50 space-y-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+    <div id="toastContainer" role="status" aria-live="polite" class="fixed top-20 left-4 z-50 space-y-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
   </aside>
 
   <!-- نافذة فك تشفير ملف تصدير محمي بكلمة مرور -->
-  <div id="decryptExportModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="cancelDecryptExportModal">
+  <div id="decryptExportModal" role="dialog" aria-modal="true" aria-label="فك تشفير ملف التصدير" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="cancelDecryptExportModal">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 sm:p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 class="text-lg font-black text-slate-900">🔐 ملف تصدير مشفّر</h3>

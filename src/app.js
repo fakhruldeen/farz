@@ -28,6 +28,7 @@
       buildExportPackage,
       buildDeviceEnrollmentPackage,
       computeBoxCloseReceipt,
+      computeSettingsFingerprint,
       MAX_IMPORT_FILE_BYTES,
       safeJsonParseWithLimits,
       validateImportedPayload,
@@ -374,6 +375,7 @@
       state.stage = stageName;
       saveState();
       renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function startTallyStage() {
@@ -563,6 +565,7 @@
       nameInput.value = '';
       capInput.value = '';
       saveState();
+      enqueueAuditEvent('SETUP_CHANGE', newBox.id, { action: 'box_add', name, capacity });
       renderBoxesList();
       showToast(`تمت إضافة "${name}"`, 'success');
     }
@@ -577,6 +580,7 @@
       }
       state.activeBoxId = state.boxes[0].id;
       saveState();
+      enqueueAuditEvent('SETUP_CHANGE', null, { action: 'boxes_bulk_generate', count, capacity: cap });
       renderBoxesList();
       showToast(`تم إنشاء ${count} صناديق بنجاح`, 'success');
     }
@@ -873,6 +877,7 @@
       nameInput.value = '';
       symbolInput.value = '';
       saveState();
+      enqueueAuditEvent('SETUP_CHANGE', null, { action: 'candidate_add', name, symbol });
       renderCandidatesList();
       refreshObserverCandidateDropdown();
       playTone(620, 0.07);
@@ -1132,6 +1137,7 @@
         cand.name = name;
         cand.symbol = symbol;
         saveState();
+        enqueueAuditEvent('SETUP_CHANGE', null, { action: 'candidate_edit', candidateId: id, name, symbol });
         renderCandidatesList();
         refreshObserverCandidateDropdown();
         showToast('تم تحديث بيانات المرشح', 'success');
@@ -1161,6 +1167,7 @@
       state.candidates = state.candidates.filter((c) => c.id !== candId);
       selectedCandidateIds.delete(candId);
       saveState();
+      enqueueAuditEvent('SETUP_CHANGE', null, { action: 'candidate_remove', candidateId: candId });
       renderCandidatesList();
       refreshObserverCandidateDropdown();
     }
@@ -1174,7 +1181,7 @@
       if (state.candidates.length === 0) {
         container.innerHTML = `
           <div class="p-6 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs sm:text-sm text-slate-500">
-            لم يتم إضافة أي مرشحين بعد. أضف أسماء المرشحين أعلاه أو استخدم زر "بيانات تجريبية".
+            لم يتم إضافة أي مرشحين بعد. أضف أسماء المرشحين أعلاه.
           </div>`;
         updateSetupSidebarSummaries();
         return;
@@ -3168,8 +3175,8 @@
         .filter((e) => e && e.type === 'STATUS_OVERRIDE' && e.payload)
         .map((e) => ({
           candidateName: candMap.get(e.payload.candidateId) || e.payload.candidateId || '-',
-          prevStatus: getStatusPlainLabel(e.payload.prevStatus || 'auto'),
-          newStatus: getStatusPlainLabel(e.payload.newStatus || 'auto'),
+          prevStatus: getStatusPlainLabel(e.payload.previousValue || e.payload.prevStatus || 'auto'),
+          newStatus: getStatusPlainLabel(e.payload.newValue || e.payload.newStatus || 'auto'),
           reason: e.payload.reason || '-',
           ts: e.ts || '-'
         }));
@@ -4182,6 +4189,8 @@
       const evCount = Array.isArray(state.events) ? state.events.length : 0;
       const lastHash = evCount > 0 ? state.events[evCount - 1].hash : '0'.repeat(64);
       const boxReceipt = await computeBoxCloseReceipt({ chainHead: lastHash, eventCount: evCount });
+      const settingsFp = await computeSettingsFingerprint(s, state.candidates);
+      const consentRec = getLegalConsentRecord();
       const totalCandidateVotes = data.ranked.reduce((sum, c) => sum + c.votes, 0);
       const totalCandidateInvalidVotes = data.ranked.reduce((sum, c) => sum + (c.invalidVotes || 0), 0);
       const validPct = data.totalBallots > 0 ? ((data.validBallots / data.totalBallots) * 100).toFixed(1) + '%' : '0%';
@@ -4232,7 +4241,10 @@
         ['رمز إغلاق السجل (Checksum)', boxReceipt.checksum],
         ['عدد الأحداث في السجل', boxReceipt.eventCount],
         ['رأس سلسلة الأحداث (chainHead)', boxReceipt.chainHead],
-        ['معرّف الجهاز (deviceId)', DEVICE_ID]
+        ['بصمة الإعدادات (settingsFingerprint)', settingsFp],
+        ['إصدار التطبيق (appVersion)', getAppVersion()],
+        ['معرّف الجهاز (deviceId)', DEVICE_ID],
+        ['الموافقة القانونية على الشروط', consentRec ? `موافق (${consentRec.version || '-'} | ${consentRec.ts || '-'})` : 'غير مسجلة']
       );
 
       rows.push(
@@ -4377,6 +4389,23 @@
         });
       }
 
+      if (Array.isArray(state.events) && state.events.length > 0) {
+        rows.push([]);
+        rows.push(['سجل التدقيق التشفيري الكامل (events)']);
+        rows.push(['م (seq)', 'نوع الحدث', 'الصندوق', 'التفاصيل', 'الطابع الزمني (ISO)', 'التجزئة السابقة (prevHash)', 'التجزئة (hash)']);
+        state.events.forEach((ev) => {
+          rows.push([
+            ev.seq ?? '-',
+            ev.type || '-',
+            ev.boxId || '-',
+            ev.payload ? JSON.stringify(ev.payload) : '-',
+            ev.ts || '-',
+            ev.prevHash || '-',
+            ev.hash || '-'
+          ]);
+        });
+      }
+
       const maxCols = rows.reduce((m, r) => Math.max(m, r.length), 0);
       const attributionRow = Array(maxCols).fill('');
       attributionRow.push('تم تطوير تطبيق (فرز) (https://fakhr.me/farz) بواسطة محمد فؤاد فخرالدين (https://fakhr.me), واتاحته مجانا للمؤسسات الغير هادفة للربح وذلك دون ادنى مسئولية عليه');
@@ -4458,7 +4487,8 @@
         state,
         deviceId: DEVICE_ID,
         appVersion: getAppVersion(),
-        keyPair
+        keyPair,
+        legalConsent: getLegalConsentRecord()
       });
       if (!exportPkg.signature || exportPkg.signature.status !== 'signed') {
         showToast('⛔ تعذر توقيع الحزمة رقمياً؛ تم إلغاء التصدير.', 'error');
@@ -5845,15 +5875,19 @@ self.addEventListener('fetch', (event) => {
 
     const LEGAL_CONSENT_KEY = 'farz_legal_consent_v1';
 
-    function hasAcceptedLegalConsent() {
+    function getLegalConsentRecord() {
       try {
         const raw = localStorage.getItem(LEGAL_CONSENT_KEY);
-        if (!raw) return false;
+        if (!raw) return null;
         const parsed = JSON.parse(raw);
-        return !!(parsed && parsed.accepted === true);
+        return (parsed && parsed.accepted === true) ? parsed : null;
       } catch {
-        return false;
+        return null;
       }
+    }
+
+    function hasAcceptedLegalConsent() {
+      return getLegalConsentRecord() !== null;
     }
 
     function updateLegalConsentButtonState() {
@@ -5870,15 +5904,19 @@ self.addEventListener('fetch', (event) => {
         showToast('يرجى الموافقة على الشروط والرخصة وسياسات الخصوصية للمتابعة.', 'warning');
         return;
       }
+      const consentRec = {
+        accepted: true,
+        version: '2026-12-14',
+        ts: new Date().toISOString()
+      };
       try {
-        localStorage.setItem(LEGAL_CONSENT_KEY, JSON.stringify({
-          accepted: true,
-          version: '2026-12-14',
-          ts: new Date().toISOString()
-        }));
+        localStorage.setItem(LEGAL_CONSENT_KEY, JSON.stringify(consentRec));
       } catch {
         // ignore storage quota errors
       }
+      state.legalConsent = consentRec;
+      saveState();
+      enqueueAuditEvent('LEGAL_CONSENT_ACCEPTED', null, consentRec);
       const modal = document.getElementById('legalConsentModal');
       if (modal) modal.classList.add('hidden');
     }

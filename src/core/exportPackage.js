@@ -115,15 +115,17 @@ export async function computeBoxCloseReceipt({ chainHead, eventCount }) {
  * @param {{ state: object, deviceId: string, appVersion: string, keyPair?: { privateKey: CryptoKey, publicKeyJwk: JsonWebKey } | null }} opts
  * @returns {Promise<object>}
  */
-export async function buildExportPackage({ state, deviceId, appVersion, keyPair = null }) {
+export async function buildExportPackage({ state, deviceId, appVersion, keyPair = null, legalConsent = null }) {
   const events = Array.isArray(state.events) ? state.events : [];
   const chainHead = events.length > 0 ? events[events.length - 1].hash : GENESIS_HASH;
+  const boxCloseReceipt = await computeBoxCloseReceipt({ chainHead, eventCount: events.length });
   const boxIds = Array.from(new Set([
     ...(state.boxes || []).map((b) => b.id),
     ...(state.ballots || []).map((b) => b.boxId).filter(Boolean)
   ]));
   const settingsFingerprint = await computeSettingsFingerprint(state.settings, state.candidates);
   const exportedAt = new Date().toISOString();
+  const effectiveConsent = legalConsent || state.legalConsent || null;
 
   const pkg = {
     schemaVersion: EXPORT_SCHEMA_VERSION,
@@ -132,6 +134,8 @@ export async function buildExportPackage({ state, deviceId, appVersion, keyPair 
     exportedAt,
     boxIds,
     settingsFingerprint,
+    ...(effectiveConsent ? { legalConsent: effectiveConsent } : {}),
+    boxCloseReceipt,
     settings: state.settings,
     boxes: state.boxes || [],
     candidates: state.candidates || [],
