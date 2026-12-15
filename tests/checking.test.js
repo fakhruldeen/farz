@@ -7,6 +7,8 @@ import {
   parseVotersCsv,
   validateStationsAllocation,
   detectStationConflicts,
+  normalizeArabicForSearch,
+  validateUniqueStationSerials,
   addOrImportVoters,
   computeCheckingStats,
   buildCheckingPackage,
@@ -182,6 +184,30 @@ describe('/checking core: PIN, CSV templates, stations & parent placement', () =
     expect(stats.stationsCount).toBe(40);
     expect(stats.totalRegistered).toBe(20000);
     expect(stats.totalDependents).toBeGreaterThan(2500);
+    expect(validateUniqueStationSerials(res.voters).valid).toBe(true);
+  });
+
+  it('normalizes Arabic hamzas, taa marbuta, and alef maksura for search', () => {
+    expect(normalizeArabicForSearch('أحمد')).toBe(normalizeArabicForSearch('احمد'));
+    const foadNorm = normalizeArabicForSearch('فواد');
+    expect(normalizeArabicForSearch('فؤاد')).toBe(foadNorm);
+    expect(normalizeArabicForSearch('فوءاد')).toBe(foadNorm);
+    expect(normalizeArabicForSearch('فوآد')).toBe(foadNorm);
+    expect(normalizeArabicForSearch('فوأد')).toBe(foadNorm);
+    expect(normalizeArabicForSearch('فاطمة')).toBe(normalizeArabicForSearch('فاطمه'));
+    expect(normalizeArabicForSearch('منى')).toBe(normalizeArabicForSearch('مني'));
+  });
+
+  it('rejects duplicate id_station within the same station while allowing across different stations', () => {
+    expect(validateUniqueStationSerials([
+      { station: '1', id_station: 1 },
+      { station: '2', id_station: 1 }
+    ]).valid).toBe(true);
+    const dup = validateUniqueStationSerials([
+      { station: '1', id_station: 1 },
+      { station: '1', id_station: 1 }
+    ]);
+    expect(dup.valid).toBe(false);
   });
 });
 

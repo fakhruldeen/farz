@@ -101,6 +101,40 @@ export function detectStationConflicts(existingStations = [], incomingStations =
   return { hasConflict: conflicts.length > 0, conflicts };
 }
 
+export function normalizeArabicForSearch(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/\u0621/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function validateUniqueStationSerials(voters) {
+  const seen = new Map();
+  for (const v of voters || []) {
+    const st = String(v.station || '').trim();
+    const ser = v.id_station;
+    if (!st || ser === '' || ser === null || ser === undefined) continue;
+    let set = seen.get(st);
+    if (!set) {
+      set = new Set();
+      seen.set(st, set);
+    }
+    const key = String(ser);
+    if (set.has(key)) {
+      return { valid: false, error: `الرقم داخل اللجنة (${key}) مكرر داخل اللجنة رقم (${st}).` };
+    }
+    set.add(key);
+  }
+  return { valid: true, error: null };
+}
+
 export function recomputeStationSerials(voters) {
   const counters = new Map();
   return (voters || []).map((v) => {
@@ -163,10 +197,10 @@ export function addOrImportVoters({ existingVoters = [], incomingVoters = [], st
       return { ok: false, error: `السجل رقم ${i + 1}: الاسم بالكامل إلزامي.`, voters: existingVoters, addedCount: 0, notices: [] };
     }
     if (!idNumber) {
-      return { ok: false, error: `السجل رقم ${i + 1} (${name}): رقم العضوية / القومي إلزامي.`, voters: existingVoters, addedCount: 0, notices: [] };
+      return { ok: false, error: `السجل رقم ${i + 1} (${name}): رقم التعريف إلزامي.`, voters: existingVoters, addedCount: 0, notices: [] };
     }
     if (byIdNumber.has(idNumber)) {
-      return { ok: false, error: `رقم العضوية / القومي (${idNumber}) مكرر للعضو «${name}».`, voters: existingVoters, addedCount: 0, notices: [] };
+      return { ok: false, error: `رقم التعريف (${idNumber}) مكرر للعضو «${name}».`, voters: existingVoters, addedCount: 0, notices: [] };
     }
 
     const qualified = raw.qualified === 0 || raw.qualified === '0' ? 0 : 1;

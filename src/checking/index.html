@@ -318,7 +318,7 @@
 
             <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
               <div class="font-black text-civic-900">📖 شرح أعمدة نموذج من لهم حق التصويت (بالترتيب):</div>
-              <div>1. <strong>المعرف التلقائي</strong> (يُملأ تلقائياً) | 2. <strong>الاسم بالكامل</strong> (إلزامي) | 3. <strong>رقم العضوية / القومي</strong> (فريد وإلزامي) | 4. <strong>أهلية التصويت</strong> (<code>1</code> = نعم، <code>0</code> = لا، الافتراضي 1) | 5. <strong>رقم اللجنة</strong> (اختياري) | 6. <strong>الرقم داخل اللجنة</strong> (يُحسب تلقائياً) | 7. <strong>معرف العضو الأساسي (التابع له)</strong> (<code>رقم العضوية / القومي</code> للعضو الأساسي لإلحاقه بنفس اللجنة إن سمحت السعة).</div>
+              <div>1. <strong>المعرف التلقائي</strong> (يُملأ تلقائياً) | 2. <strong>الاسم بالكامل</strong> (إلزامي) | 3. <strong>رقم التعريف</strong> (فريد وإلزامي — قد يكون رقم عضوية أو رقم قومي أو أي رقم آخر) | 4. <strong>أهلية التصويت</strong> (<code>1</code> = نعم، <code>0</code> = لا، الافتراضي 1) | 5. <strong>رقم اللجنة</strong> (اختياري) | 6. <strong>الرقم داخل اللجنة</strong> (يُحسب تلقائياً) | 7. <strong>معرف العضو الأساسي (التابع له)</strong> (<code>رقم التعريف</code> للعضو الأساسي لإلحاقه بنفس اللجنة إن سمحت السعة).</div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-end">
@@ -327,8 +327,8 @@
                 <input type="text" id="newVoterName" placeholder="الاسم رباعي" class="w-full text-xs font-bold">
               </div>
               <div>
-                <label for="newVoterIdNum" class="block text-xs font-extrabold text-slate-700 mb-1">رقم العضوية / القومي:</label>
-                <input type="text" id="newVoterIdNum" placeholder="مثال: 10001" class="w-full text-xs font-bold">
+                <label for="newVoterIdNum" class="block text-xs font-extrabold text-slate-700 mb-1">رقم التعريف:</label>
+                <input type="text" id="newVoterIdNum" placeholder="رقم عضوية / قومي / معرف" class="w-full text-xs font-bold">
               </div>
               <div>
                 <label for="newVoterQualified" class="block text-xs font-extrabold text-slate-700 mb-1">أهلية التصويت:</label>
@@ -343,14 +343,14 @@
               </div>
               <div>
                 <label for="newVoterParent" class="block text-xs font-extrabold text-slate-700 mb-1">معرف العضو الأساسي (اختياري):</label>
-                <input type="text" id="newVoterParent" placeholder="رقم عضوية الأساسي" class="w-full text-xs font-bold">
+                <input type="text" id="newVoterParent" placeholder="رقم تعريف الأساسي" class="w-full text-xs font-bold">
               </div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2">
               <button type="button" data-ev="click" data-fn="addVoterManual" class="px-5 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-xs font-black">
                 + إضافة عضو للقائمة
               </button>
-              <input type="text" id="adminVoterSearchInput" data-ev="input" data-fn="renderAdminVotersTable" placeholder="بحث بالاسم أو رقم العضوية..." class="w-full sm:w-64 text-xs font-bold">
+              <input type="text" id="adminVoterSearchInput" data-ev="input" data-fn="onAdminVoterSearchInput" placeholder="بحث بالاسم أو رقم التعريف..." class="w-full sm:w-64 text-xs font-bold">
             </div>
 
             <div class="overflow-x-auto">
@@ -359,17 +359,19 @@
                   <tr>
                     <th class="p-2 font-extrabold">المعرف التلقائي</th>
                     <th class="p-2 font-extrabold">الاسم بالكامل</th>
-                    <th class="p-2 font-extrabold">رقم العضوية / القومي</th>
+                    <th class="p-2 font-extrabold">رقم التعريف</th>
                     <th class="p-2 font-extrabold">أهلية التصويت</th>
                     <th class="p-2 font-extrabold">رقم اللجنة</th>
                     <th class="p-2 font-extrabold">الرقم داخل اللجنة</th>
                     <th class="p-2 font-extrabold">التابع للعضو</th>
-                    <th class="p-2 font-extrabold">حذف</th>
+                    <th class="p-2 font-extrabold">إجراء</th>
                   </tr>
                 </thead>
                 <tbody id="adminVotersTableBody" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
+
+            <div id="adminVotersPaginationBar" class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"></div>
 
             <div class="flex justify-between">
               <button type="button" data-ev="click" data-fn="setAdminStep" data-arg="1" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">
@@ -476,7 +478,7 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <input type="text" id="inqSearchInput" data-ev="input" data-fn="renderInquiryResults" placeholder="ابحث بالاسم بالكامل، رقم العضوية / القومي، المعرّف، أو الرقم داخل اللجنة..." class="flex-1 min-w-[240px] text-sm font-bold">
+          <input type="text" id="inqSearchInput" data-ev="input" data-fn="renderInquiryResults" placeholder="ابحث بالاسم بالكامل، رقم التعريف، المعرّف، أو الرقم داخل اللجنة..." class="flex-1 min-w-[240px] text-sm font-bold">
         </div>
 
         <div id="inqResultsContainer" class="space-y-3"></div>
@@ -764,7 +766,7 @@
         </div>
         <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5">
           <h4 class="font-black text-emerald-900">2️⃣ من لهم حق التصويت والتبعية (parent)</h4>
-          <p>لكل عضو: <strong>المعرف التلقائي</strong>، <strong>الاسم بالكامل</strong>، <strong>رقم العضوية / القومي</strong> (فريد)، <strong>أهلية التصويت</strong> (1 نعم / 0 لا)، <strong>رقم اللجنة</strong>، <strong>الرقم داخل اللجنة</strong>، و<strong>معرف العضو الأساسي (التابع له)</strong>. عند إدخال معرف العضو الأساسي، يُلحق التابع بنفس لجنته تلقائياً إن سمحت السعة، أو يُوزّع على لجنة متاحة مع تنبيه واضح.</p>
+          <p>لكل عضو: <strong>المعرف التلقائي</strong>، <strong>الاسم بالكامل</strong>، <strong>رقم التعريف</strong> (فريد — رقم عضوية أو قومي أو أي رقم)، <strong>أهلية التصويت</strong> (1 نعم / 0 لا)، <strong>رقم اللجنة</strong>، <strong>الرقم داخل اللجنة</strong>، و<strong>معرف العضو الأساسي (التابع له)</strong>. عند إدخال معرف العضو الأساسي، يُلحق التابع بنفس لجنته تلقائياً إن سمحت السعة، أو يُوزّع على لجنة متاحة مع تنبيه واضح.</p>
         </div>
         <div class="p-3.5 rounded-xl bg-civic-50 border border-civic-200 space-y-1.5">
           <h4 class="font-black text-civic-900">3️⃣ الاستعلام والطباعة وإدارة اللجنة</h4>
@@ -892,6 +894,45 @@
       <div id="stationConflictBody" class="text-xs sm:text-sm text-slate-700 space-y-2 max-h-[50vh] overflow-y-auto"></div>
       <div class="flex justify-end gap-2">
         <button type="button" data-ev="click" data-fn="closeStationConflictModal" class="px-5 py-2 rounded-xl bg-rose-700 text-white text-xs font-extrabold">إغلاق ومراجعة الملف</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تعديل بيانات عضو -->
+  <div id="voterEditModal" role="dialog" aria-modal="true" aria-labelledby="voterEditModalTitle" class="hidden fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-backdrop-close="closeVoterEditModal">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="voterEditModalTitle" class="text-lg font-black text-civic-900">✏️ تعديل بيانات عضو</h3>
+        <button type="button" data-ev="click" data-fn="closeVoterEditModal" aria-label="إغلاق" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label for="editVoterName" class="block text-xs font-extrabold text-slate-700 mb-1">الاسم بالكامل:</label>
+          <input type="text" id="editVoterName" class="w-full text-sm font-bold">
+        </div>
+        <div>
+          <label for="editVoterIdNum" class="block text-xs font-extrabold text-slate-700 mb-1">رقم التعريف (رقم عضوية / قومي / أي رقم):</label>
+          <input type="text" id="editVoterIdNum" class="w-full text-sm font-bold">
+        </div>
+        <div>
+          <label for="editVoterQualified" class="block text-xs font-extrabold text-slate-700 mb-1">أهلية التصويت:</label>
+          <select id="editVoterQualified" class="w-full text-sm font-bold">
+            <option value="1">1 — نعم (له حق التصويت)</option>
+            <option value="0">0 — لا (غير مؤهل)</option>
+          </select>
+        </div>
+        <div>
+          <label for="editVoterStation" class="block text-xs font-extrabold text-slate-700 mb-1">رقم اللجنة:</label>
+          <select id="editVoterStation" class="w-full text-sm font-bold"></select>
+        </div>
+        <div>
+          <label for="editVoterParent" class="block text-xs font-extrabold text-slate-700 mb-1">معرف العضو الأساسي (اختياري):</label>
+          <input type="text" id="editVoterParent" placeholder="رقم تعريف العضو الأساسي" class="w-full text-sm font-bold">
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" data-ev="click" data-fn="closeVoterEditModal" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">إلغاء</button>
+        <button type="button" data-ev="click" data-fn="saveVoterEdit" class="px-5 py-2 rounded-xl bg-civic-900 text-white text-xs font-extrabold">حفظ التعديل</button>
       </div>
     </div>
   </div>

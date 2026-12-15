@@ -141,7 +141,7 @@ export function buildVotersTemplateCsv() {
     [
       'المعرف التلقائي',
       'الاسم بالكامل',
-      'رقم العضوية / القومي',
+      'رقم التعريف',
       'أهلية التصويت',
       'رقم اللجنة',
       'الرقم داخل اللجنة',
@@ -165,7 +165,7 @@ export function parseVotersCsv(rawText) {
     return idx >= 0 ? idx : fallbackIdx;
   };
   const nameIdx = findCol(['الاسم بالكامل', 'الاسم', 'name'], 1);
-  const idNumIdx = findCol(['رقم العضوية', 'القومي', 'id_number'], 2);
+  const idNumIdx = findCol(['رقم التعريف', 'رقم العضوية', 'القومي', 'id_number'], 2);
   const qualIdx = findCol(['أهلية', 'qualified', 'الحق'], 3);
   const stationIdx = findCol(['رقم اللجنة', 'station'], 4);
   const parentIdx = findCol(['التابع', 'الأساسي', 'parent'], 6);

@@ -31,6 +31,8 @@ import {
   computeStationCapacity,
   validateStationsAllocation,
   detectStationConflicts,
+  normalizeArabicForSearch,
+  validateUniqueStationSerials,
   recomputeStationSerials,
   addOrImportVoters,
   computeCheckingStats,
@@ -578,21 +580,73 @@ function renderAdminVotersStep() {
   renderAdminVotersTable();
 }
 
+let adminVotersPage = 1;
+let adminVotersPageSize = 50;
+let editingVoterIdNumber = null;
+
+function onAdminVoterSearchInput() {
+  adminVotersPage = 1;
+  renderAdminVotersTable();
+}
+
+function setAdminVotersPage(pageNum) {
+  adminVotersPage = Math.max(1, parseInt(pageNum, 10) || 1);
+  renderAdminVotersTable();
+}
+
+function setAdminVotersPageSize(sizeVal) {
+  adminVotersPageSize = Math.max(10, parseInt(sizeVal, 10) || 50);
+  adminVotersPage = 1;
+  renderAdminVotersTable();
+}
+
 function renderAdminVotersTable() {
   const tbody = document.getElementById('adminVotersTableBody');
+  const pagBar = document.getElementById('adminVotersPaginationBar');
   if (!tbody) return;
-  const q = (document.getElementById('adminVoterSearchInput')?.value || '').trim().toLowerCase();
+  const rawQ = (document.getElementById('adminVoterSearchInput')?.value || '').trim();
+  const qLower = rawQ.toLowerCase();
+  const normQ = normalizeArabicForSearch(rawQ);
+
   const filtered = state.voters.filter((v) =>
-    !q ||
-    String(v.name).toLowerCase().includes(q) ||
-    String(v.id_number).toLowerCase().includes(q) ||
-    String(v.station).toLowerCase().includes(q)
+    !rawQ ||
+    normalizeArabicForSearch(v.name).includes(normQ) ||
+    String(v.id_number).toLowerCase().includes(qLower) ||
+    String(v.station).toLowerCase().includes(qLower) ||
+    String(v.id) === rawQ ||
+    String(v.id_station) === rawQ
   );
-  if (filtered.length === 0) {
+
+  const totalCount = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(totalCount / adminVotersPageSize));
+  if (adminVotersPage > totalPages) adminVotersPage = totalPages;
+  const startIdx = (adminVotersPage - 1) * adminVotersPageSize;
+  const pageSlice = filtered.slice(startIdx, startIdx + adminVotersPageSize);
+
+  if (pagBar) {
+    pagBar.innerHTML = `
+      <div class="font-bold text-slate-700">
+        إجمالي المطابق: <strong>${totalCount}</strong> | صفحة <strong>${adminVotersPage}</strong> من <strong>${totalPages}</strong>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="flex items-center gap-1 font-bold text-slate-700">
+          <span>لكل صفحة:</span>
+          <select aria-label="عدد السجلات في الصفحة" data-ev="change" data-fn="setAdminVotersPageSize" data-val="value" class="text-xs font-bold py-1 px-2 rounded-lg">
+            <option value="50" ${adminVotersPageSize === 50 ? 'selected' : ''}>50</option>
+            <option value="100" ${adminVotersPageSize === 100 ? 'selected' : ''}>100</option>
+            <option value="200" ${adminVotersPageSize === 200 ? 'selected' : ''}>200</option>
+          </select>
+        </label>
+        <button type="button" data-ev="click" data-fn="setAdminVotersPage" data-arg="${adminVotersPage - 1}" ${adminVotersPage <= 1 ? 'disabled' : ''} class="px-3 py-1 rounded-lg bg-white border border-slate-300 font-extrabold text-slate-700 disabled:opacity-40">السابق</button>
+        <button type="button" data-ev="click" data-fn="setAdminVotersPage" data-arg="${adminVotersPage + 1}" ${adminVotersPage >= totalPages ? 'disabled' : ''} class="px-3 py-1 rounded-lg bg-white border border-slate-300 font-extrabold text-slate-700 disabled:opacity-40">التالي</button>
+      </div>`;
+  }
+
+  if (pageSlice.length === 0) {
     tbody.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-xs text-slate-400">لا توجد سجلات مطابقة.</td></tr>';
     return;
   }
-  tbody.innerHTML = filtered.slice(0, 300).map((v) => `
+  tbody.innerHTML = pageSlice.map((v) => `
     <tr>
       <td class="p-2 font-black text-slate-700">${escapeHtml(v.id)}</td>
       <td class="p-2 font-extrabold text-slate-900">${escapeHtml(v.name)}</td>
@@ -606,9 +660,95 @@ function renderAdminVotersTable() {
       <td class="p-2 font-black text-civic-900">${escapeHtml(v.id_station)}</td>
       <td class="p-2 text-slate-600 font-semibold">${escapeHtml(v.parent || '—')}</td>
       <td class="p-2">
-        <button type="button" data-ev="click" data-fn="removeVoter" data-arg="${escapeHtml(v.id_number)}" class="px-2 py-1 rounded bg-rose-50 text-rose-700 text-[11px] font-extrabold">حذف</button>
+        <div class="flex flex-wrap gap-1">
+          <button type="button" data-ev="click" data-fn="openVoterEditModal" data-arg="${escapeHtml(v.id_number)}" class="px-2 py-1 rounded bg-civic-50 hover:bg-civic-100 text-civic-900 text-[11px] font-extrabold">✏️ تعديل</button>
+          <button type="button" data-ev="click" data-fn="removeVoter" data-arg="${escapeHtml(v.id_number)}" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-extrabold">حذف</button>
+        </div>
       </td>
     </tr>`).join('');
+}
+
+function openVoterEditModal(idNumber) {
+  const v = state.voters.find((x) => x.id_number === idNumber);
+  if (!v) return;
+  editingVoterIdNumber = v.id_number;
+  const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val ?? ''; };
+  setVal('editVoterName', v.name);
+  setVal('editVoterIdNum', v.id_number);
+  setVal('editVoterQualified', String(v.qualified === 0 ? 0 : 1));
+  const stSel = document.getElementById('editVoterStation');
+  if (stSel) {
+    stSel.innerHTML = state.stations.map((s) =>
+      `<option value="${escapeHtml(s.stationNumber)}" ${String(s.stationNumber) === String(v.station) ? 'selected' : ''}>${escapeHtml(s.stationNumber)} — ${escapeHtml(s.name)}</option>`
+    ).join('');
+  }
+  setVal('editVoterParent', v.parent || '');
+  document.getElementById('voterEditModal')?.classList.remove('hidden');
+}
+
+function closeVoterEditModal() {
+  editingVoterIdNumber = null;
+  document.getElementById('voterEditModal')?.classList.add('hidden');
+}
+
+async function saveVoterEdit() {
+  if (!editingVoterIdNumber) return;
+  const name = (document.getElementById('editVoterName')?.value || '').trim();
+  const newIdNum = (document.getElementById('editVoterIdNum')?.value || '').trim();
+  const qualified = document.getElementById('editVoterQualified')?.value === '0' ? 0 : 1;
+  let station = (document.getElementById('editVoterStation')?.value || '').trim();
+  const parent = (document.getElementById('editVoterParent')?.value || '').trim();
+
+  if (!name) { showToast('الاسم بالكامل إلزامي.', 'warning'); return; }
+  if (!newIdNum) { showToast('رقم التعريف إلزامي.', 'warning'); return; }
+  if (newIdNum !== editingVoterIdNumber && state.voters.some((x) => x.id_number === newIdNum)) {
+    showToast(`رقم التعريف (${newIdNum}) مكرر لعضو آخر.`, 'error');
+    return;
+  }
+  if (parent) {
+    if (parent === newIdNum || parent === editingVoterIdNumber) {
+      showToast('لا يمكن أن يكون العضو تابعاً لنفسه.', 'error');
+      return;
+    }
+    const primary = state.voters.find((x) => x.id_number === parent);
+    if (!primary) {
+      showToast(`معرف العضو الأساسي (${parent}) غير مسجل؛ يجب تسجيل العضو الأساسي أولاً.`, 'error');
+      return;
+    }
+    const stObj = state.stations.find((s) => String(s.stationNumber) === String(primary.station));
+    const cap = stObj ? computeStationCapacity(stObj, state.settings.totalEligibleVoters) : null;
+    const countInPrimary = state.voters.filter((x) => x.id_number !== editingVoterIdNumber && String(x.station) === String(primary.station)).length;
+    if (cap === null || countInPrimary < cap) {
+      station = String(primary.station);
+    }
+  }
+
+  let updated = state.voters.map((x) => {
+    if (x.id_number === editingVoterIdNumber) {
+      return { ...x, name, id_number: newIdNum, qualified, station, parent };
+    }
+    if (editingVoterIdNumber !== newIdNum && x.parent === editingVoterIdNumber) {
+      return { ...x, parent: newIdNum };
+    }
+    return x;
+  });
+  updated = recomputeStationSerials(updated);
+  const serialCheck = validateUniqueStationSerials(updated);
+  if (!serialCheck.valid) {
+    showToast(serialCheck.error, 'error');
+    return;
+  }
+  state.voters = updated;
+  if (editingVoterIdNumber !== newIdNum && state.attendance[editingVoterIdNumber]) {
+    state.attendance[newIdNum] = { ...state.attendance[editingVoterIdNumber], id_number: newIdNum };
+    delete state.attendance[editingVoterIdNumber];
+  }
+  const oldId = editingVoterIdNumber;
+  closeVoterEditModal();
+  await recordAuditEvent('SETUP_CHANGE', station, { action: 'voter_edit', oldIdNumber: oldId, id_number: newIdNum, name });
+  await saveState();
+  renderAdminVotersTable();
+  showToast('تم تعديل بيانات العضو وإعادة التحقق من الترقيم داخل اللجنة.', 'success');
 }
 
 async function addVoterManual() {
@@ -793,24 +933,26 @@ function getStationName(stationNum) {
 function renderInquiryResults() {
   const cont = document.getElementById('inqResultsContainer');
   if (!cont) return;
-  const q = (document.getElementById('inqSearchInput')?.value || '').trim().toLowerCase();
+  const rawQ = (document.getElementById('inqSearchInput')?.value || '').trim();
+  const qLower = rawQ.toLowerCase();
+  const normQ = normalizeArabicForSearch(rawQ);
   const stSel = document.getElementById('inqStationSelect')?.value || '';
 
-  if (!q) {
+  if (!rawQ) {
     const scopeCount = currentInquiryTab === 'station' && stSel
       ? state.voters.filter((v) => String(v.station) === String(stSel)).length
       : state.voters.length;
-    cont.innerHTML = `<div class="p-6 text-center text-xs sm:text-sm text-slate-600 bg-slate-50 rounded-xl border border-slate-200 font-bold">🔍 أدخل الاسم بالكامل أو رقم العضوية / القومي أو الرقم داخل اللجنة للبحث والاستعلام (إجمالي المسجلين في هذا النطاق: ${scopeCount}).</div>`;
+    cont.innerHTML = `<div class="p-6 text-center text-xs sm:text-sm text-slate-600 bg-slate-50 rounded-xl border border-slate-200 font-bold">🔍 أدخل الاسم بالكامل أو رقم التعريف أو الرقم داخل اللجنة للبحث والاستعلام (إجمالي المسجلين في هذا النطاق: ${scopeCount}).</div>`;
     return;
   }
 
   const list = state.voters.filter((v) => {
     if (currentInquiryTab === 'station' && stSel && String(v.station) !== String(stSel)) return false;
     return (
-      String(v.name).toLowerCase().includes(q) ||
-      String(v.id_number).toLowerCase().includes(q) ||
-      String(v.id) === q ||
-      String(v.id_station) === q
+      normalizeArabicForSearch(v.name).includes(normQ) ||
+      String(v.id_number).toLowerCase().includes(qLower) ||
+      String(v.id) === rawQ ||
+      String(v.id_station) === rawQ
     );
   });
 
@@ -839,7 +981,7 @@ function renderInquiryResults() {
             ${checkedIn ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-civic-900 text-white">✓ تم تسجيل الحضور</span>` : ''}
           </div>
           <div class="text-xs sm:text-sm font-bold text-slate-700 flex flex-wrap gap-3">
-            <span>رقم العضوية/القومي: <strong class="text-civic-900">${escapeHtml(v.id_number)}</strong></span>
+            <span>رقم التعريف: <strong class="text-civic-900">${escapeHtml(v.id_number)}</strong></span>
             <span>اللجنة: <strong class="text-civic-900">${escapeHtml(v.station)} — ${escapeHtml(stName)}</strong></span>
             <span>الرقم داخل اللجنة: <strong class="text-civic-900">#${escapeHtml(v.id_station)}</strong></span>
           </div>
@@ -944,7 +1086,7 @@ function openSmallSlipPrintPreview(idNumber) {
     <h1>${escapeHtml(state.settings.electionTitle || 'بطاقة استعلام لجنة انتخابية')}</h1>
     <div class="sub">${escapeHtml(formatElectionScheduleLine())}</div>
     <div class="row"><span class="lbl">الاسم بالكامل:</span><span class="big">${escapeHtml(v.name)}</span></div>
-    <div class="row"><span class="lbl">رقم العضوية / القومي:</span><strong>${escapeHtml(v.id_number)}</strong></div>
+    <div class="row"><span class="lbl">رقم التعريف:</span><strong>${escapeHtml(v.id_number)}</strong></div>
     <div class="row"><span class="badge">${v.qualified === 1 ? 'له حق التصويت ✓' : 'غير مؤهل للتصويت ✕'}</span></div>
     <div class="row"><span class="lbl">رقم واسم اللجنة:</span><span class="big">${escapeHtml(v.station)} — ${escapeHtml(stName)}</span></div>
     <div class="row"><span class="lbl">الرقم المسلسل داخل اللجنة:</span><span class="big">#${escapeHtml(v.id_station)}</span></div>
@@ -981,7 +1123,7 @@ function openFullPdfPrintPreview() {
   <h1>كشف من لهم حق التصويت — ${escapeHtml(state.settings.electionTitle || 'الانتخابات')}</h1>
   <div class="meta">${escapeHtml(formatElectionScheduleLine())} | إجمالي السجلات: ${list.length}${stFilter ? ` | اللجنة: ${escapeHtml(stFilter)} — ${escapeHtml(getStationName(stFilter))}` : ''}</div>
   <table>
-    <thead><tr><th>المعرف</th><th>الاسم بالكامل</th><th>رقم العضوية/القومي</th><th>الأهلية</th><th>اللجنة</th><th>الرقم باللجنة</th><th>التابع له</th></tr></thead>
+    <thead><tr><th>المعرف</th><th>الاسم بالكامل</th><th>رقم التعريف</th><th>الأهلية</th><th>اللجنة</th><th>الرقم باللجنة</th><th>التابع له</th></tr></thead>
     <tbody>${rowsHtml || '<tr><td colspan="7">لا توجد بيانات</td></tr>'}</tbody>
   </table></body></html>`;
   showPrintPreview(html, 'كشف من لهم حق التصويت (PDF)');
@@ -1510,7 +1652,7 @@ function openAboutModal() {
 
 function buildVotersListCsvString(votersList) {
   const rows = [
-    ['المعرف التلقائي', 'الاسم بالكامل', 'رقم العضوية / القومي', 'أهلية التصويت', 'رقم اللجنة', 'اسم اللجنة', 'الرقم داخل اللجنة', 'معرف العضو الأساسي (التابع له)']
+    ['المعرف التلقائي', 'الاسم بالكامل', 'رقم التعريف', 'أهلية التصويت', 'رقم اللجنة', 'اسم اللجنة', 'الرقم داخل اللجنة', 'معرف العضو الأساسي (التابع له)']
   ];
   for (const v of votersList) {
     rows.push([
@@ -1556,7 +1698,7 @@ function buildVotersPrintableHtmlString(votersList, stationNum = null) {
   <h1>كشف من لهم حق التصويت — ${escapeHtml(state.settings.electionTitle || 'الانتخابات')}</h1>
   <div class="meta">${escapeHtml(formatElectionScheduleLine())} | إجمالي السجلات: ${votersList.length}${stFilter ? ` | اللجنة: ${escapeHtml(stFilter)} — ${escapeHtml(getStationName(stFilter))}` : ''}</div>
   <table>
-    <thead><tr><th>المعرف</th><th>الاسم بالكامل</th><th>رقم العضوية/القومي</th><th>الأهلية</th><th>اللجنة</th><th>الرقم باللجنة</th><th>التابع له</th></tr></thead>
+    <thead><tr><th>المعرف</th><th>الاسم بالكامل</th><th>رقم التعريف</th><th>الأهلية</th><th>اللجنة</th><th>الرقم باللجنة</th><th>التابع له</th></tr></thead>
     <tbody>${rowsHtml || '<tr><td colspan="7">لا توجد بيانات</td></tr>'}</tbody>
   </table></body></html>`;
 }
@@ -1832,6 +1974,12 @@ const ACTIONS = {
   handleStationsFileUpload,
   addVoterManual,
   removeVoter,
+  onAdminVoterSearchInput,
+  setAdminVotersPage,
+  setAdminVotersPageSize,
+  openVoterEditModal,
+  closeVoterEditModal,
+  saveVoterEdit,
   downloadVotersTemplate,
   handleVotersFileUpload,
   renderAdminVotersTable,
