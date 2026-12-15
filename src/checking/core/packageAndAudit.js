@@ -157,12 +157,30 @@ export async function verifyCheckingPackage(rawTextOrObj, options = {}) {
 }
 
 export async function mergeStationAttendancePackages({ currentState, packages = [] }) {
+  const mergedStationsMap = new Map((currentState.stations || []).map((s) => [String(s.stationNumber), s]));
+  const mergedVotersMap = new Map((currentState.voters || []).map((v) => [String(v.id_number), v]));
   const mergedAttendance = { ...(currentState.attendance || {}) };
   const existingEventHashes = new Set((currentState.events || []).map((e) => e.hash));
   const mergedEvents = [...(currentState.events || [])];
   let mergedCheckIns = 0;
+  let mergedVotersCount = 0;
 
   for (const pkg of packages) {
+    if (Array.isArray(pkg.stations)) {
+      for (const st of pkg.stations) {
+        if (st && st.stationNumber && !mergedStationsMap.has(String(st.stationNumber))) {
+          mergedStationsMap.set(String(st.stationNumber), st);
+        }
+      }
+    }
+    if (Array.isArray(pkg.voters)) {
+      for (const v of pkg.voters) {
+        if (v && v.id_number && !mergedVotersMap.has(String(v.id_number))) {
+          mergedVotersMap.set(String(v.id_number), v);
+          mergedVotersCount += 1;
+        }
+      }
+    }
     if (pkg.attendance && typeof pkg.attendance === 'object') {
       for (const [idNum, rec] of Object.entries(pkg.attendance)) {
         if (!mergedAttendance[idNum]) {
@@ -182,9 +200,12 @@ export async function mergeStationAttendancePackages({ currentState, packages = 
   }
 
   return {
+    stations: Array.from(mergedStationsMap.values()),
+    voters: Array.from(mergedVotersMap.values()),
     attendance: mergedAttendance,
     events: mergedEvents,
-    mergedCheckIns
+    mergedCheckIns,
+    mergedVotersCount
   };
 }
 

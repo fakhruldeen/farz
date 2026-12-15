@@ -137,20 +137,25 @@ export function addOrImportVoters({ existingVoters = [], incomingVoters = [], st
 
     if (parent) {
       const primary = byIdNumber.get(parent);
-      if (primary && primary.station) {
-        const primarySt = String(primary.station).trim();
-        if (hasRoom(primarySt)) {
-          assignedStation = primarySt;
-        } else {
-          if (requestedStation && hasRoom(requestedStation)) {
-            assignedStation = requestedStation;
-          } else {
-            assignedStation = findFirstAvailableStation();
-          }
-          notices.push(`لجنة العضو الأساسي (${parent}) ممتلئة؛ تم إلحاق التابع «${name}» باللجنة رقم (${assignedStation}).`);
-        }
+      if (!primary || !primary.station) {
+        return {
+          ok: false,
+          error: `معرف العضو الأساسي (${parent}) للتابع «${name}» غير مسجل؛ يجب تسجيل العضو الأساسي أولاً في الموقع أو في صف يسبق صف العضو التابع.`,
+          voters: existingVoters,
+          addedCount: 0,
+          notices: []
+        };
+      }
+      const primarySt = String(primary.station).trim();
+      if (hasRoom(primarySt)) {
+        assignedStation = primarySt;
       } else {
-        notices.push(`لم يُعثر على العضو الأساسي (${parent}) للتابع «${name}»؛ تم التوزيع على اللجنة المتاحة.`);
+        if (requestedStation && hasRoom(requestedStation)) {
+          assignedStation = requestedStation;
+        } else {
+          assignedStation = findFirstAvailableStation();
+        }
+        notices.push(`لجنة العضو الأساسي (${parent}) ممتلئة؛ تم إلحاق التابع «${name}» باللجنة رقم (${assignedStation}).`);
       }
     }
 

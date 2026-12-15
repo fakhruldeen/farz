@@ -596,12 +596,15 @@ async function main() {
     await chkPage.click('#adminPinGateCard button[data-fn="submitAdminPin"]');
     await chkPage.waitForSelector('#adminWorkspace:not(.hidden)');
 
-    // Load demo data from Home and verify Inquiry + parent placement
+    // Load demo data from Home and verify Inquiry requires search, shows primary member for dependent
     await chkPage.click('#chkNavHome');
     await chkPage.click('#chkDemoBtn');
     await chkPage.waitForSelector('#chk-stage-inquiry:not(.hidden)');
+    const emptyPrompt = await chkPage.textContent('#inqResultsContainer');
+    assert.ok(emptyPrompt.includes('أدخل الاسم بالكامل'), 'Inquiry must not list all voters until search query is entered');
+    await chkPage.fill('#inqSearchInput', 'منى');
     const inqHtml = await chkPage.innerHTML('#inqResultsContainer');
-    assert.ok(inqHtml.includes('أحمد محمود الشناوي') && inqHtml.includes('منى أحمد الشناوي'), 'Demo voters must appear in Inquiry');
+    assert.ok(inqHtml.includes('منى أحمد الشناوي') && inqHtml.includes('أحمد محمود الشناوي'), 'Dependent inquiry card must display primary member');
     await runAxe(chkPage, 'checking-inquiry');
 
     // Open Station Management and verify fingerprint

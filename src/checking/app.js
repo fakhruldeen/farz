@@ -638,9 +638,16 @@ function renderInquiryResults() {
   const q = (document.getElementById('inqSearchInput')?.value || '').trim().toLowerCase();
   const stSel = document.getElementById('inqStationSelect')?.value || '';
 
+  if (!q) {
+    const scopeCount = currentInquiryTab === 'station' && stSel
+      ? state.voters.filter((v) => String(v.station) === String(stSel)).length
+      : state.voters.length;
+    cont.innerHTML = `<div class="p-6 text-center text-xs sm:text-sm text-slate-600 bg-slate-50 rounded-xl border border-slate-200 font-bold">🔍 أدخل الاسم بالكامل أو رقم العضوية / القومي أو الرقم داخل اللجنة للبحث والاستعلام (إجمالي المسجلين في هذا النطاق: ${scopeCount}).</div>`;
+    return;
+  }
+
   const list = state.voters.filter((v) => {
     if (currentInquiryTab === 'station' && stSel && String(v.station) !== String(stSel)) return false;
-    if (!q) return true;
     return (
       String(v.name).toLowerCase().includes(q) ||
       String(v.id_number).toLowerCase().includes(q) ||
@@ -657,6 +664,12 @@ function renderInquiryResults() {
   cont.innerHTML = list.slice(0, 100).map((v) => {
     const checkedIn = state.attendance[v.id_number];
     const stName = getStationName(v.station);
+    const primary = v.parent ? state.voters.find((x) => x.id_number === v.parent) : null;
+    const primaryLine = v.parent
+      ? (primary
+        ? `👤 تابع للعضو الأساسي: ${escapeHtml(primary.name)} (${escapeHtml(primary.id_number)}) — لجنة ${escapeHtml(primary.station)} #${escapeHtml(primary.id_station)}`
+        : `👤 تابع للعضو الأساسي: ${escapeHtml(v.parent)}`)
+      : '';
     return `
       <div class="p-4 rounded-2xl border ${v.qualified === 1 ? 'border-emerald-200 bg-emerald-50/30' : 'border-rose-200 bg-rose-50/40'} flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div class="space-y-1">
@@ -671,8 +684,8 @@ function renderInquiryResults() {
             <span>رقم العضوية/القومي: <strong class="text-civic-900">${escapeHtml(v.id_number)}</strong></span>
             <span>اللجنة: <strong class="text-civic-900">${escapeHtml(v.station)} — ${escapeHtml(stName)}</strong></span>
             <span>الرقم داخل اللجنة: <strong class="text-civic-900">#${escapeHtml(v.id_station)}</strong></span>
-            ${v.parent ? `<span>تابع للعضو: <strong>${escapeHtml(v.parent)}</strong></span>` : ''}
           </div>
+          ${primaryLine ? `<div class="text-xs font-extrabold text-civic-900 bg-civic-50 border border-civic-200 rounded-lg px-2.5 py-1 inline-block mt-1">${primaryLine}</div>` : ''}
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
           <button type="button" data-ev="click" data-fn="logVoterInquiry" data-arg="${escapeHtml(v.id_number)}" class="px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-extrabold">
@@ -1048,12 +1061,14 @@ async function executeMergeFiles() {
     verified.push(chk.pkg);
   }
   const merged = await mergeStationAttendancePackages({ currentState: state, packages: verified });
+  state.stations = merged.stations;
+  state.voters = merged.voters;
   state.attendance = merged.attendance;
   state.events = merged.events;
   await chkReplaceFullState(state);
   closeDataActionModal();
   renderAdminStage();
-  showToast(`تم دمج ${verified.length} ملفات (${merged.mergedCheckIns} حضور جديد).`, 'success');
+  showToast(`تم دمج ${verified.length} ملفات (${merged.mergedVotersCount} عضو جديد، ${merged.mergedCheckIns} حضور جديد).`, 'success');
 }
 
 async function executeRestoreBackup() {

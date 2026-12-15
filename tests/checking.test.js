@@ -87,6 +87,16 @@ describe('/checking core: PIN, CSV templates, stations & parent placement', () =
       totalEligible: 10
     });
     expect(dup.ok).toBe(false);
+
+    // Unregistered parent (not yet in existingVoters or earlier row) rejected
+    const missingParent = addOrImportVoters({
+      existingVoters: res1.voters,
+      incomingVoters: [{ name: 'تابع بدون أساسي', id_number: '999', qualified: 1, parent: '88888' }],
+      stations,
+      totalEligible: 10
+    });
+    expect(missingParent.ok).toBe(false);
+    expect(missingParent.error).toContain('غير مسجل');
   });
 
   it('computes station and voter statistics accurately', () => {
