@@ -54,7 +54,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="./icon-192.png">
   <link id="faviconLink" rel="icon" type="image/png" href="./icon-192.png">
 
-  <meta name="farz-app-version" content="a0dfc52e6d91">
+  <meta name="farz-app-version" content="6a1fc046d1c0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
   <script type="module" crossorigin src="./assets/main-BekrvoO5.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/core-D0tUn0Yy.js">
@@ -1891,15 +1891,15 @@
         <div id="legalPanelPrivacy" class="space-y-4">
           <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
             <h4 class="font-black text-emerald-950">١. المبدأ الأساسي للخصوصية (تشغيل محلي بالكامل بدون خوادم)</h4>
-            <p>تطبيق «فرز» (Farz) هو تطبيق ويب تقدمي (PWA) يعمل محلياً بالكامل على جهاز المستخدم دون اتصال بالإنترنت (Offline-First). بعد تحميل التطبيق في المتصفح، لا يُجري أي اتصالات شبكية، ولا يعتمد على خوادم خارجية أو واجهات برمجة بعيدة أو أدوات تتبع أو إحصائيات.</p>
-            <p><strong>لا يقوم مؤلف التطبيق أو ناشره بجمع أو استقبال أو نقل أو تخزين أو الاطلاع على أو بيع أو مشاركة أي بيانات شخصية أو انتخابية يتم إدخالها في التطبيق.</strong> تظل جميع إعدادات الانتخابات وأسماء المرشحين وأعضاء اللجنة والمراقبين وسجلات أوراق الاقتراع وسجل التدقيق ومفاتيح التوقيع محصورة داخل متصفح جهازك فقط، ما لم تقم أنت بتصدير ملف JSON ونقله يدوياً.</p>
+            <p>تطبيق «فرز» (Farz) — ويشمل تطبيق فرز الأصوات (<code>/</code>) وخدمة «استعلام» لإدارة اللجان والمجمع الانتخابي (<code>/checking</code>) — هو تطبيق ويب تقدمي (PWA) يعمل محلياً بالكامل على جهاز المستخدم دون اتصال بالإنترنت (Offline-First). بعد تحميل التطبيق في المتصفح، لا يُجري أي اتصالات شبكية، ولا يعتمد على خوادم خارجية أو واجهات برمجة بعيدة أو أدوات تتبع أو إحصائيات.</p>
+            <p><strong>لا يقوم مؤلف التطبيق أو ناشره بجمع أو استقبال أو نقل أو تخزين أو الاطلاع على أو بيع أو مشاركة أي بيانات شخصية أو انتخابية يتم إدخالها في التطبيق.</strong> تظل جميع إعدادات الانتخابات وأسماء المرشحين وأعضاء اللجنة والمراقبين وسجلات أوراق الاقتراع، <strong>وكشوف المجمع الانتخابي في خدمة «استعلام» (الأسماء الكاملة، أرقام التعريف/العضوية/القومي، أهلية التصويت، اللجان، روابط التبعية <code>parent</code>، تسجيلات الحضور، وسجلات الاستعلام والطباعة)</strong>، وسجل التدقيق والتجزئة وتجزئة رمز PIN ومفاتيح التوقيع محصورة داخل متصفح جهازك فقط، ما لم تقم أنت بتصدير ملف JSON/CSV/HTML ونقله يدوياً.</p>
           </div>
           <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
             <h4 class="font-black text-civic-900">٢. اللائحة الأوروبية (GDPR / UK GDPR)</h4>
             <ul class="list-disc pr-5 space-y-1">
-              <li><strong>انعدام المعالجة من قِبل الناشر:</strong> نظراً لعمل التطبيق كلياً على جهاز المستخدم دون أي خادم خلفي، لا يُعد المؤلف أو الناشر متحكماً في البيانات (Data Controller) ولا معالجاً لها (Data Processor).</li>
-              <li><strong>مسؤولية اللجنة المُشغّلة:</strong> تقع مسؤولية الامتثال القانوني (الأساس القانوني، الشفافية، تقليل البيانات، وأمن الجهاز) على عاتق اللجنة أو الجهة غير الربحية التي تشغّل التطبيق وتُدخل أسماء المرشحين أو الأعضاء محلياً.</li>
-              <li><strong>حقوق أصحاب البيانات:</strong> نظراً لوجود البيانات محلياً فقط، يمكن ممارسة حقوق الوصول والتصحيح والمحو (الحق في النسيان) وقابلية نقل البيانات مباشرة عبر أدوات التصدير (JSON) أو التصفير داخل التطبيق أو مسح بيانات المتصفح.</li>
+              <li><strong>انعدام المعالجة من قِبل الناشر:</strong> نظراً لعمل تطبيقي «فرز» و«استعلام» كلياً على جهاز المستخدم دون أي خادم خلفي، لا يُعد المؤلف أو الناشر متحكماً في البيانات (Data Controller) ولا معالجاً لها (Data Processor).</li>
+              <li><strong>مسؤولية اللجنة المُشغّلة:</strong> تقع مسؤولية الامتثال القانوني (الأساس القانوني، الشفافية، تقليل البيانات، مدة الاحتفاظ، وأمن الجهاز) على عاتق اللجنة أو الجهة غير الربحية التي تشغّل التطبيق وتُدخل أسماء المرشحين أو كشوف الناخبين وأرقامهم التعريفية وسجلات حضورهم محلياً أو تُصدّرها.</li>
+              <li><strong>حقوق أصحاب البيانات:</strong> نظراً لوجود البيانات محلياً فقط، يمكن ممارسة حقوق الوصول والتصحيح والمحو (الحق في النسيان) وقابلية نقل البيانات مباشرة عبر أدوات التعديل والحذف والتصدير (JSON/CSV) أو التصفير داخل التطبيق أو مسح بيانات المتصفح.</li>
               <li><strong>عدم وجود نقل دولي أو تنميط:</strong> لا ينقل التطبيق أي بيانات عبر الحدود ولا يُجري أي تنميط آلي أو تتبع سلوكي.</li>
             </ul>
             <h4 class="font-black text-civic-900 pt-1">٣. إشعار الخصوصية الإلكترونية (ePrivacy)</h4>
@@ -1907,16 +1907,16 @@
             <h4 class="font-black text-civic-900 pt-1">٤. قانون كاليفورنيا (CCPA / CPRA) والتشريعات المماثلة</h4>
             <p>وفقاً لقانون CCPA/CPRA والتشريعات المماثلة (مثل قانون حماية البيانات الشخصية المصري رقم 151 لسنة 2020 وPIPEDA وLGPD): البيانات التي يجمعها الناشر: <strong>لا شيء (صفر بيانات)</strong>، ولا يتم بيع أو مشاركة أي معلومات شخصية، وتُتاح كافة المزايا مجاناً للأغراض غير الربحية دون قيود تتبع.</p>
             <h4 class="font-black text-civic-900 pt-1">٥. أمن البيانات ومسؤولية المستخدم</h4>
-            <p>يوفّر التطبيق سجل أحداث متسلسل بالتجزئة (<code>SHA-256</code>) ومفتاح توقيع رقمي (<code>ECDSA P-256</code>) في <code>IndexedDB</code> للمساعدة في التحقق من سلامة الملفات المُصدّرة، وتظل حماية الجهاز الفعلي والنسخ الاحتياطي ومسح البيانات بعد انتهاء أعمال اللجنة مسؤولية مباشرة للجنة المُشغّلة.</p>
+            <p>يوفّر تطبيقا «فرز» و«استعلام» سجل أحداث متسلسل بالتجزئة (<code>SHA-256</code>)، ومفاتيح توقيع رقمية معزولة (<code>ECDSA P-256</code>) في <code>IndexedDB</code>، وحفظاً مجزّأً لرمز PIN الإداري (<code>PBKDF2</code>)، وخيار تصدير مشفّر بكلمة مرور (<code>PBKDF2</code> + <code>AES-GCM</code>) للمساعدة في حماية الملفات المُصدّرة والتحقق من سلامتها، وتظل حماية الجهاز الفعلي وتأمين كشوف الناخبين والنسخ الاحتياطية ومسح البيانات بعد انتهاء أعمال اللجنة مسؤولية مباشرة للجنة المُشغّلة.</p>
           </div>
           <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2" dir="ltr">
             <h4 class="font-black text-civic-900">English Legal Text — Privacy Policy (GDPR, ePrivacy, CCPA &amp; More)</h4>
             <ol class="list-decimal pl-5 space-y-1.5">
-              <li><strong>Core Privacy Principle (100% Offline, Zero-Server):</strong> Farz operates strictly client-side and offline-first with zero runtime network requests, remote APIs, telemetry, or analytics. <strong>The Author/Publisher does NOT collect, transmit, receive, store, access, sell, or share any personal or election data.</strong> All names, ballots, audit logs, and ECDSA keys remain exclusively on your local device unless exported manually by you.</li>
-              <li><strong>GDPR / UK GDPR (Regulation (EU) 2016/679):</strong> The Author/Publisher is neither a Data Controller nor a Data Processor. The operating committee is the sole local Data Controller responsible for lawful basis, transparency, minimization, and device security. Data subject rights (access, rectification, erasure, and portability) are exercised locally via JSON export, reset controls, or browser storage controls. Zero international transfers or automated profiling occur.</li>
+              <li><strong>Core Privacy Principle (100% Offline, Zero-Server):</strong> Farz (encompassing both <code>/</code> and the Estelam electoral-roll &amp; station inquiry service <code>/checking</code>) operates strictly client-side and offline-first with zero runtime network requests, remote APIs, telemetry, or analytics. <strong>The Author/Publisher does NOT collect, transmit, receive, store, access, sell, or share any personal or election data.</strong> All candidate names, ballots, electoral-roll voter records (names, ID numbers, eligibility, station assignments, dependent links <code>parent</code>, attendance check-ins, and inquiry logs), audit logs, Admin PIN hashes, and ECDSA keys remain exclusively on your local device unless exported manually by you.</li>
+              <li><strong>GDPR / UK GDPR (Regulation (EU) 2016/679):</strong> The Author/Publisher is neither a Data Controller nor a Data Processor. The operating committee is the sole local Data Controller responsible for lawful basis, transparency, minimization, retention limits, and device security. Data subject rights (access, rectification, erasure, and portability) are exercised locally via edit/delete controls, JSON/CSV export, reset controls, or browser storage controls. Zero international transfers or automated profiling occur.</li>
               <li><strong>ePrivacy Directive (2002/58/EC):</strong> Zero advertising, marketing, analytics, or third-party tracking cookies are used; only strictly necessary browser storage (<code>localStorage</code>, <code>IndexedDB</code>, and <code>Service Worker CacheStorage</code>) is utilized for offline operation.</li>
               <li><strong>CCPA / CPRA &amp; International Laws (Egypt Law 151/2020, PIPEDA, LGPD):</strong> Categories collected by Publisher: None. Zero sale or sharing of personal information, and non-discriminatory free access for eligible non-profit use.</li>
-              <li><strong>Security &amp; User Responsibility:</strong> Farz maintains a SHA-256 hash-chained log and non-extractable ECDSA P-256 key in <code>IndexedDB</code>; physical device security, backups, and post-election data erasure remain the committee's sole responsibility.</li>
+              <li><strong>Security &amp; User Responsibility:</strong> Farz and Estelam maintain SHA-256 hash-chained logs, isolated non-extractable ECDSA P-256 keys in <code>IndexedDB</code>, PBKDF2-hashed Admin PINs, and optional passphrase-encrypted JSON exports (<code>PBKDF2</code> + <code>AES-GCM</code>); physical device security, safeguarding exported voter rolls/backups, and post-election data erasure remain the committee's sole responsibility.</li>
             </ol>
           </div>
         </div>
@@ -1926,9 +1926,9 @@
           <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
             <h4 class="font-black text-civic-900">شروط الاستخدام والخدمة وإبراء الذمة (النص العربي القانوني)</h4>
             <ol class="list-decimal pr-5 space-y-1.5">
-              <li><strong>قبول الشروط والالتزام بها:</strong> بدخولك أو استخدامك لتطبيق «فرز» وكوده البرمجي، فإنك تقرّ إقراراً باتاً لا رجعة فيه بالموافقة الكاملة على شروط الخدمة هذه ورخصة الاستخدام غير التجاري (<code>LICENSE</code>) وسياسة الخصوصية وسياسة التخزين المحلي؛ وإذا لم توافق يجب التوقف والخروج فوراً.</li>
+              <li><strong>قبول الشروط والالتزام بها:</strong> بدخولك أو استخدامك لتطبيق «فرز» (<code>/</code>) وخدمة «استعلام» (<code>/checking</code>) وكودهما البرمجي، فإنك تقرّ إقراراً باتاً لا رجعة فيه بالموافقة الكاملة على شروط الخدمة هذه ورخصة الاستخدام غير التجاري (<code>LICENSE</code>) وسياسة الخصوصية وسياسة التخزين المحلي؛ وإذا لم توافق يجب التوقف والخروج فوراً.</li>
               <li><strong>نطاق الاستخدام المسموح به (غير ربحي وغير تجاري فقط):</strong> يُتاح التطبيق مجاناً فقط للأغراض غير الربحية وغير التجارية والتعليمية والشخصية ولجان الانتخابات المدنية والنقابات والجمعيات، ويُحظر أي استخدام تجاري دون إذن كتابي مسبق.</li>
-              <li><strong>المسؤولية الكاملة للمستخدم والتحقق المستقل من النتائج:</strong> يتم استخدام البرنامج على مسؤولية المستخدم واللجنة وحدهما؛ <strong>وتظل بطاقات الاقتراع الورقية الفعلية هي المرجع القانوني الوحيد</strong>. ويتحمل المستخدم وحده مسؤولية مراجعة جميع الإعدادات والمرشحين والضوابط والنصاب والحد الأدنى والتساوي والإعادة والصناديق وملفات الدمج <strong>والتحقق اليدوي والمستقل من صحة جميع النتائج والمحاضر النهائية بنفسه</strong> ومطابقتها مع الأوراق قبل الاعتماد، وكذا حفظ نسخ احتياطية منتظمة لتفادي فقدان التخزين المحلي.</li>
+              <li><strong>المسؤولية الكاملة للمستخدم والتحقق المستقل من النتائج:</strong> يتم استخدام البرنامج على مسؤولية المستخدم واللجنة وحدهما؛ <strong>وتظل بطاقات الاقتراع الورقية الفعلية والكشوف الانتخابية الرسمية المعتمدة هي المرجع القانوني الوحيد</strong>. ويتحمل المستخدم وحده مسؤولية مراجعة جميع الإعدادات والمرشحين والضوابط والنصاب والحد الأدنى والتساوي والإعادة والصناديق وملفات الدمج، <strong>وكذلك جداول اللجان وسعاتها وبيانات المجمع الانتخابي وأهلية التصويت والرقم داخل اللجنة وروابط التبعية (<code>parent</code>) وتسجيلات الحضور والاستعلام</strong>، <strong>والتحقق اليدوي والمستقل من صحة جميع النتائج والكشوف والمحاضر النهائية بنفسه</strong> ومطابقتها مع الأوراق والكشوف الرسمية قبل الاعتماد، وكذا حفظ نسخ احتياطية منتظمة لتفادي فقدان التخزين المحلي أو نسيان رمز PIN.</li>
               <li><strong>إخلاء المسؤولية المطلق وانعدام المسؤولية القانونية على المؤلف أو الكود البرمجي:</strong> يُقدَّم البرنامج وكوده البرمجي «كما هو» (AS IS / WITH ALL FAULTS) دون أي ضمانات صريحة أو ضمنية (بما في ذلك الدقة الحسابية أو الملاءمة أو الاستمرارية). وبأقصى حد يسمح به القانون، <strong>لا يتحمل المؤلف (محمد فؤاد فخرالدين) أو أي مساهم أو الكود البرمجي نفسه أي مسؤولية قانونية — مدنية أو جنائية أو إدارية أو عقدية أو تقصيرية — في أي وقت وتحت أي ظرف</strong> عن أي أضرار أو أعطال أو نزاعات انتخابية أو بطلان أو إعادة فرز أو فقدان بيانات، ولا يُعد البرنامج آلة تصويت معتمدة رسمياً أو استشارة قانونية.</li>
               <li><strong>إبراء الذمة والتعويض (Indemnification):</strong> يلتزم المستخدم والجهة المُشغّلة بإبراء ذمة المؤلف وصاحب الحقوق وحمايتهما وتعويضهما عن أي مطالبات أو طعون انتخابية أو دعاوى أو خسائر أو نفقات قانونية تنشأ عن استخدام البرنامج أو الاعتماد على مخرجاته دون تحقق يدوي أو مخالفة هذه الشروط.</li>
               <li><strong>التعديلات والتواصل:</strong> يجوز تحديث هذه الشروط مع الإصدارات الجديدة، وللاستفسارات القانونية أو التراخيص التجارية يُرجى التواصل عبر <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="underline text-civic-900 font-bold">https://fakhr.me</a>.</li>
@@ -1937,9 +1937,9 @@
           <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2" dir="ltr">
             <h4 class="font-black text-civic-900">English Legal Text — Terms of Service &amp; Absolute Exclusion of Liability</h4>
             <ol class="list-decimal pl-5 space-y-1.5">
-              <li><strong>Acceptance of Terms:</strong> By accessing, installing, or using Farz, you irrevocably agree to these Terms of Service, the Non-Commercial / Non-Profit License, the Privacy Policy, and the Cookie &amp; Local Storage Policy. If you do not agree, you must cease use immediately.</li>
-              <li><strong>Permitted Use (Non-Profit &amp; Non-Commercial Only):</strong> Free solely for non-profit, non-commercial, educational, personal, or civic election-counting use; any commercial or paid use requires prior written permission from the rights holder.</li>
-              <li><strong>Sole User Risk &amp; Mandatory Independent Verification:</strong> Use is strictly at your own sole risk. <strong>Physical paper ballots remain the sole authoritative legal source of truth.</strong> The User and committee are solely responsible for independently verifying all rules, thresholds, tie-breaks, box totals, merged packages, and every final result and printed report against physical paper ballots, and for exporting regular JSON backups.</li>
+              <li><strong>Acceptance of Terms:</strong> By accessing, installing, or using Farz (<code>/</code>) and Estelam (<code>/checking</code>), you irrevocably agree to these Terms of Service, the Non-Commercial / Non-Profit License, the Privacy Policy, and the Cookie &amp; Local Storage Policy. If you do not agree, you must cease use immediately.</li>
+              <li><strong>Permitted Use (Non-Profit &amp; Non-Commercial Only):</strong> Free solely for non-profit, non-commercial, educational, personal, or civic election-counting and voter-inquiry use; any commercial or paid use requires prior written permission from the rights holder.</li>
+              <li><strong>Sole User Risk &amp; Mandatory Independent Verification:</strong> Use is strictly at your own sole risk. <strong>Physical paper ballots and official certified electoral rolls remain the sole authoritative legal source of truth.</strong> The User and committee are solely responsible for independently verifying all rules, thresholds, tie-breaks, box totals, merged packages, <strong>electoral-roll eligibility, station capacities, dependent linkages (<code>parent</code>), check-ins, inquiry logs</strong>, and every final result and printed report against physical records, and for exporting regular JSON/CSV backups.</li>
               <li><strong>Complete Disclaimer &amp; Zero Liability:</strong> THE SOFTWARE AND SOURCE CODE ARE PROVIDED "AS IS", "WITH ALL FAULTS", AND "AS AVAILABLE" WITHOUT WARRANTY OF ANY KIND. TO THE FULLEST EXTENT PERMITTED BY LAW, <strong>IN NO EVENT AND AT NO TIME SHALL THE AUTHOR (MOHAMED FOUAD FAKHRULDEEN), CONTRIBUTORS, OR THE SOFTWARE/SOURCE CODE ITSELF BE LIABLE</strong>—IN CONTRACT, TORT, NEGLIGENCE, STRICT LIABILITY, OR OTHERWISE—FOR ANY DAMAGES, MISCALCULATIONS, ELECTION DISPUTES, ANNULMENTS, RECOUNTS, OR DATA LOSS. Farz is not a certified voting machine.</li>
               <li><strong>Indemnification &amp; Hold Harmless:</strong> You agree to defend, indemnify, and hold harmless the Author and Rights Holder from any claims, election challenges, lawsuits, losses, and legal fees arising from your use of the Software, reliance on unverified output, or breach of these Terms.</li>
               <li><strong>Modifications &amp; Contact:</strong> Terms may be updated with new releases; inquiries via <a href="https://fakhr.me" target="_blank" rel="noopener noreferrer" class="underline text-civic-900 font-bold">https://fakhr.me</a>.</li>
@@ -1990,13 +1990,25 @@
                   <tr>
                     <td class="border border-slate-200 px-2.5 py-1.5 font-mono">IndexedDB</td>
                     <td class="border border-slate-200 px-2.5 py-1.5 font-mono">farz_crypto_v1</td>
-                    <td class="border border-slate-200 px-2.5 py-1.5">حفظ مفتاح التوقيع الرقمي (ECDSA P-256) غير القابل للاستخراج وحالة تدوير المفتاح</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">حفظ مفتاح التوقيع الرقمي (ECDSA P-256) غير القابل للاستخراج لتطبيق «فرز»</td>
                     <td class="border border-slate-200 px-2.5 py-1.5">حتى مسح بيانات المتصفح</td>
+                  </tr>
+                  <tr>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">localStorage</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">farz_checking_device_id_v1 / farz_checking_legal_consent_v1 / farz_checking_signing_pub_thumbprint_v1</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">معرّف جهاز معزول وموافقة قانونية وبصمة مفتاح التوقيع لخدمة «استعلام» (/checking)</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">حتى مسح بيانات المتصفح</td>
+                  </tr>
+                  <tr>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">IndexedDB</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">farz-checking-db &amp; farz_checking_crypto_v1</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">حفظ اللجان والمجمع الانتخابي والحضور وسجل الاستعلامات وتجزئة PIN ومفتاح التوقيع المعزول لخدمة «استعلام»</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">حتى التصفير أو مسح بيانات المتصفح</td>
                   </tr>
                   <tr>
                     <td class="border border-slate-200 px-2.5 py-1.5 font-mono">Service Worker</td>
                     <td class="border border-slate-200 px-2.5 py-1.5 font-mono">farz-cache-*</td>
-                    <td class="border border-slate-200 px-2.5 py-1.5">تخزين ملفات التطبيق والخطوط والأيقونات مسبقاً للعمل بدون إنترنت</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">تخزين ملفات التطبيق والخطوط والأيقونات مسبقاً للعمل بدون إنترنت في / و/checking</td>
                     <td class="border border-slate-200 px-2.5 py-1.5">يتحدث مع إصدارات التطبيق</td>
                   </tr>
                 </tbody>
@@ -2045,13 +2057,25 @@
                   <tr>
                     <td class="border border-slate-200 px-2.5 py-1.5 font-mono">IndexedDB</td>
                     <td class="border border-slate-200 px-2.5 py-1.5 font-mono">farz_crypto_v1</td>
-                    <td class="border border-slate-200 px-2.5 py-1.5">Non-extractable ECDSA P-256 signing key pair and rotation state</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">Non-extractable ECDSA P-256 signing key pair for Farz</td>
                     <td class="border border-slate-200 px-2.5 py-1.5">Until cleared</td>
+                  </tr>
+                  <tr>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">localStorage</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">farz_checking_device_id_v1 / farz_checking_legal_consent_v1 / farz_checking_signing_pub_thumbprint_v1</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">Isolated device ID, legal consent, and signing thumbprint for Estelam (/checking)</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">Until cleared</td>
+                  </tr>
+                  <tr>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">IndexedDB</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5 font-mono">farz-checking-db &amp; farz_checking_crypto_v1</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">Electoral roll, stations, attendance, audit log, PBKDF2 PIN hash, and isolated ECDSA key for Estelam</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">Until reset or cleared</td>
                   </tr>
                   <tr>
                     <td class="border border-slate-200 px-2.5 py-1.5 font-mono">Service Worker</td>
                     <td class="border border-slate-200 px-2.5 py-1.5 font-mono">farz-cache-*</td>
-                    <td class="border border-slate-200 px-2.5 py-1.5">Precaches HTML, CSS, JS, fonts, and icons for offline use</td>
+                    <td class="border border-slate-200 px-2.5 py-1.5">Precaches HTML, CSS, JS, fonts, and icons for / and /checking offline</td>
                     <td class="border border-slate-200 px-2.5 py-1.5">Updated on app upgrade</td>
                   </tr>
                 </tbody>
