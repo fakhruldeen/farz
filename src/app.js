@@ -1281,8 +1281,8 @@
           electionStartDate: today,
           votingOpenTime: '09:00',
           votingCloseTime: '17:00',
-          tallyStartDate: today,
-          tallyStartTime: '17:15',
+          tallyStartDate: (() => { const d = new Date(baseMs); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })(),
+          tallyStartTime: (() => { const d = new Date(baseMs); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; })(),
           tallyEndDate: today,
           tallyEndTime: nowTime,
           resultsTallyEndMode: 'now',
@@ -3321,7 +3321,7 @@
                         <td class="p-2.5 font-bold text-slate-700">${item.candidatesCount}</td>
                         <td class="p-2.5 font-black text-civic-900">${item.votes} <span class="text-[11px] font-semibold text-slate-500">(${item.pctVotes}%)</span></td>
                         <td class="p-2.5 text-xs font-bold text-slate-800">${winnersTxt}</td>
-                        <td class="p-2.5"><span class="px-2 py-0.5 rounded-full border text-[11px] font-extrabold ${badgeCls}">${escapeHtml(item.statusLabel)}</span></td>
+                        <td class="p-2.5"><span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-full border text-[11px] font-extrabold ${badgeCls}">${escapeHtml(item.statusLabel)}</span></td>
                         <td class="p-2.5">
                           <button type="button" data-ev="click" data-fn="openTaxonomyOverrideModal" data-arg="${escapeHtml(`${categoryKey}::${item.name}`)}" ${state.resultApproved ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-extrabold disabled:opacity-40 disabled:cursor-not-allowed">
                             ✏️ تعديل
@@ -3517,7 +3517,7 @@
             <td class="p-3 font-bold text-slate-700">${c.pctValid}%</td>
             <td class="p-3">${getStatusBadgeHtml(c.finalStatus)}</td>
             <td class="p-3">
-              <select aria-label="تعديل حالة المرشح ${escapeHtml(c.name)}" data-ev="change" data-fn="setCandidateStatusOverride" data-arg="${escapeHtml(c.id)}" data-val="value" class="text-xs font-bold py-1 px-2 rounded-lg">
+              <select aria-label="تعديل حالة المرشح ${escapeHtml(c.name)}" data-ev="change" data-fn="setCandidateStatusOverride" data-arg="${escapeHtml(c.id)}" data-val="value" class="text-xs font-bold py-1.5 px-2.5 rounded-lg whitespace-nowrap min-w-[130px]">
                 <option value="auto" ${currentOverride === 'auto' ? 'selected' : ''}>تلقائي (${getStatusPlainLabel(c.autoStatus)})</option>
                 <option value="winner" ${currentOverride === 'winner' ? 'selected' : ''}>فائز</option>
                 <option value="runoff" ${currentOverride === 'runoff' ? 'selected' : ''}>إعادة</option>
